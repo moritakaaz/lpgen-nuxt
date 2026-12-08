@@ -358,6 +358,10 @@ export function buildTheme(
   out = out.split('{{domain_tujuan}}').join(trimTrailingSlash(settings.domainTujuan))
   out = out.split('{{canonical_url}}').join(canonicalUrl)
   out = out.split('{{keyword}}').join(keyword)
+  // An AMP description paragraph with no description value (or a theme
+  // that declares no description field at all) leaves an empty paragraph
+  // or the unresolved token behind; drop it instead of shipping it.
+  out = out.replace(/<p\b[^>]*\blpgen-desc\b[^>]*>(?:\s*|\{\{description\}\})<\/p>/gi, '')
   return out
 }
 
