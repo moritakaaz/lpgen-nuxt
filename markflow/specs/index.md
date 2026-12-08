@@ -34,5 +34,8 @@ Add one row per spec. Write the file name in the File column. Doctor checks the 
 | 18 | TBD | Vesper game list and shine hover | Done |
 | 19 | TBD | Copy pool and spintax | Done |
 | 20 | TBD | Internal links | Done |
+| 21 | TBD | Description pool field | Done |
+| 22 | TBD | {keyword} placeholder in pool lines | Done |
+| 23 | TBD | Styled Halaman Terkait block | Done |
 
-Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-midas.mjs` passes 108 of 108 checks. `scripts/verify-vesper.mjs` passes 48 of 48 checks. `scripts/verify-pools-links.mjs` passes 53 of 53 checks.
+Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-midas.mjs` passes 108 of 108 checks. `scripts/verify-vesper.mjs` passes 48 of 48 checks. `scripts/verify-pools-links.mjs` passes 87 of 87 checks.

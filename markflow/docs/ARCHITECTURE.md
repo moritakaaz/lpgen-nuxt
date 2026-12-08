@@ -28,16 +28,16 @@ Do not read when. You need one feature detail. Open its spec instead.
 - app/utils/internalLinks.ts. Circular neighbor pick, the Halaman Terkait block, and injection before the body close.
 - app/assets/css/main.css. Tailwind and Nuxt UI imports plus the theme font and palette.
 - app/components. AppLogo.vue and TemplateMenu.vue.
-- themes/midas. Midas theme. It holds template.html, amp.html, bot.html, assets, and manifest.json. It has 49 manifest fields and 222 asset files.
-- themes/vesper. Vesper theme. It holds template.html, bot.html, assets, and manifest.json. It has no own AMP. It has 37 manifest fields and 181 asset files.
+- themes/midas. Midas theme. It holds template.html, amp.html, bot.html, assets, and manifest.json. It has 50 manifest fields and 222 asset files.
+- themes/vesper. Vesper theme. It holds template.html, bot.html, assets, and manifest.json. It has no own AMP. It has 38 manifest fields and 181 asset files.
 - themes/shared/amp.html. The shared AMP fallback for themes without their own AMP. It is DIAN's cyber red design, tokenised for any theme.
 - public/themes/<slug>. Synced copy of each theme folder. The app fetches template documents from here at runtime.
 - scripts/sync-theme-assets.mjs. Copies each theme folder into public/themes/<slug> before dev and build.
 - scripts/verify-midas.mjs. Checks the built Midas HTML, AMP, and BOT. It passes 108 of 108 checks.
 - scripts/verify-vesper.mjs. Checks the built Vesper HTML, AMP fallback, and BOT. It passes 48 of 48 checks.
-- scripts/verify-pools-links.mjs. Checks pool loading, spintax, distinct Array pages, identical LP and AMP copy, and the related block. It passes 53 of 53 checks.
+- scripts/verify-pools-links.mjs. Checks pool loading, spintax, distinct Array pages, identical LP and AMP copy, the related block, the description field, the {keyword} placeholder, and the styled related block. It passes 87 of 87 checks.
 - public/pools. Copy pool files and the 10.057 keyword list. Gitignored, never committed.
-- Tests. No test folder exists yet. Verification runs through the two verify scripts.
+- Tests. No test folder exists yet. Verification runs through the three verify scripts.
 
 ## Flow
 
@@ -47,8 +47,8 @@ Do not read when. You need one feature detail. Open its spec instead.
 4. Drafts autosave. Edits save to localStorage with a backup copy.
 5. Build substitutes tokens. Only manifest declared tokens are replaced. Other {{...}} text in the template is left alone.
 6. Preview and download. The preview updates as fields change. Generate downloads the built HTML, AMP, or BOT. The ZIP download builds the full outputs folder.
-7. Copy pools. Pages created from the Array tab take the next pool variant and spin it once. The spun copy fills only manifest declared fields.
-8. Internal links. When the toggle is on, the built human, BOT, and AMP pages carry a Halaman Terkait block before the body close.
+7. Copy pools. Pages created from the Array tab take the next pool variant and spin it once. The spun copy fills only manifest declared fields. A {keyword} placeholder in a pool line is replaced by the Array phrase before spintax runs. Both themes declare a description field, so the description pool fills the opening article paragraph.
+8. Internal links. When the toggle is on, the built human, BOT, and AMP pages carry a Halaman Terkait block before the body close. The human and BOT block carries inline styles for a dark card with a gold top border. The AMP block has no inline style and uses the .lpgen-related rules in the AMP stylesheet.
 9. AMP fallback. A theme with its own AMP uses it. A theme without one uses the shared AMP, built from the same manifest.
 10. BOT build. The BOT page is built from the theme bot.html with sections discovered from the manifest.
 
@@ -62,6 +62,9 @@ Do not read when. You need one feature detail. Open its spec instead.
 - Object fit on amp-img. CSS object fit does not work on amp-img. The AMP runtime only passes object fit and object position from attributes on the tag. Hero and game images carry object fit cover as attributes. Logos carry object fit contain as attributes.
 - Game images are local files. The six game GIFs live in the theme assets and are committed to the repo. They are not hotlinked.
 - Spintax spins once per page. The spun copy is identical in LP and AMP, like the RANKORA generator.
+- Description field in both themes. Midas and Vesper each declare a description field right after meta_description. The opening article paragraph is tokenised to {{description}}. The AMP templates have no description slot, so their article copy stays meta_description.
+- {keyword} placeholder. Pool lines can hold {keyword} in the title, meta, and description pools. It is replaced by the Array phrase before spintax runs. An empty phrase drops the placeholder.
+- Styled related block. The human and BOT block is a dark card with a gold top border through inline styles. The AMP block has no inline style at all. Its look comes from .lpgen-related rules in the Midas AMP stylesheet in gold and in the shared AMP stylesheet in cyber red.
 - Circular internal links. Each page links to the next pages in a circle, so no page is left unlinked.
 - Pools are never committed. Pool files live in public/pools, which is gitignored, because they hold the owner keyword and brand lists.
 - SSH push. The GitHub connector returns 403 on writes, so pushes go over SSH with a deploy key.

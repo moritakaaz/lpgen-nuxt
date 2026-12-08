@@ -12,7 +12,6 @@ Do not read when. You only need one spec. Open that spec directly instead.
 - Midas AMP logo size. The logo uses object fit contain in a 180 by 46 box, so it renders small with empty side space. Making it bigger needs a box or logo change. Status. TBD.
 - SEO pack. The Brief SERP and Cluster tools are undecided. Status. TBD.
 - CI green. CI runs on push, but no green run is confirmed yet. Status. TBD.
-- Description pool has no field. Neither theme declares a description field, so the description pool loads but is not applied. Status. TBD.
 
 ## Done
 
@@ -44,3 +43,6 @@ Do not read when. You only need one spec. Open that spec directly instead.
 - Markflow docs sync. PRD, architecture, tasks, and specs match the current code. Status. Done.
 - Copy pool and spintax. Five pools with {a|b|c} spintax. Array pages take the next variant and spin it once. Spun copy is identical in LP and AMP. Status. Done.
 - Internal links. Halaman Terkait block with 5 circular links per page, injected before the body close in HTML, BOT, and AMP. Toggle defaults off. Status. Done.
+- Description pool field. Both themes declare a description field after meta_description, and the opening article paragraph is tokenised to {{description}}. Array pages fill it from the description pool, spun once. Status. Done.
+- {keyword} placeholder in pool lines. The Array phrase replaces {keyword} in the title, meta, and description pools before spintax runs. Status. Done.
+- Styled Halaman Terkait block. The human and BOT block is a dark card with a gold top border through inline styles. The AMP block has no inline style and uses .lpgen-related rules in the AMP stylesheet. Status. Done.
