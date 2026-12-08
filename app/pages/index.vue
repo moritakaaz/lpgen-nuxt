@@ -18,7 +18,6 @@ import {
 import {
   extractLocs,
   normalizeFolder,
-  pagePath,
   pagesToCsv,
   parseArrayText,
   parseCsv,
@@ -198,11 +197,13 @@ function selectPage(index: number) {
   }
 }
 
-function uniqueSlug(base: string, list: PageEntry[] = pages.value, folderValue = ''): string {
+// Slugs are unique on their own: the slug alone denotes the page, so
+// two pages never share a slug even when their folders differ.
+function uniqueSlug(base: string, list: PageEntry[] = pages.value): string {
   const clean = base.replace(/^\/+|\/+$/g, '') || 'halaman'
   let candidate = clean
   let n = 2
-  while (list.some(page => pagePath(page.slug, page.folder) === pagePath(candidate, folderValue))) {
+  while (list.some(page => page.slug === candidate)) {
     candidate = `${clean}-${n++}`
   }
   return candidate
@@ -213,7 +214,7 @@ function addPage(entry?: Partial<PageEntry>): number {
   const brand = entry?.brand?.trim() || 'Brand Kamu'
   const folderValue = normalizeFolder(entry?.folder ?? '')
   const newEntry: PageEntry = {
-    slug: uniqueSlug(entry?.slug?.trim() || `halaman-${pages.value.length + 1}`, pages.value, folderValue),
+    slug: uniqueSlug(entry?.slug?.trim() || `halaman-${pages.value.length + 1}`, pages.value),
     folder: folderValue,
     brand,
     state: entry?.state ? cloneState(entry.state) : freshStateFor(brand)
@@ -392,7 +393,7 @@ function applySavedState(data: unknown): boolean {
   for (const raw of saved.pages) {
     const entry = sanitizeEntry(raw)
     if (entry) {
-      entry.slug = uniqueSlug(entry.slug, entries, entry.folder)
+      entry.slug = uniqueSlug(entry.slug, entries)
       entries.push(entry)
     }
   }
@@ -753,7 +754,7 @@ const previewAssetBase = computed(
 const buildSettings = computed<BuildSettings>(() => ({
   domainDasar: domainBase.value,
   domainTujuan: domainTarget.value,
-  slug: pagePath(slug.value, folder.value),
+  slug: slug.value,
   assetBase: previewAssetBase.value,
   ampPath: ampPathFor(pageState.value)
 }))
@@ -771,11 +772,11 @@ const relatedPages = computed<RelatedPage[]>(() => pages.value.map((page, i) => 
   const ampSettings: BuildSettings = {
     domainDasar: domainBase.value,
     domainTujuan: domainTarget.value,
-    slug: pagePath(page.slug, page.folder),
+    slug: page.slug,
     assetBase: previewAssetBase.value,
     ampPath: ampPathFor(state)
   }
-  return { slug: pagePath(page.slug, page.folder), title, brand, ampUrl: resolveAmpUrl(state, ampSettings) }
+  return { slug: page.slug, title, brand, ampUrl: resolveAmpUrl(state, ampSettings) }
 }))
 
 function withRelatedLinks(html: string, amp: boolean): string {
@@ -850,7 +851,7 @@ const geoStatus = computed(() => {
     : `Hanya pengunjung dari ${list} boleh membuka halaman ini; negara lain menerima 403.`
 })
 const htaccessContent = computed(
-  () => geoHtaccessLines(geoMode.value, geoCountries.value, pagePath(slug.value, folder.value) || 'page').join('\n')
+  () => geoHtaccessLines(geoMode.value, geoCountries.value, slug.value || 'page').join('\n')
 )
 const robotsTxtContent = computed(() => buildRobotsTxt(domainBase.value))
 const cloakIsActive = computed(() => cloakOn.value && isAbsoluteHttpUrl(cloakUrl.value))
@@ -1450,7 +1451,7 @@ const activePanel = ref('konten')
           <div class="space-y-1.5">
             <div
               v-for="(page, i) in pages"
-              :key="pagePath(page.slug, page.folder)"
+              :key="page.slug"
               class="flex items-stretch gap-1"
             >
               <button
@@ -1461,7 +1462,7 @@ const activePanel = ref('konten')
                   : 'border-default bg-white hover:bg-muted/50'"
                 @click="selectPage(i)"
               >
-                <span class="block truncate text-sm font-semibold">/{{ pagePath(page.slug, page.folder) }}/</span>
+                <span class="block truncate text-sm font-semibold">/{{ page.slug }}/</span>
                 <span class="block truncate text-xs text-muted">{{ page.brand }}</span>
               </button>
               <UButton
@@ -1774,7 +1775,7 @@ const activePanel = ref('konten')
                       class="w-full"
                     />
                     <p class="mt-1 text-xs text-muted">
-                      Kosong berarti halaman di root. Contoh promo menaruh halaman di /promo/slug/. Garis miring di awal dan akhir dihapus otomatis.
+                      Jalur deploy di server (mis. wp-content/directions). Hanya memengaruhi .htaccess, yang memetakan URL slug ke folder ini. URL halaman tetap /slug/ dan ZIP tetap menaruh halaman di folder slug. Garis miring di awal dan akhir dihapus otomatis.
                     </p>
                   </div>
 

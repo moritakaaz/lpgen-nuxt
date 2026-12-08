@@ -3,6 +3,8 @@
 // Behaviour mirrors the PHP generator (generator.php): geo_htaccess_lines,
 // inject_human_redirect and request_geo.
 
+import { normalizeFolder } from './importExport.ts'
+
 export type GeoMode = 'off' | 'block' | 'allow'
 
 export interface GeoCloakSettings {
@@ -141,14 +143,19 @@ export interface HtaccessOptions {
   cloakOn: boolean
   cloakUrl: string
   mobileAmpOn: boolean
-  // `path` is the full page path (folder plus slug), e.g. "promo/order".
-  // It falls back to `slug` when absent, so root pages are unchanged.
-  pages: Array<{ slug: string, path?: string, ampPath: string, ampTarget?: string }>
+  // `slug` is the page URL path, e.g. "order". `folder` is the deployment
+  // path on the server, e.g. "wp-content/directions"; it only feeds the
+  // rewrite rules at the end. `ampUnderSlug` is true when the AMP file
+  // lives under the slug in the ZIP, so its rewrite rule applies too.
+  pages: Array<{ slug: string, folder?: string, ampPath: string, ampTarget?: string, ampUnderSlug?: boolean }>
 }
 
 // Full .htaccess for the outputs/ root, generated from the current
-// settings: geo blocking, mobile AMP redirect, cloaking. Change a setting
-// and the generated file changes with it.
+// settings: geo blocking, mobile AMP redirect, cloaking, then the folder
+// rewrite rules. Change a setting and the generated file changes with it.
+// The rewrite rules come last on purpose: the redirect rules above are
+// [R=302,L] and stop processing, so a redirect always fires before the
+// request is rewritten to its deployed file location.
 export function buildHtaccess(opts: HtaccessOptions): string {
   const lines: string[] = [
     '# LPGen .htaccess — auto-generated from the current editor settings.',
@@ -157,7 +164,7 @@ export function buildHtaccess(opts: HtaccessOptions): string {
     'RewriteEngine On',
     ''
   ]
-  const paths = opts.pages.map(page => page.path ?? page.slug).filter(Boolean)
+  const paths = opts.pages.map(page => page.slug).filter(Boolean)
   const group = paths.length > 0 ? `(${paths.join('|')})` : ''
   lines.push('# Geo blocking')
   const geo = group ? geoHtaccessLines(opts.geoMode, opts.geoCountries, group) : []
@@ -165,7 +172,7 @@ export function buildHtaccess(opts: HtaccessOptions): string {
   lines.push('', '# Mobile AMP redirect')
   if (opts.mobileAmpOn && paths.length > 0) {
     for (const page of opts.pages) {
-      lines.push(...mobileAmpHtaccessLines(page.ampPath, page.path ?? page.slug, page.ampTarget))
+      lines.push(...mobileAmpHtaccessLines(page.ampPath, page.slug, page.ampTarget))
     }
   } else {
     lines.push('# Mobile AMP redirect off')
@@ -173,10 +180,25 @@ export function buildHtaccess(opts: HtaccessOptions): string {
   lines.push('', '# Cloaking: humans to the target URL, bots stay on the page')
   if (opts.cloakOn && isAbsoluteHttpUrl(opts.cloakUrl) && paths.length > 0) {
     for (const page of opts.pages) {
-      lines.push(...cloakingHtaccessLines(opts.cloakUrl, page.path ?? page.slug))
+      lines.push(...cloakingHtaccessLines(opts.cloakUrl, page.slug))
     }
   } else {
     lines.push('# Cloaking off')
+  }
+  lines.push('', '# Custom deployment path: map the clean slug URL to the')
+  lines.push('# deployed file location. The URL stays slug only.')
+  const foldered = opts.pages.filter(page => normalizeFolder(page.folder))
+  if (foldered.length === 0) {
+    lines.push('# No custom deployment folders')
+  } else {
+    for (const page of foldered) {
+      const folder = normalizeFolder(page.folder)
+      lines.push(`RewriteRule ^${page.slug}/?$ /${folder}/${page.slug}/ [L]`)
+      if (page.ampUnderSlug) {
+        const ampPath = String(page.ampPath || 'amp').replace(/^\/+|\/+$/g, '') || 'amp'
+        lines.push(`RewriteRule ^${page.slug}/${ampPath}/?$ /${folder}/${page.slug}/${ampPath}/ [L]`)
+      }
+    }
   }
   return lines.join('\n') + '\n'
 }
