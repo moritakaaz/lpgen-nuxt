@@ -168,6 +168,16 @@ export function canonicalUrlFor(settings: BuildSettings): string {
   return `${trimTrailingSlash(settings.domainDasar)}/${trimSlashes(settings.slug)}/`
 }
 
+/** Asset base for a built page. The browser resolves relative asset URLs
+ * against the clean page URL, so the climb uses the URL depth only. The
+ * folder is where the assets live on the server, so it is appended after
+ * the climb. No folder means the assets sit at the domain root. */
+export function assetBaseFor(urlDepth: number, folder: string): string {
+  const clean = folder.replace(/^\/+|\/+$/g, '')
+  const target = clean ? `${clean}/assets/` : 'assets/'
+  return `${'../'.repeat(Math.max(1, urlDepth))}${target}`
+}
+
 export function fieldByKey(manifest: ThemeManifest, key: string): ThemeField | undefined {
   return manifest.fields.find(field => field.key === key)
 }

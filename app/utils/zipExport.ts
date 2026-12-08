@@ -2,6 +2,7 @@ import JSZip from 'jszip'
 import {
   ampPathFor,
   ampPlacementFor,
+  assetBaseFor,
   buildSharedAmp,
   buildTheme,
   canonicalUrlFor,
@@ -127,13 +128,15 @@ export function buildRobotsTxt(domainBase: string): string {
   return `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`
 }
 
-// Asset paths referenced by built HTML/AMP (src/href="assets/...").
+// Asset paths referenced by built HTML/AMP (src/href="...assets/...").
 // Fallback when no asset list is available; the list from assets.json
-// is the primary source.
+// is the primary source. The asset base may carry a deployment folder
+// (../wp-content/directions/assets/...), so match `assets/` anywhere in
+// a relative URL and ignore remote URLs.
 export function collectAssetRefs(html: string, ampHtml: string): string[] {
   const found = new Set<string>()
   for (const text of [html, ampHtml]) {
-    for (const match of text.matchAll(/(?:src|href)=["']assets\/([^"']+)["']/g)) {
+    for (const match of text.matchAll(/(?:src|href)=["'](?!https?:|\/\/|data:)[^"']*?assets\/([^"']+)["']/g)) {
       const path = match[1]?.split(/[?#]/)[0]
       if (path) {
         found.add(path)
@@ -164,7 +167,7 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
     folder: normalizeFolder(page.folder ?? ''),
     ampPath,
     ampTarget: placement.target,
-    ampUnderSlug: placement.dir === `${page.slug}/${ampPath}`
+    ampDir: placement.dir
   }))
   const htaccess = buildHtaccess({
     geoMode: input.geoMode,
@@ -191,14 +194,16 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
   const linkCount = input.internalLinkCount ?? 5
 
   for (const [pageIndex, { page, ampPath, placement }] of placements.entries()) {
-    // The URL depth is always one segment (the slug alone), so the asset
-    // base climbs one level. The folder is a deployment path, not part
-    // of the URL, so it never changes the asset base.
+    // The asset base climbs out of the clean URL (one segment for the
+    // human page) and then into the deployed assets folder. A foldered
+    // page's assets live in the folder with it, so the base points there;
+    // a folder-less page keeps the root assets base.
+    const folder = normalizeFolder(page.folder ?? '')
     const htmlSettings: BuildSettings = {
       domainDasar: input.domainBase,
       domainTujuan: input.domainTujuan,
       slug: page.slug,
-      assetBase: '../assets/',
+      assetBase: assetBaseFor(1, folder),
       ampPath
     }
     let html = buildTheme(input.templateHtml, input.manifest, page.state, htmlSettings)
@@ -211,7 +216,7 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
     addFile(`outputs/${page.slug}/index.html`, html)
     if (input.ampHtml) {
       const depth = placement.dir.split('/').length
-      const ampSettings: BuildSettings = { ...htmlSettings, assetBase: `${'../'.repeat(depth)}assets/` }
+      const ampSettings: BuildSettings = { ...htmlSettings, assetBase: assetBaseFor(depth, folder) }
       let ampDoc = input.ampShared
         ? buildSharedAmp(input.ampHtml, input.manifest, page.state, ampSettings)
         : buildTheme(input.ampHtml, input.manifest, page.state, ampSettings)
@@ -246,7 +251,7 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
         domainDasar: input.domainBase,
         domainTujuan: input.domainTujuan,
         slug: page.slug,
-        assetBase: '../assets/',
+        assetBase: assetBaseFor(1, normalizeFolder(page.folder ?? '')),
         ampPath: ampPathFor(page.state)
       }
       const html = buildTheme(input.templateHtml, input.manifest, page.state, settings)

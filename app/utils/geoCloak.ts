@@ -145,9 +145,9 @@ export interface HtaccessOptions {
   mobileAmpOn: boolean
   // `slug` is the page URL path, e.g. "order". `folder` is the deployment
   // path on the server, e.g. "wp-content/directions"; it only feeds the
-  // rewrite rules at the end. `ampUnderSlug` is true when the AMP file
-  // lives under the slug in the ZIP, so its rewrite rule applies too.
-  pages: Array<{ slug: string, folder?: string, ampPath: string, ampTarget?: string, ampUnderSlug?: boolean }>
+  // rewrite rules at the end. `ampDir` is the AMP file's directory inside
+  // outputs/, e.g. "order/amp" or a custom root-level path like "slot".
+  pages: Array<{ slug: string, folder?: string, ampPath: string, ampTarget?: string, ampDir?: string }>
 }
 
 // Full .htaccess for the outputs/ root, generated from the current
@@ -193,10 +193,20 @@ export function buildHtaccess(opts: HtaccessOptions): string {
   } else {
     for (const page of foldered) {
       const folder = normalizeFolder(page.folder)
-      lines.push(`RewriteRule ^${page.slug}/?$ /${folder}/${page.slug}/ [L]`)
-      if (page.ampUnderSlug) {
-        const ampPath = String(page.ampPath || 'amp').replace(/^\/+|\/+$/g, '') || 'amp'
-        lines.push(`RewriteRule ^${page.slug}/${ampPath}/?$ /${folder}/${page.slug}/${ampPath}/ [L]`)
+      // Prefix rule, not an exact match: subpaths such as /faq/sitemap.xml
+      // and /faq/amp/ live under the page folder on the server too, so the
+      // rule must cover them. The (/.*)? group keeps it from matching a
+      // different slug that shares the prefix, e.g. /faq123.
+      lines.push(`RewriteRule ^${page.slug}(/.*)?$ /${folder}/${page.slug}$1 [L]`)
+      // A custom same-domain AMP URL lives at its own path, not under the
+      // slug, and the folder is the deployment path for everything the page
+      // owns, so it needs its own rewrite into the folder. Under-slug AMP
+      // is already covered by the page prefix rule above, and an external
+      // AMP stays under-slug in the ZIP, so neither needs a rule here.
+      const ampPath = String(page.ampPath || 'amp').replace(/^\/+|\/+$/g, '') || 'amp'
+      const underSlugDir = `${page.slug}/${ampPath}`
+      if (page.ampDir && page.ampDir !== underSlugDir) {
+        lines.push(`RewriteRule ^${page.ampDir}(/.*)?$ /${folder}/${page.ampDir}$1 [L]`)
       }
     }
   }

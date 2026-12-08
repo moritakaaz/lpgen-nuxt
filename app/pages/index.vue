@@ -3,6 +3,8 @@ import type { TabsItem } from '@nuxt/ui'
 import { fetchSharedAmp, fetchThemeContent, loadThemes, type LoadedTheme } from '~/utils/themeLoader'
 import {
   ampPathFor,
+  ampPlacementFor,
+  assetBaseFor,
   buildSharedAmp,
   buildTheme,
   canonicalUrlFor,
@@ -746,7 +748,8 @@ async function loadBigArray() {
 
 // ---------------------------------------------------------------------------
 // Build (generic builder; preview resolves assets to the served public
-// path, downloads resolve them to a relative `assets/` folder).
+// path, downloads resolve them to a relative `assets/` folder, or to the
+// deployed folder assets when the page has a Folder set).
 // ---------------------------------------------------------------------------
 const previewAssetBase = computed(
   () => `/themes/${activeTheme.value?.manifest.slug ?? ''}/assets/`
@@ -758,9 +761,29 @@ const buildSettings = computed<BuildSettings>(() => ({
   assetBase: previewAssetBase.value,
   ampPath: ampPathFor(pageState.value)
 }))
+// The active page's deployment folder. The preview is untouched (it serves
+// assets from the theme public path); downloads point at the deployed
+// assets folder, like the ZIP output does.
+const downloadFolder = computed(() => normalizeFolder(folder.value))
 const downloadSettings = computed<BuildSettings>(() => ({
   ...buildSettings.value,
-  assetBase: 'assets/'
+  assetBase: downloadFolder.value ? assetBaseFor(1, downloadFolder.value) : 'assets/'
+}))
+// The AMP download climbs out of the AMP URL path, not the page slug, so
+// it needs its own settings. Depth is the AMP placement dir segment count.
+const downloadAmpDepth = computed(() => {
+  const placement = ampPlacementFor(pageState.value, {
+    domainDasar: domainBase.value,
+    domainTujuan: '',
+    slug: slug.value,
+    assetBase: '',
+    ampPath: ampPathFor(pageState.value)
+  })
+  return placement.dir.split('/').length
+})
+const downloadAmpSettings = computed<BuildSettings>(() => ({
+  ...buildSettings.value,
+  assetBase: downloadFolder.value ? assetBaseFor(downloadAmpDepth.value, downloadFolder.value) : 'assets/'
 }))
 
 // Internal links: the block is built from the current page list, so the
@@ -819,8 +842,8 @@ const builtAmpDownload = computed(() => {
     return ''
   }
   const html = ampSource.value === 'shared'
-    ? buildSharedAmp(ampHtmlResolved.value, theme.manifest, pageState.value, downloadSettings.value)
-    : buildTheme(ampHtmlResolved.value, theme.manifest, pageState.value, downloadSettings.value)
+    ? buildSharedAmp(ampHtmlResolved.value, theme.manifest, pageState.value, downloadAmpSettings.value)
+    : buildTheme(ampHtmlResolved.value, theme.manifest, pageState.value, downloadAmpSettings.value)
   return withRelatedLinks(html, true)
 })
 const builtBot = computed(() => {
@@ -1768,14 +1791,14 @@ const activePanel = ref('konten')
                   </div>
 
                   <div>
-                    <label class="mb-1 block text-xs font-medium">Folder</label>
+                    <label class="mb-1 block text-xs font-medium">Folder Deploy</label>
                     <UInput
                       v-model="folder"
                       placeholder="promo"
                       class="w-full"
                     />
                     <p class="mt-1 text-xs text-muted">
-                      Jalur deploy di server (mis. wp-content/directions). Hanya memengaruhi .htaccess, yang memetakan URL slug ke folder ini. URL halaman tetap /slug/ dan ZIP tetap menaruh halaman di folder slug. Garis miring di awal dan akhir dihapus otomatis.
+                      Jalur deploy di server (mis. wp-content/directions). Halaman dan folder aset ditaruh di folder ini; .htaccess memetakan URL slug ke folder ini. URL halaman tetap /slug/ dan ZIP tetap menaruh halaman di folder slug. Garis miring di awal dan akhir dihapus otomatis.
                     </p>
                   </div>
 
