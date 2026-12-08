@@ -311,10 +311,17 @@ check('shared-amp: hero + game amp-img carry object-fit=cover attribute (what AM
 check('shared-amp: header uses a text logo from {{brand}} (no logo amp-img, no invented split)',
   sharedAmpHtml.includes('class="site-logo-text">Brand Kamu</a>')
   && !sharedAmpHtml.includes('class="site-logo"'))
-check('shared-amp: bottom nav has DIAN\'s Unicode icons, no Font Awesome',
-  !sharedAmpHtml.includes('font-awesome')
-  && sharedAmpHtml.includes('⌂') && sharedAmpHtml.includes('＋') && sharedAmpHtml.includes('↪')
-  && sharedAmpHtml.includes('🎁') && sharedAmpHtml.includes('☏'))
+check('shared-amp: bottom nav uses Font Awesome icons like Midas (no Unicode icons)',
+  sharedAmpHtml.includes('cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css')
+  && sharedAmpHtml.includes('<i class="fas text-lg fa-home"></i>')
+  && sharedAmpHtml.includes('<i class="fas text-lg fa-user-plus"></i>')
+  && sharedAmpHtml.includes('<i class="fas text-lg fa-user"></i>')
+  && sharedAmpHtml.includes('<i class="fa-solid text-lg fa-gift"></i>')
+  && sharedAmpHtml.includes('<i class="fas text-lg fa-headset"></i>')
+  && /\.text-lg \{[^}]*font-size: 1\.4rem/.test(sharedAmpHtml)
+  && !sharedAmpHtml.includes('nav-icon')
+  && !sharedAmpHtml.includes('⌂') && !sharedAmpHtml.includes('＋') && !sharedAmpHtml.includes('↪')
+  && !sharedAmpHtml.includes('🎁') && !sharedAmpHtml.includes('☏'))
 check('shared-amp: megaphone icon sits fixed at the left of the marquee (outside the scrolling text)',
   sharedAmpHtml.includes('<span class="marquee-icon">📢</span>')
   && /\.marquee-icon \{[^}]*flex: 0 0 auto/.test(sharedAmpHtml))

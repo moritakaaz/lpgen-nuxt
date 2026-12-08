@@ -3,7 +3,8 @@
  * The sandboxed Chromium has no internet, so the AMP runtime cannot load
  * from its CDN there. This script stages COPIES of the real built pages
  * with the runtime downloaded locally (staging only — the template still
- * points at the CDN). No Font Awesome is used by the new design.
+ * points at the CDN), plus a local copy of the Font Awesome stylesheet and
+ * webfonts for the bottom-nav icons.
  *
  * Usage: node scripts/shot-shared-amp-red.mjs
  * Writes: shot-shared-amp-red-vesper.png, shot-shared-amp-red-midas.png,
@@ -16,6 +17,7 @@ import { buildSharedAmp } from '../app/utils/buildTheme.ts'
 const root = new URL('..', import.meta.url).pathname
 const stage = `${root}.verify/shot-shared-amp-red`
 const localLibs = '/tmp/amp-stage'
+const localFa = '/tmp/amp-stage-fa'
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 const previewState = (manifest) => {
@@ -40,11 +42,21 @@ function stageAmpPage(name, ampHtml, themeSlug) {
   if (!existsSync(assetsLink)) {
     symlinkSync(`${root}themes/${themeSlug}/assets`, assetsLink, 'dir')
   }
+  // Font Awesome is loaded from the CDN in the template; stage a local copy
+  // (CSS + webfonts, paths relative like the CDN) so the icons render here.
+  const faDir = `${dir}/fa`
+  mkdirSync(`${faDir}/css`, { recursive: true })
+  mkdirSync(`${faDir}/webfonts`, { recursive: true })
+  cpSync(`${localFa}/all.min.css`, `${faDir}/css/all.min.css`)
+  for (const file of ['fa-brands-400.woff2', 'fa-brands-400.ttf', 'fa-regular-400.woff2', 'fa-regular-400.ttf', 'fa-solid-900.woff2', 'fa-solid-900.ttf', 'fa-v4compatibility.woff2', 'fa-v4compatibility.ttf']) {
+    cpSync(`${localFa}/webfonts/${file}`, `${faDir}/webfonts/${file}`)
+  }
   const staged = ampHtml
     .replaceAll('https://cdn.ampproject.org/v0.js', './v0.js')
     .replaceAll('https://cdn.ampproject.org/v0/amp-animation-0.1.js', './amp-animation-0.1.js')
     .replaceAll('https://cdn.ampproject.org/v0/amp-position-observer-0.1.js', './amp-position-observer-0.1.js')
     .replaceAll('https://cdn.ampproject.org/v0/amp-analytics-0.1.js', './amp-analytics-0.1.js')
+    .replaceAll('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css', './fa/css/all.min.css')
   writeFileSync(`${dir}/index.html`, staged)
   return `${dir}/index.html`
 }
@@ -90,7 +102,8 @@ try {
       const hero = document.querySelector('.hero amp-img')
       const heroImg = hero?.querySelector('img')
       const gameImg = document.querySelector('.game-card amp-img img')
-      const navIcons = [...document.querySelectorAll('.nav-bottom .nav-icon')].map(el => el.textContent)
+      const navIcons = [...document.querySelectorAll('.nav-bottom i')].map(el => el.className)
+      const navIconEl = document.querySelector('.nav-bottom i')
       return {
         headerBottom: header ? Math.round(header.getBoundingClientRect().bottom) : null,
         marqueeTop: marqueeBar ? Math.round(marqueeBar.getBoundingClientRect().top) : null,
@@ -101,6 +114,8 @@ try {
         gameObjectFit: gameImg ? getComputedStyle(gameImg).objectFit : null,
         gameCards: document.querySelectorAll('.game-card').length,
         navIcons,
+        navIconSize: navIconEl ? getComputedStyle(navIconEl).fontSize : null,
+        faLoaded: document.fonts.check('900 16px "Font Awesome 6 Free"'),
         bodyVisible: getComputedStyle(document.body).visibility
       }
     })

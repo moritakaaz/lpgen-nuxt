@@ -30,6 +30,7 @@
   <script async custom-element="amp-animation" src="https://cdn.ampproject.org/v0/amp-animation-0.1.js"></script>
   <script async custom-element="amp-position-observer" src="https://cdn.ampproject.org/v0/amp-position-observer-0.1.js"></script>
   <script async custom-element="amp-analytics" src="https://cdn.ampproject.org/v0/amp-analytics-0.1.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
   <style amp-boilerplate>
     body {
@@ -423,10 +424,13 @@
       text-transform: uppercase;
     }
 
-    .nav-icon {
+    .text-lg {
+      font-size: 1.4rem;
+      line-height: 2rem;
+    }
+
+    .nav-bottom ul li a i {
       color: #fff;
-      font-size: 1.15rem;
-      line-height: 1;
     }
 
     .nav-bottom ul li a:active,
@@ -434,8 +438,8 @@
       color: var(--cyber-red);
     }
 
-    .nav-bottom ul li a:active .nav-icon,
-    .nav-bottom ul li a:hover .nav-icon {
+    .nav-bottom ul li a:active i,
+    .nav-bottom ul li a:hover i {
       color: var(--cyber-red);
     }
 
@@ -582,35 +586,35 @@
     <ul>
       <li>
         <a href="{{domain_tujuan}}" target="_blank" rel="nofollow">
-          <span class="nav-icon">⌂</span>
+          <i class="fas text-lg fa-home"></i>
           Beranda
         </a>
       </li>
 
       <li>
         <a href="{{button2_url}}" target="_blank" rel="nofollow">
-          <span class="nav-icon">＋</span>
+          <i class="fas text-lg fa-user-plus"></i>
           Daftar
         </a>
       </li>
 
       <li>
         <a href="{{button1_url}}" target="_blank" rel="nofollow">
-          <span class="nav-icon">↪</span>
+          <i class="fas text-lg fa-user"></i>
           Masuk
         </a>
       </li>
 
       <li>
         <a href="{{domain_tujuan}}" target="_blank" rel="nofollow">
-          <span class="nav-icon">🎁</span>
+          <i class="fa-solid text-lg fa-gift"></i>
           Promo
         </a>
       </li>
 
       <li>
         <a href="{{domain_tujuan}}" target="_blank" rel="nofollow">
-          <span class="nav-icon">☏</span>
+          <i class="fas text-lg fa-headset"></i>
           Live Chat
         </a>
       </li>
