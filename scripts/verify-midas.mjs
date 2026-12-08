@@ -58,7 +58,7 @@ check('html: 0 unresolved simple {{tokens}} (Samsung bindings preserved)', simpl
   `${Object.keys(remaining).length} distinct bindings left, e.g. ${Object.keys(remaining).slice(0, 5).join(', ')}`)
 check('html: Samsung bindings preserved', Object.keys(remaining).length > 100, `${Object.keys(remaining).length} distinct`)
 check('html: canonical URL', html.includes('https://brandkamu.id/toto-4d/'))
-check('html: hero resolves to asset', html.includes('assets/slot777.webp'))
+check('html: hero resolves to asset', html.includes('assets/placeholder-phone.jpg'))
 check('html: reviews rendered (6 cards x2 for marquee)', (html.match(/class="dwtm-b"/g) ?? []).length === 12,
   `${(html.match(/class="dwtm-b"/g) ?? []).length} cards`)
 check('html: exactly one gacorPopup, no popupOverlay',

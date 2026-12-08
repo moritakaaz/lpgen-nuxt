@@ -130,7 +130,7 @@
       "label": "Gambar hero / banner",
       "token": "{{hero_image_url}}",
       "type": "image",
-      "default": "slot777.webp",
+      "default": "placeholder-phone.jpg",
       "hint": "Dipakai untuk banner popup dan semua gambar produk."
     },
     {

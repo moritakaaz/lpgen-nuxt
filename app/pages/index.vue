@@ -319,21 +319,21 @@ function selectPage(index: number) {
 }
 
 // --- Right panel: tabs ---
-const panelTabs: TabsItem[] = [
-  { label: 'Konten', slot: 'konten', value: 'konten' },
-  { label: 'Desain', slot: 'desain', value: 'desain' },
-  { label: 'Gambar', slot: 'gambar', value: 'gambar' },
-  { label: 'SEO', slot: 'seo', value: 'seo' },
-  { label: 'Generate', slot: 'generate', value: 'generate' },
-  { label: 'Array', slot: 'array', value: 'array' }
+const panelTabs = [
+  { label: 'Konten', value: 'konten', icon: 'i-lucide-file-text' },
+  { label: 'Desain', value: 'desain', icon: 'i-lucide-palette' },
+  { label: 'Gambar', value: 'gambar', icon: 'i-lucide-image' },
+  { label: 'SEO', value: 'seo', icon: 'i-lucide-search' },
+  { label: 'Generate', value: 'generate', icon: 'i-lucide-zap' },
+  { label: 'Array', value: 'array', icon: 'i-lucide-list' }
 ]
 const activePanel = ref('konten')
 </script>
 
 <template>
-  <div class="min-h-screen bg-muted/40 text-default">
+  <div class="flex min-h-screen flex-col bg-muted/40 text-default lg:h-screen lg:overflow-hidden">
     <!-- ================= Top bar ================= -->
-    <header class="sticky top-0 z-40 border-b border-default bg-white/95 backdrop-blur">
+    <header class="sticky top-0 z-40 shrink-0 border-b border-default bg-white/95 backdrop-blur">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
         <div class="flex items-center gap-2 text-base font-bold">
           <UIcon
@@ -417,9 +417,9 @@ const activePanel = ref('konten')
     </header>
 
     <!-- ================= Main 3 columns ================= -->
-    <div class="flex flex-col items-start gap-4 p-4 lg:flex-row">
+    <div class="flex min-h-0 flex-1 flex-col items-start gap-4 p-4 lg:flex-row lg:items-stretch lg:overflow-hidden">
       <!-- ========== Left sidebar ========== -->
-      <aside class="w-full shrink-0 space-y-3 lg:w-64">
+      <aside class="w-full shrink-0 space-y-3 lg:min-h-0 lg:w-64 lg:overflow-y-auto">
         <div class="rounded-lg border border-default bg-white p-3">
           <h2 class="mb-2 text-sm font-semibold">
             Halaman
@@ -541,7 +541,7 @@ const activePanel = ref('konten')
       </aside>
 
       <!-- ========== Center: preview ========== -->
-      <main class="min-w-0 flex-1 space-y-3">
+      <main class="min-w-0 flex-1 space-y-3 lg:min-h-0 lg:overflow-y-auto">
         <div class="flex flex-wrap items-center gap-2">
           <UInput
             :model-value="previewUrl"
@@ -645,15 +645,27 @@ const activePanel = ref('konten')
       </main>
 
       <!-- ========== Right panel (manifest-driven) ========== -->
-      <aside class="w-full shrink-0 lg:w-96">
-        <UTabs
-          v-model="activePanel"
-          :items="panelTabs"
-          size="xs"
-          :ui="{ trigger: 'px-1.5' }"
-          class="w-full"
-        >
-          <template #konten>
+      <aside class="w-full shrink-0 lg:flex lg:min-h-0 lg:w-96 lg:flex-col lg:overflow-hidden">
+        <div class="grid shrink-0 grid-cols-3 gap-1.5">
+          <button
+            v-for="tab in panelTabs"
+            :key="tab.value"
+            type="button"
+            class="flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-xs font-medium transition-colors"
+            :class="activePanel === tab.value
+              ? 'border-primary/60 bg-primary/10 text-primary'
+              : 'border-default bg-white text-default hover:bg-muted/50'"
+            @click="activePanel = tab.value"
+          >
+            <UIcon
+              :name="tab.icon"
+              class="size-5"
+            />
+            {{ tab.label }}
+          </button>
+        </div>
+        <div class="min-h-0 flex-1 lg:overflow-y-auto">
+          <div v-if="activePanel === 'konten'">
             <div class="mt-3 space-y-3">
               <UCard>
                 <template #header>
@@ -726,9 +738,9 @@ const activePanel = ref('konten')
                 </div>
               </UCard>
             </div>
-          </template>
+          </div>
 
-          <template #desain>
+          <div v-if="activePanel === 'desain'">
             <div class="mt-3 space-y-3">
               <UCard>
                 <template #header>
@@ -761,9 +773,9 @@ const activePanel = ref('konten')
                 </div>
               </UCard>
             </div>
-          </template>
+          </div>
 
-          <template #gambar>
+          <div v-if="activePanel === 'gambar'">
             <div class="mt-3 space-y-3">
               <UCard>
                 <template #header>
@@ -809,9 +821,9 @@ const activePanel = ref('konten')
                 </div>
               </UCard>
             </div>
-          </template>
+          </div>
 
-          <template #seo>
+          <div v-if="activePanel === 'seo'">
             <div class="mt-3 space-y-3">
               <UCard>
                 <template #header>
@@ -855,9 +867,9 @@ const activePanel = ref('konten')
                 </div>
               </UCard>
             </div>
-          </template>
+          </div>
 
-          <template #generate>
+          <div v-if="activePanel === 'generate'">
             <div class="mt-3 space-y-3">
               <UCard>
                 <template #header>
@@ -915,14 +927,14 @@ const activePanel = ref('konten')
                 </div>
               </UCard>
             </div>
-          </template>
+          </div>
 
-          <template #array>
+          <div v-if="activePanel === 'array'">
             <p class="mt-3 text-sm text-muted">
               Array keyword (sebar keyword dari array.txt) akan ada di sini.
             </p>
-          </template>
-        </UTabs>
+          </div>
+        </div>
       </aside>
     </div>
   </div>
