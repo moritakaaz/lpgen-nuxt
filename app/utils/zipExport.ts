@@ -11,6 +11,7 @@ import {
   type ThemeManifest
 } from './buildTheme.ts'
 import { buildHtaccess, injectHumanRedirect, type GeoMode } from './geoCloak.ts'
+import { compressImageAsset } from './imageCompress.ts'
 import { normalizeFolder, pagePath } from './importExport.ts'
 import {
   injectRelatedLinks,
@@ -41,6 +42,8 @@ export interface BuildOutputsZipInput {
   cloakOn: boolean
   cloakUrl: string
   mobileAmpOn: boolean
+  /** Compress image assets before adding them. Default true. */
+  compressImages?: boolean
   internalLinksOn?: boolean
   internalLinkCount?: number
   assetFiles: string[]
@@ -52,6 +55,8 @@ export interface OutputsZipResult {
   pageCount: number
   assetCount: number
   fileCount: number
+  /** Bytes saved by image compression across all assets. */
+  savedBytes: number
 }
 
 function todayIso(): string {
@@ -251,13 +256,20 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
   }
   const buffers = await Promise.all(assetFiles.map(file => input.fetchAsset(file)))
   let assetCount = 0
-  assetFiles.forEach((file, i) => {
+  let savedBytes = 0
+  for (const [i, file] of assetFiles.entries()) {
     const buf = buffers[i]
-    if (buf) {
-      addFile(`outputs/assets/${file}`, buf)
-      assetCount++
+    if (!buf) continue
+    let data: ArrayBuffer = buf
+    if (input.compressImages !== false) {
+      data = await compressImageAsset(buf, file)
+      savedBytes += buf.byteLength - data.byteLength
+      // Let the UI breathe between heavy assets (GIF re-encode).
+      await new Promise(resolve => setTimeout(resolve, 0))
     }
-  })
+    addFile(`outputs/assets/${file}`, data)
+    assetCount++
+  }
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } })
-  return { blob, pageCount: input.pages.length, assetCount, fileCount }
+  return { blob, pageCount: input.pages.length, assetCount, fileCount, savedBytes }
 }

@@ -282,6 +282,7 @@ function resetPagesForTheme() {
 // backup so it can be restored.
 // Full outputs/ ZIP export state (actions live with the download helpers).
 const mobileAmpOn = ref(false)
+const compressImagesOn = ref(true)
 const assetFiles = ref<string[]>([])
 const zipNote = ref('')
 const zipBusy = ref(false)
@@ -306,6 +307,7 @@ interface DraftData {
   cloakOn?: boolean
   cloakUrl?: string
   mobileAmpOn?: boolean
+  compressImagesOn?: boolean
   poolIndex?: number
   usePool?: boolean
   internalLinksOn?: boolean
@@ -325,6 +327,7 @@ function serializeDraft(): DraftData {
     cloakOn: cloakOn.value,
     cloakUrl: cloakUrl.value,
     mobileAmpOn: mobileAmpOn.value,
+    compressImagesOn: compressImagesOn.value,
     poolIndex: poolIndex.value,
     usePool: usePool.value,
     internalLinksOn: internalLinksOn.value,
@@ -405,6 +408,9 @@ function applySavedState(data: unknown): boolean {
   if (typeof saved.mobileAmpOn === 'boolean') {
     mobileAmpOn.value = saved.mobileAmpOn
   }
+  if (typeof saved.compressImagesOn === 'boolean') {
+    compressImagesOn.value = saved.compressImagesOn
+  }
   if (typeof saved.poolIndex === 'number' && saved.poolIndex >= 0) {
     poolIndex.value = Math.floor(saved.poolIndex)
   }
@@ -478,6 +484,7 @@ function resetDraft() {
   cloakOn.value = false
   cloakUrl.value = DEFAULT_DOMAIN_TARGET
   mobileAmpOn.value = false
+  compressImagesOn.value = true
   poolIndex.value = 0
   usePool.value = true
   internalLinksOn.value = false
@@ -500,6 +507,7 @@ function resetSettings() {
   cloakOn.value = false
   cloakUrl.value = DEFAULT_DOMAIN_TARGET
   mobileAmpOn.value = false
+  compressImagesOn.value = true
   internalLinksOn.value = false
   internalLinkCount.value = 5
   restoreNote.value = ''
@@ -529,7 +537,7 @@ function restoreBackup() {
 }
 
 watch(
-  [domainBase, domainTarget, slug, folder, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn, usePool, poolIndex, internalLinksOn, internalLinkCount],
+  [domainBase, domainTarget, slug, folder, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn, compressImagesOn, usePool, poolIndex, internalLinksOn, internalLinkCount],
   () => scheduleDraftSave(),
   { deep: true }
 )
@@ -1100,6 +1108,7 @@ async function downloadZip() {
       cloakOn: cloakOn.value,
       cloakUrl: cloakUrl.value,
       mobileAmpOn: mobileAmpOn.value,
+      compressImages: compressImagesOn.value,
       internalLinksOn: internalLinksOn.value,
       internalLinkCount: internalLinkCount.value,
       assetFiles: assetFiles.value,
@@ -1109,7 +1118,8 @@ async function downloadZip() {
       }
     })
     downloadBlob('lpgen-outputs.zip', result.blob)
-    zipNote.value = `ZIP dibuat: ${result.pageCount} halaman, ${result.assetCount} aset, ${result.fileCount} file.`
+    const saved = result.savedBytes > 0 ? ` Hemat ${(result.savedBytes / 1024).toFixed(0)} KB dari kompresi gambar.` : ''
+    zipNote.value = `ZIP dibuat: ${result.pageCount} halaman, ${result.assetCount} aset, ${result.fileCount} file.${saved}`
     notify('ZIP diunduh', `lpgen-outputs.zip · ${result.pageCount} halaman, ${result.fileCount} file`, 'i-lucide-archive')
   } catch {
     zipNote.value = 'Gagal membuat ZIP.'
@@ -2005,6 +2015,13 @@ const activePanel = ref('konten')
                     block
                     @click="downloadSitemap"
                   />
+                  <USwitch
+                    v-model="compressImagesOn"
+                    label="Kompres gambar di ZIP (JPEG/WebP/GIF)"
+                  />
+                  <p class="mt-1 text-xs text-muted">
+                    {{ compressImagesOn ? 'Aktif: gambar di ZIP dikompres ulang dengan nama file yang sama; GIF yang sudah optimal tidak berubah.' : 'Nonaktif: aset disalin apa adanya ke ZIP.' }}
+                  </p>
                   <UButton
                     icon="i-lucide-archive"
                     label="Download ZIP (outputs/)"
