@@ -194,7 +194,10 @@ const editorSrc = readFileSync(`${root}app/pages/index.vue`, 'utf8')
 check('toast: editor uses useToast', editorSrc.includes('const toast = useToast()'))
 const toastTitles = ['Halaman berhasil di-generate', 'HTML diunduh', 'AMP diunduh', 'BOT diunduh', 'Sitemap diunduh', 'ZIP diunduh', 'HTML disalin']
 check('toast: all Generate/export actions notify', toastTitles.every(t => editorSrc.includes(`'${t}'`)), `${toastTitles.length} titles`)
-check('toast: Generate toast names slug and time', editorSrc.includes("notify('Halaman berhasil di-generate', `${slug.value || 'page'} · Dibangun ${generatedAt.value}`"))
+check('toast: Generate toast names slug and time', editorSrc.includes('notify(\'Halaman berhasil di-generate\', `${slug.value || \'page\'} · Dibangun ${generatedAt.value}`'))
+const appSrc = readFileSync(`${root}app/app.vue`, 'utf8')
+check('toast: toaster pinned to top-right', appSrc.includes(':toaster=') && appSrc.includes('position: \'top-right\''))
+check('toast: duration 8s', editorSrc.includes('duration: 8000'))
 
 // --- Write built files for the browser checks ---
 writeFileSync(`${outDir}/toto-4d.html`, html)

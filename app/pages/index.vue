@@ -714,7 +714,7 @@ if (import.meta.client) {
 const toast = useToast()
 
 function notify(title: string, description: string, icon = 'i-lucide-circle-check-big', color: 'success' | 'error' = 'success') {
-  toast.add({ title, description, icon, color })
+  toast.add({ title, description, icon, color, duration: 8000 })
 }
 
 const generatedAt = ref('')

@@ -14,7 +14,7 @@ useHead({
 </script>
 
 <template>
-  <UApp>
+  <UApp :toaster="{ position: 'top-right' }">
     <NuxtPage />
   </UApp>
 </template>
