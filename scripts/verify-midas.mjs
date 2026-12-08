@@ -10,6 +10,7 @@
  * Writes: /tmp/lpgen-verify/toto-4d.html, toto-4d-amp.html, screenshots.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { buildTheme, findRemainingBindings, findUnresolvedManifestTokens } from '../app/utils/buildTheme.ts'
 
 const root = new URL('..', import.meta.url).pathname
@@ -93,9 +94,9 @@ if (!existsSync(assetsLink)) {
 console.log(`\nBuilt files: ${outDir}/toto-4d.html (${html.length} bytes), ${outDir}/toto-4d-amp.html (${ampHtml.length} bytes)`)
 
 // --- Browser checks (Puppeteer, sandboxed Chromium, file://) ---
-import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const puppeteer = require('/home/hatch/workspace/.shot/node_modules/puppeteer-core')
+
 const browser = await puppeteer.launch({
   executablePath: '/opt/hatch/bin/hatch-chromium-sandbox',
   headless: 'new',
@@ -190,8 +191,7 @@ try {
   check('browser: AMP has 16 anchors to tujuan.example in DOM', ampDom.anchorsToTujuan === 16, JSON.stringify(ampDom))
   check('browser: AMP has no popup in DOM', ampDom.popup === 0)
   await ampPage.screenshot({ path: `${outDir}/shot-built-amp.png` })
-}
-finally {
+} finally {
   await browser.close()
 }
 

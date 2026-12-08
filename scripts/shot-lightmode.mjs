@@ -21,6 +21,8 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { buildTheme } from '../app/utils/buildTheme.ts'
 
+import { createRequire } from 'node:module'
+
 const root = new URL('..', import.meta.url).pathname
 const base = 'http://127.0.0.1:3100'
 const outDir = `${root}.verify`
@@ -87,10 +89,9 @@ const iframe = `<iframe srcdoc="${escapeAttr(builtHtml)}" style="display:block;h
 const snapshot = ssr.replace(loadingDiv, () => iframe).replace('</body>', () => `${scrollHelper}</body>`)
 writeFileSync(`${outDir}/snap-lightmode.html`, snapshot)
 console.log('snapshot written')
-
-import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const puppeteer = require('/home/hatch/workspace/.shot/node_modules/puppeteer-core')
+
 const browser = await puppeteer.launch({
   executablePath: '/opt/hatch/bin/hatch-chromium-sandbox',
   headless: 'new',
@@ -123,7 +124,6 @@ try {
   } else {
     console.log('WARN: right panel aside not found for close-up shot')
   }
-}
-finally {
+} finally {
   await browser.close()
 }

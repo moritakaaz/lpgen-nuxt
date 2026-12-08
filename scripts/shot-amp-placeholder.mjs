@@ -10,7 +10,7 @@
  * Usage: node scripts/shot-amp-placeholder.mjs
  * Writes: shot-midas-amp-placeholder.png (project root)
  */
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 const root = new URL('..', import.meta.url).pathname
@@ -33,6 +33,7 @@ console.log('test copy written: .verify/toto-4d-amp-local.html')
 
 const require = createRequire(import.meta.url)
 const puppeteer = require('/home/hatch/workspace/.shot/node_modules/puppeteer-core')
+
 const browser = await puppeteer.launch({
   executablePath: '/opt/hatch/bin/hatch-chromium-sandbox',
   headless: 'new',
@@ -63,7 +64,6 @@ try {
   await sleep(1500)
   await page.screenshot({ path: `${root}shot-midas-amp-placeholder.png` })
   console.log('screenshot: shot-midas-amp-placeholder.png')
-}
-finally {
+} finally {
   await browser.close()
 }

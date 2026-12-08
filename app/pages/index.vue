@@ -336,34 +336,82 @@ const activePanel = ref('konten')
     <header class="sticky top-0 z-40 border-b border-default bg-white/95 backdrop-blur">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
         <div class="flex items-center gap-2 text-base font-bold">
-          <UIcon name="i-lucide-layout-template" class="size-5 text-primary" />
+          <UIcon
+            name="i-lucide-layout-template"
+            class="size-5 text-primary"
+          />
           LP Generator
         </div>
 
         <label class="flex items-center gap-2">
           <span class="whitespace-nowrap text-xs text-muted">Tema</span>
-          <USelect v-model="activeThemeSlug" :items="themeItems" class="w-40" />
+          <USelect
+            v-model="activeThemeSlug"
+            :items="themeItems"
+            class="w-40"
+          />
         </label>
 
         <label class="flex items-center gap-2">
           <span class="whitespace-nowrap text-xs text-muted">Domain dasar</span>
-          <UInput v-model="domainBase" class="w-52" />
+          <UInput
+            v-model="domainBase"
+            class="w-52"
+          />
         </label>
 
         <label class="flex items-center gap-2">
           <span class="whitespace-nowrap text-xs text-muted">Domain tujuan</span>
-          <UInput v-model="domainTarget" class="w-52" />
+          <UInput
+            v-model="domainTarget"
+            class="w-52"
+          />
         </label>
 
-        <span v-if="generatedAt" class="text-xs text-muted">Dibangun {{ generatedAt }}</span>
+        <span
+          v-if="generatedAt"
+          class="text-xs text-muted"
+        >Dibangun {{ generatedAt }}</span>
 
         <div class="ms-auto flex flex-wrap items-center gap-2">
-          <UButton icon="i-lucide-zap" label="Generate Sekarang" @click="generateNow" />
-          <UButton icon="i-lucide-download" label="Download HTML" color="neutral" variant="outline" @click="downloadHtml" />
-          <UButton icon="i-lucide-zap" label="Download AMP" color="neutral" variant="outline" @click="downloadAmp" />
-          <UButton icon="i-lucide-copy" label="Copy HTML" color="neutral" variant="outline" @click="copyHtml" />
-          <UButton icon="i-lucide-book-open" label="Panduan" color="neutral" variant="ghost" />
-          <UButton icon="i-lucide-settings" label="Pengaturan" color="neutral" variant="ghost" />
+          <UButton
+            icon="i-lucide-zap"
+            label="Generate Sekarang"
+            @click="generateNow"
+          />
+          <UButton
+            icon="i-lucide-download"
+            label="Download HTML"
+            color="neutral"
+            variant="outline"
+            @click="downloadHtml"
+          />
+          <UButton
+            icon="i-lucide-zap"
+            label="Download AMP"
+            color="neutral"
+            variant="outline"
+            @click="downloadAmp"
+          />
+          <UButton
+            icon="i-lucide-copy"
+            label="Copy HTML"
+            color="neutral"
+            variant="outline"
+            @click="copyHtml"
+          />
+          <UButton
+            icon="i-lucide-book-open"
+            label="Panduan"
+            color="neutral"
+            variant="ghost"
+          />
+          <UButton
+            icon="i-lucide-settings"
+            label="Pengaturan"
+            color="neutral"
+            variant="ghost"
+          />
         </div>
       </div>
     </header>
@@ -392,11 +440,36 @@ const activePanel = ref('konten')
             </button>
           </div>
 
-          <UButton icon="i-lucide-plus" label="Tambah halaman" color="primary" variant="soft" block class="mt-3" />
+          <UButton
+            icon="i-lucide-plus"
+            label="Tambah halaman"
+            color="primary"
+            variant="soft"
+            block
+            class="mt-3"
+          />
           <div class="mt-2 space-y-1.5">
-            <UButton icon="i-lucide-rotate-ccw" label="Reset draf" color="neutral" variant="ghost" block />
-            <UButton icon="i-lucide-settings-2" label="Reset pengaturan" color="neutral" variant="ghost" block />
-            <UButton icon="i-lucide-archive-restore" label="Pulihkan cadangan" color="neutral" variant="ghost" block />
+            <UButton
+              icon="i-lucide-rotate-ccw"
+              label="Reset draf"
+              color="neutral"
+              variant="ghost"
+              block
+            />
+            <UButton
+              icon="i-lucide-settings-2"
+              label="Reset pengaturan"
+              color="neutral"
+              variant="ghost"
+              block
+            />
+            <UButton
+              icon="i-lucide-archive-restore"
+              label="Pulihkan cadangan"
+              color="neutral"
+              variant="ghost"
+              block
+            />
           </div>
         </div>
 
@@ -407,8 +480,19 @@ const activePanel = ref('konten')
           <p class="mt-1 text-xs text-muted">
             Header: slug, brand, judul, meta, deskripsi, tombol, url. Baris impor ditambahkan sebagai halaman baru.
           </p>
-          <UTextarea v-model="csvImport" :rows="3" class="mt-2 w-full" />
-          <UButton icon="i-lucide-upload" label="Impor CSV" color="primary" variant="soft" block class="mt-2" />
+          <UTextarea
+            v-model="csvImport"
+            :rows="3"
+            class="mt-2 w-full"
+          />
+          <UButton
+            icon="i-lucide-upload"
+            label="Impor CSV"
+            color="primary"
+            variant="soft"
+            block
+            class="mt-2"
+          />
         </div>
 
         <div class="rounded-lg border border-default bg-white p-3">
@@ -418,7 +502,14 @@ const activePanel = ref('konten')
           <p class="mt-1 text-xs text-muted">
             Ekspor mengunduh data halaman saat ini sebagai 4 file CSV.
           </p>
-          <UButton icon="i-lucide-download" label="Ekspor Samples" color="neutral" variant="outline" block class="mt-2" />
+          <UButton
+            icon="i-lucide-download"
+            label="Ekspor Samples"
+            color="neutral"
+            variant="outline"
+            block
+            class="mt-2"
+          />
         </div>
 
         <div class="rounded-lg border border-default bg-white p-3">
@@ -428,16 +519,36 @@ const activePanel = ref('konten')
           <p class="mt-1 text-xs text-muted">
             Tempel isi sitemap.xml atau ambil dari URL. Setiap loc menjadi draf halaman baru dengan slug dari path terakhir.
           </p>
-          <UTextarea v-model="sitemapImport" :rows="3" class="mt-2 w-full" />
-          <UButton icon="i-lucide-file-text" label="Impor dari Teks" color="primary" variant="soft" block class="mt-2" />
-          <UInput model-value="https://contoh.id/sitemap.xml" placeholder="https://contoh.id/sitemap.xml" class="mt-2 w-full" />
+          <UTextarea
+            v-model="sitemapImport"
+            :rows="3"
+            class="mt-2 w-full"
+          />
+          <UButton
+            icon="i-lucide-file-text"
+            label="Impor dari Teks"
+            color="primary"
+            variant="soft"
+            block
+            class="mt-2"
+          />
+          <UInput
+            model-value="https://contoh.id/sitemap.xml"
+            placeholder="https://contoh.id/sitemap.xml"
+            class="mt-2 w-full"
+          />
         </div>
       </aside>
 
       <!-- ========== Center: preview ========== -->
       <main class="min-w-0 flex-1 space-y-3">
         <div class="flex flex-wrap items-center gap-2">
-          <UInput :model-value="previewUrl" icon="i-lucide-lock" class="min-w-56 flex-1" readonly />
+          <UInput
+            :model-value="previewUrl"
+            icon="i-lucide-lock"
+            class="min-w-56 flex-1"
+            readonly
+          />
 
           <div class="flex overflow-hidden rounded-lg border border-default">
             <UButton
@@ -456,11 +567,33 @@ const activePanel = ref('konten')
             />
           </div>
 
-          <UTabs v-model="view" :items="viewTabs" class="w-auto" :ui="{ list: 'w-auto' }" />
+          <UTabs
+            v-model="view"
+            :items="viewTabs"
+            class="w-auto"
+            :ui="{ list: 'w-auto' }"
+          />
 
-          <UButton icon="i-lucide-maximize" label="Fit" color="neutral" variant="outline" />
-          <UButton icon="i-lucide-refresh-cw" label="Muat ulang" color="neutral" variant="outline" @click="reloadPreview" />
-          <UButton icon="i-lucide-eraser" label="Bersihkan cache" color="neutral" variant="outline" @click="reloadPreview" />
+          <UButton
+            icon="i-lucide-maximize"
+            label="Fit"
+            color="neutral"
+            variant="outline"
+          />
+          <UButton
+            icon="i-lucide-refresh-cw"
+            label="Muat ulang"
+            color="neutral"
+            variant="outline"
+            @click="reloadPreview"
+          />
+          <UButton
+            icon="i-lucide-eraser"
+            label="Bersihkan cache"
+            color="neutral"
+            variant="outline"
+            @click="reloadPreview"
+          />
           <UButton
             :icon="popupVisible ? 'i-lucide-eye' : 'i-lucide-eye-off'"
             :label="popupVisible ? 'Popup: Tampil' : 'Popup: Sembunyi'"
@@ -484,12 +617,18 @@ const activePanel = ref('konten')
             class="block h-[720px] w-full border-0 bg-white"
             @load="onPreviewLoad"
           />
-          <div v-else-if="view !== 'bot'" class="flex h-[720px] items-center justify-center p-6 text-center">
+          <div
+            v-else-if="view !== 'bot'"
+            class="flex h-[720px] items-center justify-center p-6 text-center"
+          >
             <p class="max-w-md text-sm text-muted">
               {{ themeLoading ? 'Memuat tema Midas…' : 'Template tema belum termuat.' }}
             </p>
           </div>
-          <div v-else class="flex h-[720px] items-center justify-center p-6 text-center">
+          <div
+            v-else
+            class="flex h-[720px] items-center justify-center p-6 text-center"
+          >
             <p class="max-w-md text-sm text-muted">
               Tema {{ activeTheme?.manifest.name ?? '' }} belum membawa template BOT
               (tidak ada <code>bot.html</code> di folder tema), jadi tab BOT belum
@@ -507,7 +646,13 @@ const activePanel = ref('konten')
 
       <!-- ========== Right panel (manifest-driven) ========== -->
       <aside class="w-full shrink-0 lg:w-96">
-        <UTabs v-model="activePanel" :items="panelTabs" size="xs" :ui="{ trigger: 'px-1.5' }" class="w-full">
+        <UTabs
+          v-model="activePanel"
+          :items="panelTabs"
+          size="xs"
+          :ui="{ trigger: 'px-1.5' }"
+          class="w-full"
+        >
           <template #konten>
             <div class="mt-3 space-y-3">
               <UCard>
@@ -524,13 +669,19 @@ const activePanel = ref('konten')
                 <div class="space-y-3">
                   <div>
                     <label class="mb-1 block text-xs font-medium">Slug</label>
-                    <UInput v-model="slug" class="w-full" />
+                    <UInput
+                      v-model="slug"
+                      class="w-full"
+                    />
                     <p class="mt-1 text-xs text-muted">
                       URL langsung: {{ previewUrl }}
                     </p>
                   </div>
 
-                  <div v-for="field in kontenFields" :key="field.key">
+                  <div
+                    v-for="field in kontenFields"
+                    :key="field.key"
+                  >
                     <label class="mb-1 block text-xs font-medium">{{ field.label }}</label>
                     <UInput
                       v-if="field.type === 'text' || field.type === 'url'"
@@ -559,11 +710,17 @@ const activePanel = ref('konten')
                       class="w-full"
                       @update:model-value="setField(field, String($event ?? ''))"
                     />
-                    <p v-if="field.hint" class="mt-1 text-xs text-muted">
+                    <p
+                      v-if="field.hint"
+                      class="mt-1 text-xs text-muted"
+                    >
                       {{ field.hint }}
                     </p>
                   </div>
-                  <p v-if="reviewsError" class="text-xs text-error">
+                  <p
+                    v-if="reviewsError"
+                    class="text-xs text-error"
+                  >
                     {{ reviewsError }}
                   </p>
                 </div>
@@ -585,7 +742,11 @@ const activePanel = ref('konten')
                   <p><span class="text-muted">Sumber tema:</span> {{ activeTheme?.manifest.source ?? '-' }}</p>
                   <div v-if="assetBaseField">
                     <label class="mb-1 block text-xs font-medium">{{ assetBaseField.label }}</label>
-                    <UInput :model-value="previewAssetBase" class="w-full" disabled />
+                    <UInput
+                      :model-value="previewAssetBase"
+                      class="w-full"
+                      disabled
+                    />
                     <p class="mt-1 text-xs text-muted">
                       {{ assetBaseField.hint ?? '' }}
                     </p>
@@ -614,8 +775,16 @@ const activePanel = ref('konten')
                   </p>
                 </template>
                 <div class="space-y-4">
-                  <div v-for="field in gambarFields" :key="field.key" class="flex items-start gap-3">
-                    <img :src="imagePreviewSrc(field)" :alt="field.label" class="size-16 shrink-0 rounded-lg border border-default object-cover">
+                  <div
+                    v-for="field in gambarFields"
+                    :key="field.key"
+                    class="flex items-start gap-3"
+                  >
+                    <img
+                      :src="imagePreviewSrc(field)"
+                      :alt="field.label"
+                      class="size-16 shrink-0 rounded-lg border border-default object-cover"
+                    >
                     <div class="min-w-0 flex-1">
                       <label class="mb-1 block text-xs font-medium">{{ field.label }}</label>
                       <UInput
@@ -623,12 +792,18 @@ const activePanel = ref('konten')
                         class="w-full"
                         @update:model-value="setField(field, String($event ?? ''))"
                       />
-                      <p v-if="field.hint" class="mt-1 text-xs text-muted">
+                      <p
+                        v-if="field.hint"
+                        class="mt-1 text-xs text-muted"
+                      >
                         {{ field.hint }}
                       </p>
                     </div>
                   </div>
-                  <p v-if="!gambarFields.length" class="text-sm text-muted">
+                  <p
+                    v-if="!gambarFields.length"
+                    class="text-sm text-muted"
+                  >
                     Tema ini tidak mendeklarasikan kolom gambar.
                   </p>
                 </div>
@@ -645,7 +820,10 @@ const activePanel = ref('konten')
                   </h3>
                 </template>
                 <div class="space-y-3">
-                  <div v-for="field in seoFields" :key="field.key">
+                  <div
+                    v-for="field in seoFields"
+                    :key="field.key"
+                  >
                     <label class="mb-1 block text-xs font-medium">{{ field.label }}</label>
                     <UTextarea
                       v-if="field.type === 'textarea'"
@@ -661,11 +839,17 @@ const activePanel = ref('konten')
                       class="w-full"
                       @update:model-value="setField(field, String($event ?? ''))"
                     />
-                    <p v-if="field.hint" class="mt-1 text-xs text-muted">
+                    <p
+                      v-if="field.hint"
+                      class="mt-1 text-xs text-muted"
+                    >
                       {{ field.hint }}
                     </p>
                   </div>
-                  <p v-if="!seoFields.length" class="text-sm text-muted">
+                  <p
+                    v-if="!seoFields.length"
+                    class="text-sm text-muted"
+                  >
                     Tema ini tidak mendeklarasikan kolom SEO.
                   </p>
                 </div>
@@ -682,18 +866,50 @@ const activePanel = ref('konten')
                   </h3>
                 </template>
                 <div class="space-y-3">
-                  <div v-if="buildChecks" class="space-y-1 text-xs">
+                  <div
+                    v-if="buildChecks"
+                    class="space-y-1 text-xs"
+                  >
                     <p>HTML: {{ buildChecks.htmlBytes.toLocaleString('id-ID') }} byte · token manifest belum ter-resolve: {{ buildChecks.unresolvedHtml.length }}</p>
                     <p>AMP: {{ buildChecks.ampBytes.toLocaleString('id-ID') }} byte · token manifest belum ter-resolve: {{ buildChecks.unresolvedAmp.length }}</p>
                     <p>Brand leak di HTML: {{ buildChecks.leakHits.length ? buildChecks.leakHits.join(', ') : 'tidak ada' }}</p>
                     <p>Popup di AMP: {{ buildChecks.ampHasPopup ? 'ADA (tidak boleh)' : 'tidak ada' }}</p>
                     <p>Link AMP ke domain tujuan: {{ buildChecks.ampOutboundToTujuan }}×</p>
                   </div>
-                  <UButton icon="i-lucide-zap" label="Generate Sekarang" block @click="generateNow" />
-                  <UButton icon="i-lucide-download" label="Download HTML" color="neutral" variant="outline" block @click="downloadHtml" />
-                  <UButton icon="i-lucide-zap" label="Download AMP" color="neutral" variant="outline" block @click="downloadAmp" />
-                  <UButton icon="i-lucide-copy" label="Copy HTML" color="neutral" variant="outline" block @click="copyHtml" />
-                  <p v-if="generatedAt" class="text-xs text-muted">
+                  <UButton
+                    icon="i-lucide-zap"
+                    label="Generate Sekarang"
+                    block
+                    @click="generateNow"
+                  />
+                  <UButton
+                    icon="i-lucide-download"
+                    label="Download HTML"
+                    color="neutral"
+                    variant="outline"
+                    block
+                    @click="downloadHtml"
+                  />
+                  <UButton
+                    icon="i-lucide-zap"
+                    label="Download AMP"
+                    color="neutral"
+                    variant="outline"
+                    block
+                    @click="downloadAmp"
+                  />
+                  <UButton
+                    icon="i-lucide-copy"
+                    label="Copy HTML"
+                    color="neutral"
+                    variant="outline"
+                    block
+                    @click="copyHtml"
+                  />
+                  <p
+                    v-if="generatedAt"
+                    class="text-xs text-muted"
+                  >
                     Terakhir dibangun {{ generatedAt }}. File unduhan memakai asset base relatif (assets/).
                   </p>
                 </div>

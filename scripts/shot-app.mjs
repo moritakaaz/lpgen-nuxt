@@ -18,6 +18,7 @@
  * Usage: node scripts/shot-app.mjs
  */
 import { readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { buildTheme } from '../app/utils/buildTheme.ts'
 
 const root = new URL('..', import.meta.url).pathname
@@ -99,9 +100,9 @@ writeFileSync(`${outDir}/snap-amp.html`, makeSnapshot(builtAmp, ''))
 console.log('snapshots written')
 
 // --- Screenshots ---
-import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const puppeteer = require('/home/hatch/workspace/.shot/node_modules/puppeteer-core')
+
 const browser = await puppeteer.launch({
   executablePath: '/opt/hatch/bin/hatch-chromium-sandbox',
   headless: 'new',
@@ -158,7 +159,6 @@ try {
   console.log('amp preview state:', JSON.stringify(ampState))
   await ampPage.screenshot({ path: `${root}shot-midas-amp.png` })
   console.log('shot-midas-amp.png saved')
-}
-finally {
+} finally {
   await browser.close()
 }
