@@ -185,7 +185,7 @@ export function defaultPageState(manifest: ThemeManifest): PageState {
   return state
 }
 
-function applyBrand(value: string, brand: string): string {
+export function applyBrand(value: string, brand: string): string {
   return value.split('{brand}').join(brand)
 }
 

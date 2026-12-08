@@ -2,11 +2,13 @@
 // Builds a "Halaman Terkait" block from the current page list and injects
 // it before </body> in the built human HTML, BOT page, and AMP page.
 
-import { escapeHtml } from './buildTheme.ts'
+import { applyBrand, escapeHtml } from './buildTheme.ts'
 
 export interface RelatedPage {
   slug: string
   title: string
+  /** The target page's own brand. It resolves {brand} in the anchor title. */
+  brand: string
   /** AMP URL of the page, used when the block goes into an AMP document. */
   ampUrl: string
 }
@@ -40,13 +42,20 @@ export function pickRelatedPages(pages: RelatedPage[], currentIndex: number, cou
  * AMP URLs and has no inline style at all, since AMP forbids it. Its look
  * comes from the .lpgen-related rules in the AMP stylesheet.
  */
+// The anchor shows the target page's own title. {brand} resolves to the
+// target's brand, and a leftover {keyword} to the target slug as words.
+function resolveLabel(target: RelatedPage): string {
+  const keyword = target.slug.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') ?? ''
+  return applyBrand(target.title || target.slug, target.brand ?? '').split('{keyword}').join(keyword)
+}
+
 export function renderRelatedBlock(targets: RelatedPage[], amp: boolean): string {
   if (targets.length === 0) {
     return ''
   }
   const items = targets.map((target) => {
     const href = amp ? target.ampUrl : `/${target.slug}/`
-    const label = escapeHtml(target.title || target.slug)
+    const label = escapeHtml(resolveLabel(target))
     const link = amp
       ? `<a href="${escapeHtml(href)}">${label}</a>`
       : `<a style="display:block;padding:6px 0;color:#f8ad17;text-decoration:none;" href="${escapeHtml(href)}">${label}</a>`

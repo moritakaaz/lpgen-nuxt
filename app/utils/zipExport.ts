@@ -173,7 +173,7 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
       ampPath: ampPathFor(page.state)
     }
     const title = typeof page.state.title === 'string' && page.state.title ? page.state.title : page.slug
-    return { slug: pagePath(page.slug, page.folder), title, ampUrl: resolveAmpUrl(page.state, settings) }
+    return { slug: pagePath(page.slug, page.folder), title, brand: page.brand, ampUrl: resolveAmpUrl(page.state, settings) }
   })
   const linkCount = input.internalLinkCount ?? 5
 

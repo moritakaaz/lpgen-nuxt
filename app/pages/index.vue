@@ -758,6 +758,7 @@ const downloadSettings = computed<BuildSettings>(() => ({
 const relatedPages = computed<RelatedPage[]>(() => pages.value.map((page, i) => {
   const state = i === activePage.value ? pageState.value : page.state
   const title = typeof state.title === 'string' && state.title ? state.title : page.slug
+  const brand = typeof state.brand === 'string' && state.brand ? state.brand : page.brand
   const ampSettings: BuildSettings = {
     domainDasar: domainBase.value,
     domainTujuan: domainTarget.value,
@@ -765,7 +766,7 @@ const relatedPages = computed<RelatedPage[]>(() => pages.value.map((page, i) => 
     assetBase: previewAssetBase.value,
     ampPath: ampPathFor(state)
   }
-  return { slug: pagePath(page.slug, page.folder), title, ampUrl: resolveAmpUrl(state, ampSettings) }
+  return { slug: pagePath(page.slug, page.folder), title, brand, ampUrl: resolveAmpUrl(state, ampSettings) }
 }))
 
 function withRelatedLinks(html: string, amp: boolean): string {
