@@ -40,5 +40,13 @@ Add one row per spec. Write the file name in the File column. Doctor checks the 
 | 24 | TBD | Custom folder placement | Done |
 | 25 | TBD | robots.txt generator | Done |
 | 26 | TBD | Related anchor brand fix | Done |
+| 27 | TBD | H1 from pool title | Done |
+| 28 | TBD | Field spintax | Done |
+| 29 | TBD | FAQ variation | Done |
+| 30 | TBD | Alt text from keyword and brand | Done |
+| 31 | TBD | Pools expanded to 300 lines | Done |
+| 32 | TBD | AMP description slot | Done |
+| 33 | TBD | Midas og:image matches twitter:image | Done |
+| 34 | TBD | Array spin preview | Done |
 
-Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-midas.mjs` passes 108 of 108 checks. `scripts/verify-vesper.mjs` passes 48 of 48 checks. `scripts/verify-pools-links.mjs` passes 100 of 100 checks. `scripts/verify-folder-robots.mjs` passes 46 of 46 checks.
+Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-midas.mjs` passes 115 of 115 checks. `scripts/verify-vesper.mjs` passes 53 of 53 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 46 of 46 checks.

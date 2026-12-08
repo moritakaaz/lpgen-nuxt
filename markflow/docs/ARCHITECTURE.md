@@ -16,16 +16,16 @@ Do not read when. You need one feature detail. Open its spec instead.
 
 ## Layout
 
-- app/pages/index.vue. The editor page with the sidebar, the preview, and the tabs.
+- app/pages/index.vue. The editor page with the sidebar, the preview, and the tabs. It shows the Array spin preview table and creates Array pages from the previewed rows. It sets the H1 to the previewed title when the manifest declares an H1 field.
 - app/app.vue. The app shell. It pins the toast to the top right.
 - app/utils/themeLoader.ts. Discovers themes with import.meta.glob on themes/*/manifest.json. It also fetches the shared AMP once and caches it.
-- app/utils/buildTheme.ts. Substitutes only manifest declared tokens in the template and AMP. It also builds the shared AMP, places the AMP file, and resolves AMP URLs.
-- app/utils/buildBot.ts. Builds the BOT page from the theme bot.html. It discovers info, offers, article, games, reviews, and FAQ sections from the manifest.
+- app/utils/buildTheme.ts. Substitutes only manifest declared tokens in the template and AMP. It also builds the shared AMP, places the AMP file, and resolves AMP URLs. It spins text and textarea fields with a seeded spin, substitutes the generic {{keyword}} token, drops an empty AMP description paragraph, and builds the shared AMP game grid with keyword and brand alts.
+- app/utils/buildBot.ts. Builds the BOT page from the theme bot.html. It discovers info, offers, article, games, reviews, and FAQ sections from the manifest. It applies the same seeded spin as buildTheme, so BOT copy matches LP and AMP. Its game alts use the same keyword and brand format.
 - app/utils/geoCloak.ts. Geo blocking, cloaking, and generated .htaccess.
 - app/utils/zipExport.ts. Full outputs ZIP export with per page sitemap, shared assets, and robots.txt.
 - app/utils/importExport.ts. Array tab plus CSV and sitemap import and export. It also normalises page folders and builds full page paths.
-- app/utils/copyPool.ts. Spintax engine, pool loading from /pools/*.txt, and the sequential pool index.
-- app/utils/internalLinks.ts. Circular neighbor pick, the Halaman Terkait block, and injection before the body close.
+- app/utils/copyPool.ts. Spintax engine, pool loading from /pools/*.txt, and the sequential pool index. It also builds the Array spin preview rows.
+- app/utils/internalLinks.ts. Circular neighbor pick, the Halaman Terkait block, and injection before the body close. Its anchor labels spin a target title with the target page seed, so the anchor matches the target page title.
 - app/assets/css/main.css. Tailwind and Nuxt UI imports plus the theme font and palette.
 - app/components. AppLogo.vue and TemplateMenu.vue.
 - themes/midas. Midas theme. It holds template.html, amp.html, bot.html, assets, and manifest.json. It has 50 manifest fields and 222 asset files.
@@ -33,11 +33,12 @@ Do not read when. You need one feature detail. Open its spec instead.
 - themes/shared/amp.html. The shared AMP fallback for themes without their own AMP. It is DIAN's cyber red design, tokenised for any theme.
 - public/themes/<slug>. Synced copy of each theme folder. The app fetches template documents from here at runtime.
 - scripts/sync-theme-assets.mjs. Copies each theme folder into public/themes/<slug> before dev and build.
-- scripts/verify-midas.mjs. Checks the built Midas HTML, AMP, and BOT. It passes 108 of 108 checks.
-- scripts/verify-vesper.mjs. Checks the built Vesper HTML, AMP fallback, and BOT. It passes 48 of 48 checks.
-- scripts/verify-pools-links.mjs. Checks pool loading, spintax, distinct Array pages, identical LP and AMP copy, the related block, the description field, the {keyword} placeholder, the styled related block, and the related anchor brand fix. It passes 100 of 100 checks.
+- scripts/verify-midas.mjs. Checks the built Midas HTML, AMP, and BOT. It passes 115 of 115 checks.
+- scripts/verify-vesper.mjs. Checks the built Vesper HTML, AMP fallback, and BOT. It passes 53 of 53 checks.
+- scripts/verify-pools-links.mjs. Checks pool loading, spintax, distinct Array pages, identical LP and AMP copy, the related block, the description field, the {keyword} placeholder, the styled related block, and the related anchor brand fix. It also checks the H1 from pool title, field spintax, FAQ variation, alt text, the 300 line pools, the AMP description slot, the og:image match, and the Array spin preview. It passes 151 of 151 checks.
 - scripts/verify-folder-robots.mjs. Checks folder normalisation and guards, nested ZIP placement with depth correct asset paths, foldered canonical and sitemap URLs, .htaccess rules on the full path, root level AMP for a foldered page, robots.txt in the ZIP, and the Folder input plus robots.txt card in the editor. It passes 46 of 46 checks.
-- public/pools. Copy pool files and the 10.057 keyword list. Gitignored, never committed.
+- scripts/shot-array-preview.mjs. Renders the Array spin preview table from the real helper and real pools and writes shot-array-preview.png.
+- public/pools. Copy pool files and the 10.057 keyword list. Gitignored, never committed. The title, meta, and description pools hold 300 lines each. The brand pool holds 210 lines.
 - Tests. No test folder exists yet. Verification runs through the four verify scripts.
 
 ## Flow
@@ -48,9 +49,9 @@ Do not read when. You need one feature detail. Open its spec instead.
 4. Drafts autosave. Edits save to localStorage with a backup copy.
 5. Build substitutes tokens. Only manifest declared tokens are replaced. Other {{...}} text in the template is left alone.
 6. Preview and download. The preview updates as fields change. Generate downloads the built HTML, AMP, or BOT. The ZIP download builds the full outputs folder.
-7. Copy pools. Pages created from the Array tab take the next pool variant and spin it once. The spun copy fills only manifest declared fields. A {keyword} placeholder in a pool line is replaced by the Array phrase before spintax runs. Both themes declare a description field, so the description pool fills the opening article paragraph.
+7. Copy pools and field spintax. Pages created from the Array tab take the next pool variant and spin it once. The spun copy fills only manifest declared fields. A {keyword} placeholder in a pool line is replaced by the Array phrase before spintax runs. Both themes declare a description field, so the description pool fills the opening article paragraph. Any text or textarea field with {a|b|c} spins once per page at build time, seeded by slug and field key, so LP, AMP, and BOT agree. The H1 takes the same spun title as the title field on Array pages with pools on. Before pages are created, the Array tab previews one row per phrase with keyword, spun title, brand, and image. A re-spin re-rolls the picks without moving the pool index. The pool index advances only when pages are created with pools on.
 8. Internal links. When the toggle is on, the built human, BOT, and AMP pages carry a Halaman Terkait block before the body close. The human and BOT block carries inline styles for a dark card with a gold top border. The AMP block has no inline style and uses the .lpgen-related rules in the AMP stylesheet. Each anchor resolves {brand} in the target title to the target page own brand, and a leftover {keyword} to the target slug as words.
-9. AMP fallback. A theme with its own AMP uses it. A theme without one uses the shared AMP, built from the same manifest.
+9. AMP fallback. A theme with its own AMP uses it. A theme without one uses the shared AMP, built from the same manifest. Both AMP templates carry a {{description}} slot as the article opening paragraph, before the meta_description paragraph. An empty slot is dropped. Game image alts read "<game> - <keyword> di <brand>".
 10. BOT build. The BOT page is built from the theme bot.html with sections discovered from the manifest.
 11. Folder placement. A page with a folder is placed at outputs/folder/slug in the ZIP. The main page asset base gains one ../ per folder segment. Canonical, sitemap, related links, and .htaccess rules use the full path. A root level AMP URL still places the AMP file at the domain root.
 12. robots.txt. The ZIP holds a robots.txt with a Sitemap line for the domain sitemap. The Generate tab shows the same file with a Copy button and a warning to merge the Sitemap line into an existing robots.txt instead of overwriting it.
@@ -65,8 +66,17 @@ Do not read when. You need one feature detail. Open its spec instead.
 - Object fit on amp-img. CSS object fit does not work on amp-img. The AMP runtime only passes object fit and object position from attributes on the tag. Hero and game images carry object fit cover as attributes. Logos carry object fit contain as attributes.
 - Game images are local files. The six game GIFs live in the theme assets and are committed to the repo. They are not hotlinked.
 - Spintax spins once per page. The spun copy is identical in LP and AMP, like the RANKORA generator.
-- Description field in both themes. Midas and Vesper each declare a description field right after meta_description. The opening article paragraph is tokenised to {{description}}. The AMP templates have no description slot, so their article copy stays meta_description.
+- Description field in both themes. Midas and Vesper each declare a description field right after meta_description. The opening article paragraph is tokenised to {{description}}. Both AMP templates now carry the same {{description}} slot as the article opening paragraph, before the meta_description paragraph. An empty slot is dropped.
 - {keyword} placeholder. Pool lines can hold {keyword} in the title, meta, and description pools. It is replaced by the Array phrase before spintax runs. An empty phrase drops the placeholder.
+- Seeded field spintax. A text or textarea field with {a|b|c} spins at build time with a seed built from the slug and the field key. The same seed runs in buildTheme and buildBot, so LP, AMP, and BOT pick the same option. The brand spins with a seed built from the slug and the word brand, so every field on a page uses the same brand. Only groups with a pipe spin. Single brace placeholders like {brand} and the inner braces of {{canonical}} survive untouched.
+- Generic {{keyword}} token. buildTheme substitutes {{keyword}} in any template with the slug as words, using the last path segment. A {keyword} in a field value resolves the same way through the spin.
+- AMP description slot is dropped when empty. An AMP description paragraph with no description value, or a theme with no description field, is removed from the built AMP instead of shipping an empty paragraph or an unresolved token.
+- Midas og:image matches twitter:image. The Midas og:image uses {{hero_image_url}} instead of a gallery image, so social previews match the Twitter card and match Vesper and the shared AMP.
+- Array spin preview. previewArrayPages builds one row per selected phrase from the pool index onward. The rows are stored, so creating pages uses exactly the previewed values. A re-spin re-rolls the random picks without moving the pool index. The pool index advances by the number of created pages only when pages are created with pools on. Without pools, a row keeps the phrase as its title and the current brand.
+- H1 follows the pool title. Title and H1 hold identical copy in both themes, so one spun value fills both on Array pages with pools on. Both stay editable on their own afterwards.
+- Alt text from keyword and brand. Game alts read "<game> - <keyword> di <brand>". Hero and popup banner alts carry the brand and the keyword. The text stays readable and is not stuffed with keywords.
+- FAQ variation needs no new pool. Vesper FAQ answers vary per page through field spintax typed into the answer fields.
+- Pools hold 300 lines. The title, meta description, and description pools grew from 210 to 300 lines. Each new line carries 2 to 4 spintax groups, and 30 of the 90 new lines in each file carry a {keyword} placeholder. The brand pool stays at 210 lines and the image pool at 10 URLs.
 - Styled related block. The human and BOT block is a dark card with a gold top border through inline styles. The AMP block has no inline style at all. Its look comes from .lpgen-related rules in the Midas AMP stylesheet in gold and in the shared AMP stylesheet in cyber red.
 - Related anchor brand. Each RelatedPage carries the target page brand. renderRelatedBlock resolves {brand} in the anchor title with the exported applyBrand from buildTheme, and a leftover {keyword} with the target slug as words. The resolution runs before escaping, so it covers the preview and the ZIP in human, BOT, and AMP. The active page brand never leaks into an anchor.
 - Circular internal links. Each page links to the next pages in a circle, so no page is left unlinked.
