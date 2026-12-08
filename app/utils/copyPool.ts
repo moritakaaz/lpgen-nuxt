@@ -54,11 +54,13 @@ export function parsePoolText(text: string): string[] {
 /**
  * Spintax: {a|b|c} picks one option at random. The replace loops until no
  * group is left, so nested groups resolve innermost first. Ported from the
- * RANKORA generator spinText.
+ * RANKORA generator spinText. Before spintax, every literal {keyword} is
+ * replaced with the page keyword phrase, so pool lines can keep the Array
+ * phrase in the spun copy. An empty keyword just drops the placeholder.
  */
-export function spinText(text: string): string {
+export function spinText(text: string, keyword = ''): string {
   let prev = ''
-  let out = text
+  let out = text.split('{keyword}').join(keyword)
   while (prev !== out) {
     prev = out
     out = out.replace(/\{([^{}]*)\}/g, (_match: string, group: string) => {
@@ -102,19 +104,21 @@ export async function fetchPoolSet(): Promise<PoolSet> {
 /**
  * One spun variant set for page `index`: the same index across pools,
  * modulo each pool length, so pools stay aligned until one wraps.
+ * `keyword` is the page Array phrase, substituted for {keyword} in the
+ * title, meta, and description pools only.
  */
-export function spinPoolSet(pools: PoolSet, index: number): SpunPoolValues {
-  const pick = (lines: string[]): string => {
+export function spinPoolSet(pools: PoolSet, index: number, keyword = ''): SpunPoolValues {
+  const pick = (lines: string[], withKeyword: boolean): string => {
     if (lines.length === 0) {
       return ''
     }
-    return spinText(lines[index % lines.length] ?? '')
+    return spinText(lines[index % lines.length] ?? '', withKeyword ? keyword : '')
   }
   return {
-    title: pick(pools.title),
-    meta: pick(pools.meta),
-    description: pick(pools.description),
-    brand: pick(pools.brand),
-    image: pick(pools.image)
+    title: pick(pools.title, true),
+    meta: pick(pools.meta, true),
+    description: pick(pools.description, true),
+    brand: pick(pools.brand, false),
+    image: pick(pools.image, false)
   }
 }

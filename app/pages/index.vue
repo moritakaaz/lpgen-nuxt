@@ -1247,7 +1247,7 @@ function createPagesFromArray() {
     const state: Partial<PageState> = { title: phrase }
     let brand = currentBrand.value
     if (usePool.value && poolsLoaded.value) {
-      const spun = spinPoolSet(pools.value, poolIndex.value)
+      const spun = spinPoolSet(pools.value, poolIndex.value, phrase)
       poolIndex.value++
       if (spun.title) {
         state.title = spun.title
