@@ -28,24 +28,34 @@ const activeTheme = computed<LoadedTheme | undefined>(
 // Default preview values: brand "Brand Kamu", domain dasar
 // https://brandkamu.id, domain tujuan https://tujuan.example, slug toto-4d.
 // ---------------------------------------------------------------------------
-const domainBase = ref('https://brandkamu.id')
-const domainTarget = ref('https://tujuan.example')
-const slug = ref('toto-4d')
-const pageState = ref<PageState>({})
+// Settings (top bar) + pages. Each page keeps its own full editor state,
+// so switching pages preserves edits. Slugs have no leading/trailing
+// slashes; the sidebar shows them with slashes.
+const DEFAULT_DOMAIN_BASE = 'https://brandkamu.id'
+const DEFAULT_DOMAIN_TARGET = 'https://tujuan.example'
+const DEFAULT_THEME_SLUG = themes[0]?.manifest.slug ?? ''
+
+const domainBase = ref(DEFAULT_DOMAIN_BASE)
+const domainTarget = ref(DEFAULT_DOMAIN_TARGET)
+
+interface PageEntry {
+  slug: string
+  brand: string
+  state: PageState
+}
+
 const reviewsDrafts = reactive<Record<string, string>>({})
 const reviewsError = ref('')
 
-function initPageState(keepBrand?: string) {
+function cloneState(state: PageState): PageState {
+  return JSON.parse(JSON.stringify(state)) as PageState
+}
+
+function syncReviewsDrafts() {
   const manifest = activeTheme.value?.manifest
   if (!manifest) {
     return
   }
-  const defaults = defaultPageState(manifest)
-  pageState.value = defaults
-  // Demo default per spec: the preview starts as "Brand Kamu", even though
-  // the manifest's own brand default is BAJAWATOTO. Switching themes keeps
-  // the brand the user already typed (keepBrand).
-  pageState.value.brand = keepBrand ?? 'Brand Kamu'
   for (const field of manifest.fields) {
     if (field.type === 'reviews') {
       reviewsDrafts[field.key] = JSON.stringify(pageState.value[field.key] ?? [], null, 2)
@@ -54,7 +64,350 @@ function initPageState(keepBrand?: string) {
   reviewsError.value = ''
 }
 
-initPageState()
+// Fresh editor state from the manifest defaults. The demo brand is
+// "Brand Kamu" even though the manifest's own brand default is BAJAWATOTO.
+function freshStateFor(brand: string): PageState {
+  const manifest = activeTheme.value?.manifest
+  if (!manifest) {
+    return {}
+  }
+  const state = defaultPageState(manifest)
+  state.brand = brand
+  return state
+}
+
+function makeDefaultEntry(slugValue: string): PageEntry {
+  return { slug: slugValue, brand: 'Brand Kamu', state: freshStateFor('Brand Kamu') }
+}
+
+function defaultPages(): PageEntry[] {
+  return [makeDefaultEntry('toto-4d'), makeDefaultEntry('data-macau'), makeDefaultEntry('link-alternatif')]
+}
+
+const pages = ref<PageEntry[]>(defaultPages())
+const activePage = ref(0)
+const slug = ref(pages.value[0]?.slug ?? 'toto-4d')
+const pageState = ref<PageState>(cloneState(pages.value[0]?.state ?? {}))
+
+syncReviewsDrafts()
+
+function saveCurrentPage() {
+  const entry = pages.value[activePage.value]
+  if (!entry) {
+    return
+  }
+  const cleanSlug = slug.value.replace(/^\/+|\/+$/g, '')
+  if (cleanSlug) {
+    entry.slug = cleanSlug
+  }
+  const brand = pageState.value.brand
+  if (typeof brand === 'string' && brand) {
+    entry.brand = brand
+  }
+  // Only replace the stored state when it changed, so the autosave
+  // watcher is not retriggered by its own save.
+  const next = cloneState(pageState.value)
+  if (JSON.stringify(entry.state) !== JSON.stringify(next)) {
+    entry.state = next
+  }
+}
+
+function loadEntry(entry: PageEntry) {
+  slug.value = entry.slug
+  pageState.value = cloneState(entry.state)
+  syncReviewsDrafts()
+}
+
+function selectPage(index: number) {
+  if (index < 0 || index >= pages.value.length || index === activePage.value) {
+    return
+  }
+  saveCurrentPage()
+  activePage.value = index
+  const entry = pages.value[index]
+  if (entry) {
+    loadEntry(entry)
+  }
+}
+
+function uniqueSlug(base: string, list: PageEntry[] = pages.value): string {
+  const clean = base.replace(/^\/+|\/+$/g, '') || 'halaman'
+  let candidate = clean
+  let n = 2
+  while (list.some(page => page.slug === candidate)) {
+    candidate = `${clean}-${n++}`
+  }
+  return candidate
+}
+
+function addPage(entry?: Partial<PageEntry>): number {
+  saveCurrentPage()
+  const brand = entry?.brand?.trim() || 'Brand Kamu'
+  const newEntry: PageEntry = {
+    slug: uniqueSlug(entry?.slug?.trim() || `halaman-${pages.value.length + 1}`),
+    brand,
+    state: entry?.state ? cloneState(entry.state) : freshStateFor(brand)
+  }
+  newEntry.state.brand = brand
+  pages.value.push(newEntry)
+  const index = pages.value.length - 1
+  activePage.value = index
+  loadEntry(newEntry)
+  scheduleDraftSave()
+  return index
+}
+
+const confirmDeleteIndex = ref<number | null>(null)
+
+function onDeletePageClick(index: number) {
+  if (confirmDeleteIndex.value === index) {
+    confirmDeleteIndex.value = null
+    deletePage(index)
+  } else {
+    confirmDeleteIndex.value = index
+    setTimeout(() => {
+      if (confirmDeleteIndex.value === index) {
+        confirmDeleteIndex.value = null
+      }
+    }, 3000)
+  }
+}
+
+function deletePage(index: number) {
+  if (pages.value.length <= 1 || index < 0 || index >= pages.value.length) {
+    return
+  }
+  confirmDeleteIndex.value = null
+  const wasActive = index === activePage.value
+  if (!wasActive) {
+    saveCurrentPage()
+  }
+  pages.value.splice(index, 1)
+  if (wasActive) {
+    activePage.value = Math.min(index, pages.value.length - 1)
+    const entry = pages.value[activePage.value]
+    if (entry) {
+      loadEntry(entry)
+    }
+  } else if (index < activePage.value) {
+    activePage.value--
+  }
+  scheduleDraftSave()
+}
+
+// A theme switch rebuilds every page from the new manifest's defaults,
+// keeping each page's slug and brand.
+function resetPagesForTheme() {
+  for (const entry of pages.value) {
+    entry.state = freshStateFor(entry.brand)
+  }
+  const entry = pages.value[activePage.value]
+  if (entry) {
+    loadEntry(entry)
+  }
+}
+
+// Draft persistence. The editor autosaves to localStorage, debounced;
+// before a save overwrites the draft, the previous draft is kept as a
+// backup so it can be restored.
+const DRAFT_KEY = 'lpgen-nuxt-draft-v1'
+const BACKUP_KEY = 'lpgen-nuxt-draft-backup-v1'
+const hasBackup = ref(false)
+const restoreNote = ref('')
+let suppressThemeReset = false
+let skipNextSave = false
+let draftTimer: ReturnType<typeof setTimeout> | undefined
+
+interface DraftData {
+  version: number
+  domainBase: string
+  domainTarget: string
+  activeThemeSlug: string
+  activePage: number
+  pages: PageEntry[]
+}
+
+function serializeDraft(): DraftData {
+  saveCurrentPage()
+  return {
+    version: 1,
+    domainBase: domainBase.value,
+    domainTarget: domainTarget.value,
+    activeThemeSlug: activeThemeSlug.value,
+    activePage: activePage.value,
+    pages: pages.value.map(page => ({ slug: page.slug, brand: page.brand, state: cloneState(page.state) }))
+  }
+}
+
+function saveDraftNow() {
+  if (!import.meta.client) {
+    return
+  }
+  if (skipNextSave) {
+    skipNextSave = false
+    return
+  }
+  try {
+    const previous = localStorage.getItem(DRAFT_KEY)
+    if (previous) {
+      localStorage.setItem(BACKUP_KEY, previous)
+      hasBackup.value = true
+    }
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(serializeDraft()))
+  } catch {
+    // Storage can be unavailable (private mode, quota); the editor keeps working.
+  }
+}
+
+function scheduleDraftSave() {
+  clearTimeout(draftTimer)
+  draftTimer = setTimeout(saveDraftNow, 500)
+}
+
+function sanitizeEntry(raw: unknown): PageEntry | null {
+  if (!raw || typeof raw !== 'object') {
+    return null
+  }
+  const entry = raw as Partial<PageEntry>
+  const slugValue = typeof entry.slug === 'string' ? entry.slug.replace(/^\/+|\/+$/g, '') : ''
+  if (!slugValue) {
+    return null
+  }
+  const state = entry.state && typeof entry.state === 'object'
+    ? cloneState(entry.state as PageState)
+    : freshStateFor('Brand Kamu')
+  const brand = (typeof state.brand === 'string' && state.brand)
+    || (typeof entry.brand === 'string' && entry.brand)
+    || 'Brand Kamu'
+  state.brand = brand
+  return { slug: slugValue, brand, state }
+}
+
+function applySavedState(data: unknown): boolean {
+  if (!data || typeof data !== 'object') {
+    return false
+  }
+  const saved = data as Partial<DraftData>
+  if (!Array.isArray(saved.pages) || saved.pages.length === 0) {
+    return false
+  }
+  const entries: PageEntry[] = []
+  for (const raw of saved.pages) {
+    const entry = sanitizeEntry(raw)
+    if (entry) {
+      entry.slug = uniqueSlug(entry.slug, entries)
+      entries.push(entry)
+    }
+  }
+  if (entries.length === 0) {
+    return false
+  }
+  if (typeof saved.domainBase === 'string' && saved.domainBase) {
+    domainBase.value = saved.domainBase
+  }
+  if (typeof saved.domainTarget === 'string' && saved.domainTarget) {
+    domainTarget.value = saved.domainTarget
+  }
+  const themeSlug = typeof saved.activeThemeSlug === 'string' ? saved.activeThemeSlug : ''
+  if (themeSlug && themes.some(theme => theme.manifest.slug === themeSlug)) {
+    suppressThemeReset = true
+    activeThemeSlug.value = themeSlug
+  }
+  pages.value = entries
+  activePage.value = Math.min(
+    Math.max(typeof saved.activePage === 'number' ? saved.activePage : 0, 0),
+    entries.length - 1
+  )
+  const entry = entries[activePage.value]
+  if (entry) {
+    loadEntry(entry)
+  }
+  nextTick(() => {
+    suppressThemeReset = false
+  })
+  return true
+}
+
+function loadDraft(): boolean {
+  if (!import.meta.client) {
+    return false
+  }
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY)
+    return raw ? applySavedState(JSON.parse(raw) as unknown) : false
+  } catch {
+    return false
+  }
+}
+
+function resetDraft() {
+  if (import.meta.client) {
+    try {
+      localStorage.removeItem(DRAFT_KEY)
+    } catch {
+      // Storage errors must not block the reset.
+    }
+  }
+  skipNextSave = true
+  domainBase.value = DEFAULT_DOMAIN_BASE
+  domainTarget.value = DEFAULT_DOMAIN_TARGET
+  activeThemeSlug.value = DEFAULT_THEME_SLUG
+  pages.value = defaultPages()
+  activePage.value = 0
+  const entry = pages.value[0]
+  if (entry) {
+    loadEntry(entry)
+  }
+  restoreNote.value = ''
+}
+
+function resetSettings() {
+  domainBase.value = DEFAULT_DOMAIN_BASE
+  domainTarget.value = DEFAULT_DOMAIN_TARGET
+  activeThemeSlug.value = DEFAULT_THEME_SLUG
+  restoreNote.value = ''
+}
+
+function restoreBackup() {
+  if (!import.meta.client) {
+    return
+  }
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(BACKUP_KEY)
+  } catch {
+    raw = null
+  }
+  if (!raw) {
+    restoreNote.value = 'Tidak ada cadangan tersimpan.'
+    return
+  }
+  try {
+    restoreNote.value = applySavedState(JSON.parse(raw) as unknown)
+      ? 'Cadangan dipulihkan.'
+      : 'Cadangan rusak, tidak bisa dipulihkan.'
+  } catch {
+    restoreNote.value = 'Cadangan rusak, tidak bisa dipulihkan.'
+  }
+}
+
+watch(
+  [domainBase, domainTarget, slug, pageState, activePage, activeThemeSlug],
+  () => scheduleDraftSave(),
+  { deep: true }
+)
+
+onMounted(() => {
+  if (!import.meta.client) {
+    return
+  }
+  try {
+    hasBackup.value = localStorage.getItem(BACKUP_KEY) !== null
+  } catch {
+    hasBackup.value = false
+  }
+  loadDraft()
+})
 
 // Theme documents are fetched at runtime from /themes/<slug>/ (see
 // themeLoader.ts). `themeLoading` is true until the first fetch resolves.
@@ -86,7 +439,11 @@ async function loadThemeContent() {
 onMounted(loadThemeContent)
 
 watch(activeThemeSlug, () => {
-  initPageState(typeof pageState.value.brand === 'string' ? pageState.value.brand : undefined)
+  if (suppressThemeReset) {
+    suppressThemeReset = false
+  } else {
+    resetPagesForTheme()
+  }
   loadThemeContent()
 })
 
@@ -299,24 +656,8 @@ async function copyHtml() {
 // ---------------------------------------------------------------------------
 // Left sidebar: pages (kept from the layout prototype).
 // ---------------------------------------------------------------------------
-const pages = [
-  { slug: '/toto-4d/', brand: 'Brand Kamu' },
-  { slug: '/data-macau/', brand: 'Brand Kamu' },
-  { slug: '/link-alternatif/', brand: 'Brand Kamu' }
-]
-const activePage = ref(0)
 const csvImport = ref('slug,brand,judul,meta,deskripsi,tombol,url')
 const sitemapImport = ref('<urlset>...\n<loc>https://contoh.id/halaman</loc>\n</urlset>')
-
-function selectPage(index: number) {
-  activePage.value = index
-  const page = pages[index]
-  if (!page) {
-    return
-  }
-  slug.value = page.slug.replace(/^\/|\/$/g, '')
-  pageState.value.brand = page.brand
-}
 
 // --- Right panel: tabs ---
 const panelTabs = [
@@ -425,19 +766,33 @@ const activePanel = ref('konten')
             Halaman
           </h2>
           <div class="space-y-1.5">
-            <button
+            <div
               v-for="(page, i) in pages"
               :key="page.slug"
-              type="button"
-              class="w-full rounded-md border px-3 py-2 text-left transition-colors"
-              :class="activePage === i
-                ? 'border-primary/60 bg-primary/10'
-                : 'border-default bg-white hover:bg-muted/50'"
-              @click="selectPage(i)"
+              class="flex items-stretch gap-1"
             >
-              <span class="block text-sm font-semibold">{{ page.slug }}</span>
-              <span class="block text-xs text-muted">{{ page.brand }}</span>
-            </button>
+              <button
+                type="button"
+                class="min-w-0 flex-1 rounded-md border px-3 py-2 text-left transition-colors"
+                :class="activePage === i
+                  ? 'border-primary/60 bg-primary/10'
+                  : 'border-default bg-white hover:bg-muted/50'"
+                @click="selectPage(i)"
+              >
+                <span class="block truncate text-sm font-semibold">/{{ page.slug }}/</span>
+                <span class="block truncate text-xs text-muted">{{ page.brand }}</span>
+              </button>
+              <UButton
+                v-if="pages.length > 1"
+                :icon="confirmDeleteIndex === i ? 'i-lucide-check' : 'i-lucide-trash-2'"
+                :label="confirmDeleteIndex === i ? 'Hapus?' : ''"
+                :color="confirmDeleteIndex === i ? 'error' : 'neutral'"
+                variant="ghost"
+                :aria-label="`Hapus halaman ${page.slug}`"
+                class="shrink-0 self-center"
+                @click="onDeletePageClick(i)"
+              />
+            </div>
           </div>
 
           <UButton
@@ -447,6 +802,7 @@ const activePanel = ref('konten')
             variant="soft"
             block
             class="mt-3"
+            @click="addPage()"
           />
           <div class="mt-2 space-y-1.5">
             <UButton
@@ -455,6 +811,7 @@ const activePanel = ref('konten')
               color="neutral"
               variant="ghost"
               block
+              @click="resetDraft"
             />
             <UButton
               icon="i-lucide-settings-2"
@@ -462,6 +819,7 @@ const activePanel = ref('konten')
               color="neutral"
               variant="ghost"
               block
+              @click="resetSettings"
             />
             <UButton
               icon="i-lucide-archive-restore"
@@ -469,7 +827,15 @@ const activePanel = ref('konten')
               color="neutral"
               variant="ghost"
               block
+              :disabled="!hasBackup"
+              @click="restoreBackup"
             />
+            <p
+              v-if="restoreNote"
+              class="text-xs text-muted"
+            >
+              {{ restoreNote }}
+            </p>
           </div>
         </div>
 
@@ -541,8 +907,8 @@ const activePanel = ref('konten')
       </aside>
 
       <!-- ========== Center: preview ========== -->
-      <main class="min-w-0 flex-1 space-y-3 lg:min-h-0 lg:overflow-y-auto">
-        <div class="flex flex-wrap items-center gap-2">
+      <main class="min-w-0 flex-1 space-y-3 lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto">
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
           <UInput
             :model-value="previewUrl"
             icon="i-lucide-lock"
@@ -605,7 +971,7 @@ const activePanel = ref('konten')
 
         <!-- Preview pane: the BUILT theme -->
         <div
-          class="overflow-hidden rounded-xl border border-default bg-white shadow-sm"
+          class="overflow-hidden rounded-xl border border-default bg-white shadow-sm lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
           :class="device === 'mobile' ? 'mx-auto w-[390px] max-w-full' : 'w-full'"
         >
           <iframe
@@ -614,12 +980,12 @@ const activePanel = ref('konten')
             ref="previewFrame"
             title="Pratinjau tema"
             :srcdoc="previewHtml"
-            class="block h-[720px] w-full border-0 bg-white"
+            class="block h-[720px] w-full border-0 bg-white lg:h-auto lg:min-h-0 lg:flex-1"
             @load="onPreviewLoad"
           />
           <div
             v-else-if="view !== 'bot'"
-            class="flex h-[720px] items-center justify-center p-6 text-center"
+            class="flex h-[720px] items-center justify-center p-6 text-center lg:h-auto lg:min-h-0 lg:flex-1"
           >
             <p class="max-w-md text-sm text-muted">
               {{ themeLoading ? 'Memuat tema Midas…' : 'Template tema belum termuat.' }}
@@ -627,7 +993,7 @@ const activePanel = ref('konten')
           </div>
           <div
             v-else
-            class="flex h-[720px] items-center justify-center p-6 text-center"
+            class="flex h-[720px] items-center justify-center p-6 text-center lg:h-auto lg:min-h-0 lg:flex-1"
           >
             <p class="max-w-md text-sm text-muted">
               Tema {{ activeTheme?.manifest.name ?? '' }} belum membawa template BOT
@@ -637,7 +1003,7 @@ const activePanel = ref('konten')
           </div>
         </div>
 
-        <p class="text-xs text-muted">
+        <p class="shrink-0 text-xs text-muted">
           Pratinjau memakai HTML hasil build dari tema {{ activeTheme?.manifest.name ?? '' }}
           ({{ activeTheme?.manifest.slug ?? '' }}) dan diperbarui otomatis setelah Anda mengedit.
           <span v-if="copiedAt">HTML disalin {{ copiedAt }}.</span>
