@@ -22,8 +22,8 @@ Do not read when. You need one feature detail. Open its spec instead.
 - app/utils/buildTheme.ts. Substitutes only manifest declared tokens in the template and AMP. It also builds the shared AMP, places the AMP file, and resolves AMP URLs.
 - app/utils/buildBot.ts. Builds the BOT page from the theme bot.html. It discovers info, offers, article, games, reviews, and FAQ sections from the manifest.
 - app/utils/geoCloak.ts. Geo blocking, cloaking, and generated .htaccess.
-- app/utils/zipExport.ts. Full outputs ZIP export with per page sitemap and shared assets.
-- app/utils/importExport.ts. Array tab plus CSV and sitemap import and export.
+- app/utils/zipExport.ts. Full outputs ZIP export with per page sitemap, shared assets, and robots.txt.
+- app/utils/importExport.ts. Array tab plus CSV and sitemap import and export. It also normalises page folders and builds full page paths.
 - app/utils/copyPool.ts. Spintax engine, pool loading from /pools/*.txt, and the sequential pool index.
 - app/utils/internalLinks.ts. Circular neighbor pick, the Halaman Terkait block, and injection before the body close.
 - app/assets/css/main.css. Tailwind and Nuxt UI imports plus the theme font and palette.
@@ -36,8 +36,9 @@ Do not read when. You need one feature detail. Open its spec instead.
 - scripts/verify-midas.mjs. Checks the built Midas HTML, AMP, and BOT. It passes 108 of 108 checks.
 - scripts/verify-vesper.mjs. Checks the built Vesper HTML, AMP fallback, and BOT. It passes 48 of 48 checks.
 - scripts/verify-pools-links.mjs. Checks pool loading, spintax, distinct Array pages, identical LP and AMP copy, the related block, the description field, the {keyword} placeholder, and the styled related block. It passes 87 of 87 checks.
+- scripts/verify-folder-robots.mjs. Checks folder normalisation and guards, nested ZIP placement with depth correct asset paths, foldered canonical and sitemap URLs, .htaccess rules on the full path, root level AMP for a foldered page, robots.txt in the ZIP, and the Folder input plus robots.txt card in the editor. It passes 46 of 46 checks.
 - public/pools. Copy pool files and the 10.057 keyword list. Gitignored, never committed.
-- Tests. No test folder exists yet. Verification runs through the three verify scripts.
+- Tests. No test folder exists yet. Verification runs through the four verify scripts.
 
 ## Flow
 
@@ -51,6 +52,8 @@ Do not read when. You need one feature detail. Open its spec instead.
 8. Internal links. When the toggle is on, the built human, BOT, and AMP pages carry a Halaman Terkait block before the body close. The human and BOT block carries inline styles for a dark card with a gold top border. The AMP block has no inline style and uses the .lpgen-related rules in the AMP stylesheet.
 9. AMP fallback. A theme with its own AMP uses it. A theme without one uses the shared AMP, built from the same manifest.
 10. BOT build. The BOT page is built from the theme bot.html with sections discovered from the manifest.
+11. Folder placement. A page with a folder is placed at outputs/folder/slug in the ZIP. The main page asset base gains one ../ per folder segment. Canonical, sitemap, related links, and .htaccess rules use the full path. A root level AMP URL still places the AMP file at the domain root.
+12. robots.txt. The ZIP holds a robots.txt with a Sitemap line for the domain sitemap. The Generate tab shows the same file with a Copy button and a warning to merge the Sitemap line into an existing robots.txt instead of overwriting it.
 
 ## Decisions
 
@@ -66,5 +69,7 @@ Do not read when. You need one feature detail. Open its spec instead.
 - {keyword} placeholder. Pool lines can hold {keyword} in the title, meta, and description pools. It is replaced by the Array phrase before spintax runs. An empty phrase drops the placeholder.
 - Styled related block. The human and BOT block is a dark card with a gold top border through inline styles. The AMP block has no inline style at all. Its look comes from .lpgen-related rules in the Midas AMP stylesheet in gold and in the shared AMP stylesheet in cyber red.
 - Circular internal links. Each page links to the next pages in a circle, so no page is left unlinked.
+- Custom folder placement. normalizeFolder strips leading and trailing slashes, drops dot segments, and falls back to root on bad input. pagePath joins folder and slug. The full path flows through the build as the page slug, so canonical, AMP placement, sitemap, and related links pick it up with no change to the theme builder. The .htaccess page list carries the full path per page.
+- robots.txt is merge only. The ZIP writes a minimal robots.txt with one Sitemap line. The editor shows the same file with a Copy button and a warning. It never overwrites a domain robots.txt silently. A domain with its own robots.txt takes the Sitemap line merged in.
 - Pools are never committed. Pool files live in public/pools, which is gitignored, because they hold the owner keyword and brand lists.
 - SSH push. The GitHub connector returns 403 on writes, so pushes go over SSH with a deploy key.

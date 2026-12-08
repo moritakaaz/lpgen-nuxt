@@ -46,3 +46,5 @@ Do not read when. You only need one spec. Open that spec directly instead.
 - Description pool field. Both themes declare a description field after meta_description, and the opening article paragraph is tokenised to {{description}}. Array pages fill it from the description pool, spun once. Status. Done.
 - {keyword} placeholder in pool lines. The Array phrase replaces {keyword} in the title, meta, and description pools before spintax runs. Status. Done.
 - Styled Halaman Terkait block. The human and BOT block is a dark card with a gold top border through inline styles. The AMP block has no inline style and uses .lpgen-related rules in the AMP stylesheet. Status. Done.
+- Custom folder placement. Each page can set a folder. The ZIP places it at outputs/folder/slug with depth correct asset paths. Canonical, sitemap, related links, and .htaccess rules use the full path. A bad folder falls back to root. Status. Done.
+- robots.txt generator. The ZIP holds a robots.txt with a Sitemap line for the domain sitemap. The Generate tab shows the same file with a Copy button and a merge warning. Status. Done.

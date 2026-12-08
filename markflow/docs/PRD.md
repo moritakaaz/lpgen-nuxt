@@ -40,8 +40,10 @@ LPGen Nuxt is a browser based landing page generator. It turns a downloaded web 
 - Copy pool and spintax. Five .txt pools (title, meta description, description, brand, image) hold one variant per line with {a|b|c} spintax. Pages created from the Array tab take the next variant and spin it once. The spun copy is identical in LP and AMP. Pool files live in public/pools and are never committed. Both themes declare a description field, so the description pool fills the opening article paragraph. Pool lines can hold a {keyword} placeholder, and it is replaced by the Array phrase before spintax runs.
 - Internal links. Each page links to the next pages in a circle (5 by default, adjustable). The Halaman Terkait block is injected before the body close in the human HTML, BOT, and AMP pages. The toggle defaults off and persists in the draft. The block is styled as a dark card with a gold top border in human and BOT pages. The AMP block has no inline style and takes its look from the AMP stylesheet.
 - CSV and sitemap import and export. Pages move in and out as CSV or sitemap text.
-- Full ZIP export. One zip holds outputs per page with HTML, AMP, sitemap, shared assets, and a generated .htaccess.
+- Full ZIP export. One zip holds outputs per page with HTML, AMP, sitemap, shared assets, a robots.txt, and a generated .htaccess.
 - AMP custom path and root level AMP. Each page can set its own AMP folder. A custom AMP URL on the same domain places the AMP file at that path.
+- Custom folder placement. Each page can set a folder, so a page lives at outputs/folder/slug with depth correct asset paths. Canonical, sitemap, related links, and .htaccess rules use the full path. A bad folder falls back to root.
+- robots.txt generator. The ZIP holds a robots.txt with a Sitemap line for the domain sitemap. The Generate tab shows the same file with a Copy button and a warning. If the domain already has a robots.txt, the Sitemap line is merged into it instead of overwriting it.
 - Toast feedback. Every generate and download action shows a toast at the top right for 8 seconds.
 - Google Analytics field. An optional gtag ID field in the SEO tab. An empty value omits the analytics block from the built AMP.
 - Light mode only. The app never follows the system dark preference.
@@ -70,4 +72,4 @@ LPGen Nuxt is a browser based landing page generator. It turns a downloaded web 
 - A new theme works by dropping a folder with template, AMP, assets, and manifest into themes. No core code changes are needed.
 - The editor shows only fields that exist in the template. No invented fields appear.
 - The built HTML, AMP, and BOT pages have no unresolved tokens and no brand leaks.
-- The verify scripts pass. `scripts/verify-midas.mjs` passes 108 of 108 checks. `scripts/verify-vesper.mjs` passes 48 of 48 checks. `scripts/verify-pools-links.mjs` passes 87 of 87 checks.
+- The verify scripts pass. `scripts/verify-midas.mjs` passes 108 of 108 checks. `scripts/verify-vesper.mjs` passes 48 of 48 checks. `scripts/verify-pools-links.mjs` passes 87 of 87 checks. `scripts/verify-folder-robots.mjs` passes 46 of 46 checks.
