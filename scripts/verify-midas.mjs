@@ -11,8 +11,12 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { buildTheme, findRemainingBindings, findUnresolvedManifestTokens } from '../app/utils/buildTheme.ts'
+import { buildTheme, ampPathFor, ampUrlFor, findRemainingBindings, findUnresolvedManifestTokens, resolveAmpUrl } from '../app/utils/buildTheme.ts'
 import { buildBot } from '../app/utils/buildBot.ts'
+import { buildHtaccess, geoHtaccessLines, injectHumanRedirect, isBotUserAgent, parseCountryList } from '../app/utils/geoCloak.ts'
+import { extractLocs, pagesToCsv, parseArrayText, parseCsv, slugFromUrl, slugify } from '../app/utils/importExport.ts'
+import { buildOutputsZip, globalSitemapXml, pageSitemapXml } from '../app/utils/zipExport.ts'
+import JSZip from 'jszip'
 
 const root = new URL('..', import.meta.url).pathname
 // NOTE: must live under ~/workspace — the sandboxed Chromium cannot see /tmp.
@@ -102,6 +106,88 @@ check('bot: offers section renders', botHtml.includes('id="pilihan"') && botHtml
 check('bot: article section renders', botHtml.includes('id="artikel"') && botHtml.includes('Informasi Slot Gacor Viral Hari Ini'))
 check('bot: games section renders (6 games)', (botHtml.match(/<figure>/g) ?? []).length === 6 && botHtml.includes('Zeus') && botHtml.includes('Gatotkaca'))
 check('bot: reviews section renders', botHtml.includes('id="ulasan"') && botHtml.includes('Valko') && botHtml.includes('Sato'))
+
+// --- Unit checks on the geo/cloak + import/export utils ---
+check('geo: bot UA detected, normal UA not',
+  isBotUserAgent('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')
+  && isBotUserAgent('bingbot/2.0')
+  && !isBotUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'))
+const redirectHtml = injectHumanRedirect('<html><body><p>hi</p></body></html>', 'https://tujuan.example/')
+check('geo: redirect injected before </body>, idempotent, no-op on empty URL',
+  redirectHtml.includes('data-lpgen-human-redirect')
+  && redirectHtml.indexOf('data-lpgen-human-redirect') < redirectHtml.indexOf('</body>')
+  && injectHumanRedirect(redirectHtml, 'https://tujuan.example/') === redirectHtml
+  && injectHumanRedirect('<html><body>x</body></html>', '') === '<html><body>x</body></html>')
+check('geo: htaccess block = 4 lines, allow = 6, off = 0',
+  geoHtaccessLines('block', ['ID', 'SG'], 'toto-4d').length === 4
+  && geoHtaccessLines('allow', ['ID'], 'toto-4d').length === 6
+  && geoHtaccessLines('off', ['ID'], 'toto-4d').length === 0)
+check('geo: country list parsed + deduped',
+  JSON.stringify(parseCountryList('id, SG, id, USA')) === JSON.stringify(['ID', 'SG']))
+check('import: slugify', slugify('Slot Gacor Hari Ini') === 'slot-gacor-hari-ini' && slugify('') === 'halaman')
+const csvRows = parseCsv('slug,brand,judul,meta,deskripsi,tombol,url\ntoto-4d,Brand Kamu,Judul,Meta,,LOGIN,https://example.com/login')
+check('import: CSV parsed', csvRows.length === 1 && csvRows[0].slug === 'toto-4d' && csvRows[0].judul === 'Judul')
+check('import: CSV export round-trips',
+  pagesToCsv([{ slug: 'toto-4d', brand: 'Brand Kamu', state: { title: 'Judul', meta_description: 'Meta', button1_text: 'LOGIN', button1_url: 'https://example.com/login' } }])
+  === 'slug,brand,judul,meta,deskripsi,tombol,url\ntoto-4d,Brand Kamu,Judul,Meta,,LOGIN,https://example.com/login')
+check('import: sitemap locs extracted',
+  JSON.stringify(extractLocs('<urlset><url><loc>https://contoh.id/a</loc></url><url><loc>https://contoh.id/b</loc></url></urlset>'))
+  === JSON.stringify(['https://contoh.id/a', 'https://contoh.id/b']))
+check('import: slug from URL', slugFromUrl('https://contoh.id/slot-gacor/') === 'slot-gacor' && slugFromUrl('https://contoh.id/') === 'halaman')
+check('import: array phrases parsed + deduped',
+  JSON.stringify(parseArrayText('toto 4d\nslot gacor\ntoto 4d\n')) === JSON.stringify(['toto 4d', 'slot gacor']))
+
+// --- AMP path + sitemap + .htaccess + ZIP export ---
+const ampSettings = { ...settings, ampPath: 'amp-custom' }
+check('amp: amphtml uses the custom AMP path', buildTheme(template, manifest, pageState, ampSettings).includes('https://brandkamu.id/toto-4d/amp-custom/'))
+check('amp: ampPathFor defaults to amp', ampPathFor({}) === 'amp' && ampPathFor({ amp_path: 'amp-custom' }) === 'amp-custom' && ampPathFor({ amp_path: '/amp-v2/' }) === 'amp-v2')
+check('amp: resolveAmpUrl prefers the custom amphtml field', resolveAmpUrl({ amphtml: 'https://contoh.id/khusus/' }, settings) === 'https://contoh.id/khusus/' && resolveAmpUrl({}, settings) === 'https://brandkamu.id/toto-4d/amp/')
+check('amp: ampUrlFor', ampUrlFor({ ...settings, ampPath: 'amp-v2' }) === 'https://brandkamu.id/toto-4d/amp-v2/')
+const testPages = [
+  { slug: 'toto-4d', brand: 'Brand Kamu', state: pageState },
+  { slug: 'data-macau', brand: 'Brand Kamu', state: { ...pageState, amp_path: 'amp-custom' } }
+]
+const globalSitemap = globalSitemapXml(testPages, 'https://brandkamu.id')
+check('sitemap: global lists pages + AMP URLs',
+  globalSitemap.includes('<loc>https://brandkamu.id/toto-4d/</loc>')
+  && globalSitemap.includes('<loc>https://brandkamu.id/toto-4d/amp/</loc>')
+  && globalSitemap.includes('<loc>https://brandkamu.id/data-macau/amp-custom/</loc>')
+  && (globalSitemap.match(/<url>/g) ?? []).length === 4)
+const pageSitemap = pageSitemapXml(testPages[1], 'https://brandkamu.id')
+check('sitemap: per-page lists its own + AMP URL',
+  pageSitemap.includes('<loc>https://brandkamu.id/data-macau/</loc>')
+  && pageSitemap.includes('<loc>https://brandkamu.id/data-macau/amp-custom/</loc>')
+  && pageSitemap.includes('<lastmod>'))
+const htaccess = buildHtaccess({
+  geoMode: 'block', geoCountries: ['ID', 'SG'], cloakOn: true, cloakUrl: 'https://tujuan.example/',
+  mobileAmpOn: true, pages: [{ slug: 'toto-4d', ampPath: 'amp' }, { slug: 'data-macau', ampPath: 'amp-custom' }]
+})
+check('htaccess: geo rules present', htaccess.includes('CF-IPCountry') && htaccess.includes('(ID|SG)') && htaccess.includes('[F,L]'))
+check('htaccess: mobile AMP redirect uses each page AMP path', htaccess.includes('/toto-4d/amp/') && htaccess.includes('/data-macau/amp-custom/'))
+check('htaccess: cloaking redirects humans to tujuan, not bots', htaccess.includes('https://tujuan.example/') && htaccess.includes('googlebot') && htaccess.includes('[R=302,L]'))
+const htaccessV2 = buildHtaccess({ geoMode: 'off', geoCountries: [], cloakOn: false, cloakUrl: '', mobileAmpOn: true, pages: [{ slug: 'toto-4d', ampPath: 'amp-v2' }] })
+check('htaccess: AMP path change is reflected', htaccessV2.includes('/toto-4d/amp-v2/') && !htaccessV2.includes('/toto-4d/amp/'))
+if (existsSync(`${root}public/themes/midas/assets.json`)) {
+  const assetList = JSON.parse(readFileSync(`${root}public/themes/midas/assets.json`, 'utf8'))
+  check('assets: assets.json lists theme assets', Array.isArray(assetList) && assetList.length > 100 && assetList.includes('placeholder-phone.jpg'), `${assetList.length} files`)
+} else {
+  check('assets: assets.json lists theme assets', false, 'public/themes/midas/assets.json missing (run the sync script)')
+}
+const zipResult = await buildOutputsZip({
+  templateHtml: template, ampHtml: amp, manifest, pages: testPages,
+  domainBase: 'https://brandkamu.id', domainTujuan: 'https://tujuan.example',
+  geoMode: 'block', geoCountries: ['ID'], cloakOn: true, cloakUrl: 'https://tujuan.example/',
+  mobileAmpOn: true, assetFiles: ['placeholder-phone.jpg'],
+  fetchAsset: async () => new TextEncoder().encode('fake-asset').buffer
+})
+const zip = await JSZip.loadAsync(await zipResult.blob.arrayBuffer())
+const zipFiles = Object.keys(zip.files)
+const expectedZipFiles = ['outputs/toto-4d/index.html', 'outputs/toto-4d/amp/index.html', 'outputs/toto-4d/sitemap.xml', 'outputs/data-macau/index.html', 'outputs/data-macau/amp-custom/index.html', 'outputs/data-macau/sitemap.xml', 'outputs/sitemap.xml', 'outputs/.htaccess', 'outputs/assets/placeholder-phone.jpg']
+check('zip: outputs/ structure', expectedZipFiles.every(f => zipFiles.includes(f)), `${zipFiles.length} files`)
+const zipHtml = await zip.file('outputs/toto-4d/index.html').async('string')
+check('zip: downloaded HTML carries the cloak redirect', zipHtml.includes('data-lpgen-human-redirect'))
+check('zip: page HTML uses shared ../assets/', zipHtml.includes('../assets/placeholder-phone.jpg'))
+check('zip: AMP HTML uses shared ../../assets/', (await zip.file('outputs/toto-4d/amp/index.html').async('string')).includes('../../assets/placeholder-phone.jpg'))
 
 // --- Write built files for the browser checks ---
 writeFileSync(`${outDir}/toto-4d.html`, html)

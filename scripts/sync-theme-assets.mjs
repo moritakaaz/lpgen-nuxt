@@ -7,7 +7,7 @@
  * Copied per theme: template.html + amp.html + bot.html (fetched at runtime by the
  * theme loader) and the whole assets/ folder (served to the preview).
  */
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -33,6 +33,19 @@ for (const slug of readdirSync(themesDir, { withFileTypes: true })) {
     const destAssets = join(destDir, 'assets')
     rmSync(destAssets, { recursive: true, force: true })
     cpSync(srcAssets, destAssets, { recursive: true })
-    console.log(`[sync-theme-assets] themes/${slug.name}/ -> public/themes/${slug.name}/ (template + amp + assets)`)
+    const assetFiles = []
+    const walk = (dir, prefix) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const rel = prefix ? `${prefix}/${entry.name}` : entry.name
+        if (entry.isDirectory()) {
+          walk(join(dir, entry.name), rel)
+        } else if (entry.isFile()) {
+          assetFiles.push(rel)
+        }
+      }
+    }
+    walk(srcAssets, '')
+    writeFileSync(join(destDir, 'assets.json'), `${JSON.stringify(assetFiles.sort(), null, 2)}\n`)
+    console.log(`[sync-theme-assets] themes/${slug.name}/ -> public/themes/${slug.name}/ (template + amp + assets + ${assetFiles.length} files in assets.json)`)
   }
 }

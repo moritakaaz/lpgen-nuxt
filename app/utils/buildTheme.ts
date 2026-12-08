@@ -68,6 +68,25 @@ export interface BuildSettings {
    * Preview: `/themes/<slug>/assets/` — Download: `assets/`.
    */
   assetBase: string
+  /** AMP folder under the page slug, e.g. `amp`. Defaults to `amp`. */
+  ampPath?: string
+}
+
+/** AMP path for one page, from its manifest `amp_path` value. */
+export function ampPathFor(state: PageState): string {
+  const raw = typeof state.amp_path === 'string' ? state.amp_path.trim().replace(/^\/+|\/+$/g, '') : ''
+  return raw && !raw.includes('..') ? raw : 'amp'
+}
+
+/** e.g. https://brandkamu.id + toto-4d + amp -> https://brandkamu.id/toto-4d/amp/ */
+export function ampUrlFor(settings: BuildSettings): string {
+  return `${canonicalUrlFor(settings)}${trimSlashes(settings.ampPath || 'amp')}/`
+}
+
+/** The page's AMP URL: its custom `amphtml` value when set, else the AMP path default. */
+export function resolveAmpUrl(state: PageState, settings: BuildSettings): string {
+  const custom = typeof state.amphtml === 'string' ? state.amphtml.trim() : ''
+  return custom || ampUrlFor(settings)
 }
 
 function trimTrailingSlash(value: string): string {
@@ -185,7 +204,7 @@ function resolveFieldValue(
     return canonicalUrlFor(settings)
   }
   if (field.key === 'amphtml' && (value === undefined || value === null || value === '')) {
-    return `${canonicalUrlFor(settings)}amp/`
+    return ampUrlFor(settings)
   }
   // An empty H1 falls back to the page title (per the manifest hint).
   if (field.key === 'h1' && (value === undefined || value === null || value === '')) {

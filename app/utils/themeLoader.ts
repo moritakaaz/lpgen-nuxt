@@ -39,6 +39,7 @@ export interface ThemeContent {
   templateHtml: string
   ampHtml: string | null
   botHtml: string | null
+  assetFiles: string[]
 }
 
 async function fetchText(url: string): Promise<string | null> {
@@ -51,5 +52,21 @@ export async function fetchThemeContent(slug: string): Promise<ThemeContent> {
   const templateHtml = await fetchText(`/themes/${slug}/template.html`)
   const ampHtml = await fetchText(`/themes/${slug}/amp.html`)
   const botHtml = await fetchText(`/themes/${slug}/bot.html`)
-  return { templateHtml: templateHtml ?? '', ampHtml, botHtml }
+  const assetFiles = await fetchAssetList(slug)
+  return { templateHtml: templateHtml ?? '', ampHtml, botHtml, assetFiles }
+}
+
+// Asset list written by scripts/sync-theme-assets.mjs (public copy only).
+// Empty when the list is missing, e.g. a theme synced before it existed.
+async function fetchAssetList(slug: string): Promise<string[]> {
+  try {
+    const res = await fetch(`/themes/${slug}/assets.json`)
+    if (!res.ok) {
+      return []
+    }
+    const list: unknown = await res.json()
+    return Array.isArray(list) ? list.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
+  }
 }

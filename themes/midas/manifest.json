@@ -102,6 +102,14 @@
       "hint": "Kosongkan bila tidak ada versi AMP."
     },
     {
+      "key": "amp_path",
+      "label": "Path AMP",
+      "token": "{{amp_path}}",
+      "type": "text",
+      "default": "amp",
+      "hint": "Folder AMP di bawah slug halaman, contoh: amp. Dipakai untuk link amphtml, sitemap, dan .htaccess."
+    },
+    {
       "key": "gtag_id",
       "label": "ID Google Analytics (gtag)",
       "token": "{{gtag_id}}",

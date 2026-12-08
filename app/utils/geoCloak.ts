@@ -99,3 +99,80 @@ export function geoHtaccessLines(mode: GeoMode, countries: string[], pattern: st
     `RewriteRule ^${pattern}(/.*)?$ - [F,L]`
   ]
 }
+
+// --- Combined .htaccess for a full outputs/ export ---
+
+// Bot list as one Apache alternation (same list as isBotUserAgent).
+export function botAgentsPattern(): string {
+  return BOT_PATTERN.source
+}
+
+// Mobile user agents for the AMP redirect (standard list).
+const MOBILE_PATTERN = 'android|bb10|blackberry|iemobile|iphone|ipad|ipod|opera mini|mobile|silk|fennec'
+
+// Cloaking as server rules: humans on the page itself are sent to `url`,
+// bots keep seeing the page. The AMP subpath is NOT cloaked, mirroring
+// the client script, which only ships in the human HTML. Empty when off.
+export function cloakingHtaccessLines(url: string, pattern: string): string[] {
+  if (!isAbsoluteHttpUrl(url)) {
+    return []
+  }
+  return [
+    `RewriteCond %{HTTP_USER_AGENT} !(${botAgentsPattern()}) [NC]`,
+    `RewriteRule ^${pattern}/?$ ${String(url).trim()} [R=302,L]`
+  ]
+}
+
+// Mobile visitors (not bots) are sent to the page's AMP path. Empty when off.
+export function mobileAmpHtaccessLines(ampPath: string, pattern: string): string[] {
+  const path = String(ampPath || 'amp').replace(/^\/+|\/+$/g, '') || 'amp'
+  return [
+    `RewriteCond %{HTTP_USER_AGENT} (${MOBILE_PATTERN}) [NC]`,
+    `RewriteCond %{HTTP_USER_AGENT} !(${botAgentsPattern()}) [NC]`,
+    `RewriteRule ^${pattern}/?$ /${pattern}/${path}/ [R=302,L]`
+  ]
+}
+
+export interface HtaccessOptions {
+  geoMode: GeoMode
+  geoCountries: string[]
+  cloakOn: boolean
+  cloakUrl: string
+  mobileAmpOn: boolean
+  pages: Array<{ slug: string, ampPath: string }>
+}
+
+// Full .htaccess for the outputs/ root, generated from the current
+// settings: geo blocking, mobile AMP redirect, cloaking. Change a setting
+// and the generated file changes with it.
+export function buildHtaccess(opts: HtaccessOptions): string {
+  const lines: string[] = [
+    '# LPGen .htaccess — auto-generated from the current editor settings.',
+    '# Regenerate after changing geo blocking, cloaking, the mobile AMP',
+    '# redirect, or any page AMP path.',
+    'RewriteEngine On',
+    ''
+  ]
+  const slugs = opts.pages.map(page => page.slug).filter(Boolean)
+  const group = slugs.length > 0 ? `(${slugs.join('|')})` : ''
+  lines.push('# Geo blocking')
+  const geo = group ? geoHtaccessLines(opts.geoMode, opts.geoCountries, group) : []
+  lines.push(...(geo.length > 0 ? geo : ['# Geo blocking off']))
+  lines.push('', '# Mobile AMP redirect')
+  if (opts.mobileAmpOn && slugs.length > 0) {
+    for (const page of opts.pages) {
+      lines.push(...mobileAmpHtaccessLines(page.ampPath, page.slug))
+    }
+  } else {
+    lines.push('# Mobile AMP redirect off')
+  }
+  lines.push('', '# Cloaking: humans to the target URL, bots stay on the page')
+  if (opts.cloakOn && isAbsoluteHttpUrl(opts.cloakUrl) && slugs.length > 0) {
+    for (const page of opts.pages) {
+      lines.push(...cloakingHtaccessLines(opts.cloakUrl, page.slug))
+    }
+  } else {
+    lines.push('# Cloaking off')
+  }
+  return lines.join('\n') + '\n'
+}

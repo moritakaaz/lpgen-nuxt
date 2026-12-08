@@ -1,0 +1,199 @@
+import JSZip from 'jszip'
+import {
+  ampPathFor,
+  buildTheme,
+  canonicalUrlFor,
+  resolveAmpUrl,
+  type BuildSettings,
+  type PageState,
+  type ThemeManifest
+} from './buildTheme.ts'
+import { buildHtaccess, injectHumanRedirect, type GeoMode } from './geoCloak.ts'
+
+export interface ZipPage {
+  slug: string
+  brand: string
+  state: PageState
+}
+
+export interface BuildOutputsZipInput {
+  templateHtml: string
+  ampHtml: string | null
+  manifest: ThemeManifest
+  pages: ZipPage[]
+  domainBase: string
+  domainTujuan: string
+  geoMode: GeoMode
+  geoCountries: string[]
+  cloakOn: boolean
+  cloakUrl: string
+  mobileAmpOn: boolean
+  assetFiles: string[]
+  fetchAsset: (relPath: string) => Promise<ArrayBuffer | null>
+}
+
+export interface OutputsZipResult {
+  blob: Blob
+  pageCount: number
+  assetCount: number
+  fileCount: number
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function escapeXml(value: string): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+export interface SitemapEntry {
+  loc: string
+  lastmod: string
+}
+
+export function buildSitemapXml(entries: SitemapEntry[]): string {
+  const urls = entries.map(entry =>
+    `  <url>\n    <loc>${escapeXml(entry.loc)}</loc>\n    <lastmod>${entry.lastmod}</lastmod>\n  </url>`).join('\n')
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+}
+
+function pageUrls(page: ZipPage, settings: BuildSettings): SitemapEntry[] {
+  const lastmod = todayIso()
+  return [
+    { loc: canonicalUrlFor(settings), lastmod },
+    { loc: resolveAmpUrl(page.state, settings), lastmod }
+  ]
+}
+
+export function pageSitemapXml(page: ZipPage, domainBase: string): string {
+  const settings: BuildSettings = {
+    domainDasar: domainBase,
+    domainTujuan: '',
+    slug: page.slug,
+    assetBase: '',
+    ampPath: ampPathFor(page.state)
+  }
+  return buildSitemapXml(pageUrls(page, settings))
+}
+
+export function globalSitemapXml(pages: ZipPage[], domainBase: string): string {
+  const entries: SitemapEntry[] = []
+  for (const page of pages) {
+    const settings: BuildSettings = {
+      domainDasar: domainBase,
+      domainTujuan: '',
+      slug: page.slug,
+      assetBase: '',
+      ampPath: ampPathFor(page.state)
+    }
+    entries.push(...pageUrls(page, settings))
+  }
+  return buildSitemapXml(entries)
+}
+
+// Asset paths referenced by built HTML/AMP (src/href="assets/...").
+// Fallback when no asset list is available; the list from assets.json
+// is the primary source.
+export function collectAssetRefs(html: string, ampHtml: string): string[] {
+  const found = new Set<string>()
+  for (const text of [html, ampHtml]) {
+    for (const match of text.matchAll(/(?:src|href)=["']assets\/([^"']+)["']/g)) {
+      const path = match[1]?.split(/[?#]/)[0]
+      if (path) {
+        found.add(path)
+      }
+    }
+  }
+  return [...found].sort()
+}
+
+export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<OutputsZipResult> {
+  const zip = new JSZip()
+  const lastmod = todayIso()
+  let fileCount = 0
+  const addFile = (path: string, content: string | ArrayBuffer) => {
+    zip.file(path, content)
+    fileCount++
+  }
+
+  const htaccessPages = input.pages.map(page => ({ slug: page.slug, ampPath: ampPathFor(page.state) }))
+  const htaccess = buildHtaccess({
+    geoMode: input.geoMode,
+    geoCountries: input.geoCountries,
+    cloakOn: input.cloakOn,
+    cloakUrl: input.cloakUrl,
+    mobileAmpOn: input.mobileAmpOn,
+    pages: htaccessPages
+  })
+
+  for (const page of input.pages) {
+    const ampPath = ampPathFor(page.state)
+    const htmlSettings: BuildSettings = {
+      domainDasar: input.domainBase,
+      domainTujuan: input.domainTujuan,
+      slug: page.slug,
+      assetBase: '../assets/',
+      ampPath
+    }
+    let html = buildTheme(input.templateHtml, input.manifest, page.state, htmlSettings)
+    if (input.cloakOn) {
+      html = injectHumanRedirect(html, input.cloakUrl)
+    }
+    addFile(`outputs/${page.slug}/index.html`, html)
+    if (input.ampHtml) {
+      const ampSettings: BuildSettings = { ...htmlSettings, assetBase: '../../assets/' }
+      addFile(`outputs/${page.slug}/${ampPath}/index.html`, buildTheme(input.ampHtml, input.manifest, page.state, ampSettings))
+    }
+    const settings: BuildSettings = {
+      domainDasar: input.domainBase,
+      domainTujuan: '',
+      slug: page.slug,
+      assetBase: '',
+      ampPath
+    }
+    const entries: SitemapEntry[] = [
+      { loc: canonicalUrlFor(settings), lastmod },
+      { loc: resolveAmpUrl(page.state, settings), lastmod }
+    ]
+    addFile(`outputs/${page.slug}/sitemap.xml`, buildSitemapXml(entries))
+  }
+
+  addFile('outputs/sitemap.xml', globalSitemapXml(input.pages, input.domainBase))
+  addFile('outputs/.htaccess', htaccess)
+
+  let assetFiles = input.assetFiles
+  if (assetFiles.length === 0) {
+    const refs = new Set<string>()
+    for (const page of input.pages) {
+      const settings: BuildSettings = {
+        domainDasar: input.domainBase,
+        domainTujuan: input.domainTujuan,
+        slug: page.slug,
+        assetBase: '../assets/',
+        ampPath: ampPathFor(page.state)
+      }
+      const html = buildTheme(input.templateHtml, input.manifest, page.state, settings)
+      const amp = input.ampHtml ? buildTheme(input.ampHtml, input.manifest, page.state, settings) : ''
+      for (const ref of collectAssetRefs(html, amp)) {
+        refs.add(ref)
+      }
+    }
+    assetFiles = [...refs].sort()
+  }
+  const buffers = await Promise.all(assetFiles.map(file => input.fetchAsset(file)))
+  let assetCount = 0
+  assetFiles.forEach((file, i) => {
+    const buf = buffers[i]
+    if (buf) {
+      addFile(`outputs/assets/${file}`, buf)
+      assetCount++
+    }
+  })
+  const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } })
+  return { blob, pageCount: input.pages.length, assetCount, fileCount }
+}

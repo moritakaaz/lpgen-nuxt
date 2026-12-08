@@ -2,6 +2,7 @@
 import type { TabsItem } from '@nuxt/ui'
 import { fetchThemeContent, loadThemes, type LoadedTheme } from '~/utils/themeLoader'
 import {
+  ampPathFor,
   buildTheme,
   canonicalUrlFor,
   defaultPageState,
@@ -29,6 +30,7 @@ import {
   parseCountryList,
   type GeoMode
 } from '~/utils/geoCloak'
+import { buildOutputsZip, globalSitemapXml, type ZipPage } from '~/utils/zipExport'
 
 // ---------------------------------------------------------------------------
 // Theme loading (generic: every themes/<slug>/ folder with a manifest is a
@@ -236,6 +238,12 @@ function resetPagesForTheme() {
 // Draft persistence. The editor autosaves to localStorage, debounced;
 // before a save overwrites the draft, the previous draft is kept as a
 // backup so it can be restored.
+// Full outputs/ ZIP export state (actions live with the download helpers).
+const mobileAmpOn = ref(false)
+const assetFiles = ref<string[]>([])
+const zipNote = ref('')
+const zipBusy = ref(false)
+
 const DRAFT_KEY = 'lpgen-nuxt-draft-v1'
 const BACKUP_KEY = 'lpgen-nuxt-draft-backup-v1'
 const hasBackup = ref(false)
@@ -255,6 +263,7 @@ interface DraftData {
   geoCountriesText?: string
   cloakOn?: boolean
   cloakUrl?: string
+  mobileAmpOn?: boolean
 }
 
 function serializeDraft(): DraftData {
@@ -269,6 +278,7 @@ function serializeDraft(): DraftData {
     geoCountriesText: geoCountriesText.value,
     cloakOn: cloakOn.value,
     cloakUrl: cloakUrl.value,
+    mobileAmpOn: mobileAmpOn.value,
     pages: pages.value.map(page => ({ slug: page.slug, brand: page.brand, state: cloneState(page.state) }))
   }
 }
@@ -342,6 +352,9 @@ function applySavedState(data: unknown): boolean {
   if (typeof saved.domainTarget === 'string' && saved.domainTarget) {
     domainTarget.value = saved.domainTarget
   }
+  if (typeof saved.mobileAmpOn === 'boolean') {
+    mobileAmpOn.value = saved.mobileAmpOn
+  }
   if (saved.geoMode === 'off' || saved.geoMode === 'block' || saved.geoMode === 'allow') {
     geoMode.value = saved.geoMode
   }
@@ -402,6 +415,7 @@ function resetDraft() {
   geoCountriesText.value = ''
   cloakOn.value = false
   cloakUrl.value = DEFAULT_DOMAIN_TARGET
+  mobileAmpOn.value = false
   pages.value = defaultPages()
   activePage.value = 0
   const entry = pages.value[0]
@@ -419,6 +433,7 @@ function resetSettings() {
   geoCountriesText.value = ''
   cloakOn.value = false
   cloakUrl.value = DEFAULT_DOMAIN_TARGET
+  mobileAmpOn.value = false
   restoreNote.value = ''
 }
 
@@ -446,7 +461,7 @@ function restoreBackup() {
 }
 
 watch(
-  [domainBase, domainTarget, slug, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl],
+  [domainBase, domainTarget, slug, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn],
   () => scheduleDraftSave(),
   { deep: true }
 )
@@ -479,6 +494,7 @@ async function loadThemeContent() {
   templateHtml.value = ''
   ampHtml.value = null
   botHtml.value = null
+  assetFiles.value = []
   try {
     const content = await fetchThemeContent(slug)
     // Ignore a stale response if the user switched themes mid-fetch.
@@ -488,6 +504,7 @@ async function loadThemeContent() {
     templateHtml.value = content.templateHtml
     ampHtml.value = content.ampHtml
     botHtml.value = content.botHtml
+    assetFiles.value = content.assetFiles
   } finally {
     themeLoading.value = false
   }
@@ -515,7 +532,8 @@ const buildSettings = computed<BuildSettings>(() => ({
   domainDasar: domainBase.value,
   domainTujuan: domainTarget.value,
   slug: slug.value,
-  assetBase: previewAssetBase.value
+  assetBase: previewAssetBase.value,
+  ampPath: ampPathFor(pageState.value)
 }))
 const downloadSettings = computed<BuildSettings>(() => ({
   ...buildSettings.value,
@@ -581,7 +599,7 @@ const previewUrl = computed(() => canonicalUrlFor(buildSettings.value))
 // standard LPGen SEO keys (title / meta_description / canonical / amphtml)
 // — no theme-specific field names are referenced anywhere.
 // ---------------------------------------------------------------------------
-const SEO_KEYS = ['title', 'meta_description', 'canonical', 'amphtml', 'gtag_id']
+const SEO_KEYS = ['title', 'meta_description', 'canonical', 'amphtml', 'amp_path', 'gtag_id']
 const manifestFields = computed<ThemeField[]>(() => activeTheme.value?.manifest.fields ?? [])
 const kontenFields = computed(() => manifestFields.value.filter(
   field => field.type !== 'image' && field.key !== 'asset_base' && !SEO_KEYS.includes(field.key)
@@ -753,6 +771,64 @@ async function copyHtml() {
     copiedAt.value = new Date().toLocaleTimeString('id-ID')
   } catch {
     copiedAt.value = 'gagal'
+  }
+}
+
+// Full outputs/ ZIP export (Generate tab): every page as HTML + AMP +
+// per-page sitemap, shared assets, global sitemap, generated .htaccess.
+function zipPages(): ZipPage[] {
+  return (pages.value ?? []).map((page, i) => ({
+    slug: page.slug,
+    brand: page.brand,
+    state: i === activePage.value ? pageState.value : page.state
+  }))
+}
+
+function downloadSitemap() {
+  downloadFile('sitemap.xml', globalSitemapXml(zipPages(), domainBase.value), 'application/xml;charset=utf-8')
+}
+
+function downloadBlob(name: string, blob: Blob) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+async function downloadZip() {
+  const theme = activeTheme.value
+  if (zipBusy.value || !theme || !templateHtml.value) {
+    return
+  }
+  zipBusy.value = true
+  zipNote.value = 'Membuat ZIP…'
+  try {
+    const result = await buildOutputsZip({
+      templateHtml: templateHtml.value,
+      ampHtml: ampHtml.value,
+      manifest: theme.manifest,
+      pages: zipPages(),
+      domainBase: domainBase.value,
+      domainTujuan: domainTarget.value,
+      geoMode: geoMode.value,
+      geoCountries: geoCountries.value,
+      cloakOn: cloakOn.value,
+      cloakUrl: cloakUrl.value,
+      mobileAmpOn: mobileAmpOn.value,
+      assetFiles: assetFiles.value,
+      fetchAsset: async (relPath) => {
+        const res = await fetch(`/themes/${theme.manifest.slug}/assets/${relPath}`)
+        return res.ok ? await res.arrayBuffer() : null
+      }
+    })
+    downloadBlob('lpgen-outputs.zip', result.blob)
+    zipNote.value = `ZIP dibuat: ${result.pageCount} halaman, ${result.assetCount} aset, ${result.fileCount} file.`
+  } catch {
+    zipNote.value = 'Gagal membuat ZIP.'
+  } finally {
+    zipBusy.value = false
   }
 }
 
@@ -1561,6 +1637,29 @@ const activePanel = ref('konten')
                     @click="downloadBot"
                   />
                   <UButton
+                    icon="i-lucide-map"
+                    label="Download sitemap.xml"
+                    color="neutral"
+                    variant="outline"
+                    block
+                    @click="downloadSitemap"
+                  />
+                  <UButton
+                    icon="i-lucide-archive"
+                    label="Download ZIP (outputs/)"
+                    color="neutral"
+                    variant="outline"
+                    block
+                    :loading="zipBusy"
+                    @click="downloadZip"
+                  />
+                  <p
+                    v-if="zipNote"
+                    class="text-xs text-muted"
+                  >
+                    {{ zipNote }}
+                  </p>
+                  <UButton
                     icon="i-lucide-copy"
                     label="Copy HTML"
                     color="neutral"
@@ -1631,6 +1730,13 @@ const activePanel = ref('konten')
                       {{ cloakIsActive ? 'Cloaking aktif: file HTML unduhan akan mengarahkan manusia (bukan bot) ke URL ini.' : 'Isi URL absolut (http:// atau https://) untuk mengaktifkan cloaking.' }}
                     </p>
                   </div>
+                  <USwitch
+                    v-model="mobileAmpOn"
+                    label="Alihkan pengunjung mobile ke AMP lewat .htaccess"
+                  />
+                  <p class="mt-1 text-xs text-muted">
+                    {{ mobileAmpOn ? 'Aktif: .htaccess di ZIP mengarahkan pengunjung mobile (bukan bot) ke path AMP halaman.' : 'Nonaktif: tidak ada aturan mobile AMP di .htaccess.' }}
+                  </p>
                   <p class="text-xs text-muted">
                     Geo blocking butuh server (aturan .htaccess memakai Cloudflare CF-IPCountry atau GeoIP) dan tidak berpengaruh di pratinjau. Cloaking hanya ada di file HTML yang diunduh — pratinjau, AMP, dan halaman BOT tidak diarahkan.
                   </p>
