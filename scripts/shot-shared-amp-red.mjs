@@ -126,6 +126,34 @@ try {
     console.log('wrote', shot)
     await page.close()
   }
+
+  // Hover state: first Vesper game card, shine sweep mid-flight.
+  const hoverPage = await browser.newPage()
+  await hoverPage.setViewport({ width: 1280, height: 900 })
+  await hoverPage.goto(`file://${vesperPage}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await sleep(4000)
+  await hoverPage.evaluate(() => {
+    document.querySelector('.nav-bottom').style.display = 'none'
+    document.querySelector('.game-card').scrollIntoView({ block: 'center' })
+  })
+  await sleep(500)
+  await hoverPage.hover('.game-card')
+  await sleep(700)
+  const sectionBox = await hoverPage.evaluate(() => {
+    const el = document.querySelector('.game-section')
+    const r = el.getBoundingClientRect()
+    return { x: Math.max(0, r.x + window.scrollX - 20), y: Math.max(0, r.y + window.scrollY - 20), width: r.width + 40, height: r.height + 40 }
+  })
+  const hoverProbe = await hoverPage.evaluate(() => {
+    const card = document.querySelector('.game-card')
+    const cs = getComputedStyle(card)
+    const after = getComputedStyle(card, '::after')
+    return { transform: cs.transform, filter: cs.filter, afterLeft: after.left }
+  })
+  console.log('hover', JSON.stringify(hoverProbe))
+  await hoverPage.screenshot({ path: `${root}shot-shared-amp-red-vesper-hover.png`, clip: sectionBox })
+  console.log('wrote shot-shared-amp-red-vesper-hover.png')
+  await hoverPage.close()
 } finally {
   await browser.close()
 }

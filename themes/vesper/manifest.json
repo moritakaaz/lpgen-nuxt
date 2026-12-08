@@ -223,6 +223,54 @@
       "type": "textarea"
     },
     {
+      "default": "zeus.gif",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game.",
+      "key": "amp_game1_image",
+      "label": "Gambar game AMP 1 (Zeus)",
+      "token": "{{amp_game1_image}}",
+      "type": "image"
+    },
+    {
+      "default": "mahjongwins.gif",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game.",
+      "key": "amp_game2_image",
+      "label": "Gambar game AMP 2 (Mahjong Wins)",
+      "token": "{{amp_game2_image}}",
+      "type": "image"
+    },
+    {
+      "default": "starlight.gif",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game.",
+      "key": "amp_game3_image",
+      "label": "Gambar game AMP 3 (Starlight Princess)",
+      "token": "{{amp_game3_image}}",
+      "type": "image"
+    },
+    {
+      "default": "athena.gif",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game.",
+      "key": "amp_game4_image",
+      "label": "Gambar game AMP 4 (Athena)",
+      "token": "{{amp_game4_image}}",
+      "type": "image"
+    },
+    {
+      "default": "sugarrush.gif",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game.",
+      "key": "amp_game5_image",
+      "label": "Gambar game AMP 5 (Sugar Rush)",
+      "token": "{{amp_game5_image}}",
+      "type": "image"
+    },
+    {
+      "default": "gatotkaca.gif",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game.",
+      "key": "amp_game6_image",
+      "label": "Gambar game AMP 6 (Gatotkaca)",
+      "token": "{{amp_game6_image}}",
+      "type": "image"
+    },
+    {
       "default": "assets/",
       "hint": "Prefiks path semua aset lokal tema; di-resolve Nuxt ke themes/vesper/assets/.",
       "key": "asset_base",

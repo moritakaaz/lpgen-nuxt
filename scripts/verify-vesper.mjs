@@ -121,6 +121,24 @@ check('shared-amp: brand + H1 + title from Vesper',
 check('shared-amp: 0 popup markers', !/gacorPopup|popupOverlay|closeGacorPopup/i.test(sharedAmpHtml))
 check('shared-amp: canonical URL', sharedAmpHtml.includes('https://brandkamu.id/toto-4d/'))
 check('shared-amp: no amp-analytics when gtag is empty', !/<amp-analytics[\s>]/.test(sharedAmpHtml))
+check('shared-amp: running-text marquee with megaphone present',
+  sharedAmpHtml.includes('<span class="marquee-icon">📢</span>')
+  && sharedAmpHtml.includes('class="marquee"'))
+const gameGifs = ['zeus.gif', 'mahjongwins.gif', 'starlight.gif', 'athena.gif', 'sugarrush.gif', 'gatotkaca.gif']
+check('manifest: six amp_game fields with .gif defaults',
+  gameGifs.every((gif, i) => {
+    const f = manifest.fields.find(x => x.key === `amp_game${i + 1}_image`)
+    return f && f.default === gif
+  }))
+check('assets: six game .gifs exist in themes/vesper/assets',
+  gameGifs.every(f => existsSync(`${root}themes/vesper/assets/${f}`)))
+check('shared-amp: game grid renders six cards (Vesper)',
+  (sharedAmpHtml.match(/class="game-card"/g) ?? []).length === 6
+  && gameGifs.every(f => sharedAmpHtml.includes(`assets/${f}`)))
+check('shared-amp: game-card hover lift + shine sweep',
+  /\.game-card:focus,\s*\.game-card:hover \{[^}]*translateY\(-4px\) scale\(1\.015\)/.test(sharedAmp)
+  && /\.game-card::after \{[^}]*linear-gradient\(to right, rgba\(255,255,255,0\)/.test(sharedAmp)
+  && /\.game-card:hover::after/.test(sharedAmp))
 
 // --- ZIP export for Vesper (shared AMP as the theme AMP) ---
 const testPages = [{ slug: 'toto-4d', brand: 'Brand Kamu', state: pageState }]
@@ -252,10 +270,12 @@ try {
     title: document.title,
     h1: document.querySelector('h1')?.textContent ?? '',
     popup: document.querySelectorAll('#popupOverlay, #gacorPopup').length,
+    gameCards: document.querySelectorAll('.game-card').length,
+    gameImgs: [...document.querySelectorAll('.game-card amp-img')].map(el => el.getAttribute('src')),
     text: document.body.innerText.slice(0, 160)
   }))
-  check('browser: shared AMP renders Vesper brand + H1, no popup',
-    ampDom.visible && ampDom.title.startsWith('Brand Kamu') && ampDom.h1.includes('Brand Kamu') && ampDom.popup === 0,
+  check('browser: shared AMP renders Vesper brand + H1, no popup, 6 game cards',
+    ampDom.visible && ampDom.title.startsWith('Brand Kamu') && ampDom.h1.includes('Brand Kamu') && ampDom.popup === 0 && ampDom.gameCards === 6,
     JSON.stringify(ampDom))
   await ampPage.screenshot({ path: `${outDir}/shot-built-shared-amp.png` })
 } finally {
