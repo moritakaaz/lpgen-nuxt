@@ -22,13 +22,16 @@ import {
   type ThemeField,
   type ThemeManifest
 } from './buildTheme.ts'
+import { slugKeyword, spinTextSeeded } from './copyPool.ts'
 
-function brandOf(manifest: ThemeManifest, pageState: PageState): string {
+function brandOf(manifest: ThemeManifest, pageState: PageState, settings: BuildSettings): string {
   const brandField = fieldByKey(manifest, 'brand')
   const raw = pageState.brand
-  return typeof raw === 'string' && raw !== ''
+  const value = typeof raw === 'string' && raw !== ''
     ? raw
     : (typeof brandField?.default === 'string' ? brandField.default : '')
+  // Same seed as buildTheme, so the BOT brand matches the human and AMP pages.
+  return spinTextSeeded(value, `${settings.slug}:brand`, slugKeyword(settings.slug))
 }
 
 function applyBrand(value: string, brand: string): string {
@@ -62,7 +65,12 @@ function fieldText(
   if (value === undefined || value === null) {
     return ''
   }
-  let text = applyBrand(String(value), brand)
+  let text = String(value)
+  // Same seeded spin as buildTheme, so the BOT copy matches LP and AMP.
+  if (field.type === 'text' || field.type === 'textarea') {
+    text = spinTextSeeded(text, `${settings.slug}:${key}`, slugKeyword(settings.slug))
+  }
+  text = applyBrand(text, brand)
   if (field.type === 'image') {
     text = resolveImageValue(text, settings.assetBase)
   }
@@ -208,7 +216,7 @@ function renderFaq(manifest: ThemeManifest, pageState: PageState, settings: Buil
 }
 
 function renderBotSections(manifest: ThemeManifest, pageState: PageState, settings: BuildSettings): string {
-  const brand = brandOf(manifest, pageState)
+  const brand = brandOf(manifest, pageState, settings)
   return [
     renderInfo(manifest, pageState, settings, brand),
     renderOffers(manifest, pageState, settings, brand),

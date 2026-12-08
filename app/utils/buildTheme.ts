@@ -13,6 +13,8 @@
  * use those tokens as bare `src="{{hero_image_url}}"` values.
  */
 
+import { slugKeyword, spinTextSeeded } from './copyPool.ts'
+
 export interface ThemeField {
   key: string
   label: string
@@ -252,7 +254,8 @@ function resolveFieldValue(
   pageState: PageState,
   brand: string,
   settings: BuildSettings,
-  resolved: Map<string, string>
+  resolved: Map<string, string>,
+  keyword: string
 ): string {
   // asset_base is a settings token, not a page value.
   if (field.key === 'asset_base') {
@@ -290,7 +293,13 @@ function resolveFieldValue(
   if (typeof value !== 'string') {
     return String(value)
   }
-  let text = applyBrand(value, brand)
+  let text = value
+  // A text field typed with {a|b|c} spins once per page, seeded by the
+  // page slug and field key, so LP, AMP, and BOT all pick the same option.
+  if (field.type === 'text' || field.type === 'textarea') {
+    text = spinTextSeeded(text, `${settings.slug}:${field.key}`, keyword)
+  }
+  text = applyBrand(text, brand)
   if (field.type === 'image') {
     text = resolveImageValue(text, settings.assetBase)
   }
@@ -319,13 +328,17 @@ export function buildTheme(
 ): string {
   const brandField = fieldByKey(manifest, 'brand')
   const brandRaw = pageState.brand
-  const brand = typeof brandRaw === 'string' && brandRaw !== ''
-    ? brandRaw
-    : (typeof brandField?.default === 'string' ? brandField.default : '')
+  const brandDefault = typeof brandField?.default === 'string' ? brandField.default : ''
+  const keyword = slugKeyword(settings.slug)
+  const brand = spinTextSeeded(
+    typeof brandRaw === 'string' && brandRaw !== '' ? brandRaw : brandDefault,
+    `${settings.slug}:brand`,
+    keyword
+  )
 
   const resolved = new Map<string, string>()
   for (const field of manifest.fields) {
-    resolved.set(field.key, resolveFieldValue(field, pageState, brand, settings, resolved))
+    resolved.set(field.key, resolveFieldValue(field, pageState, brand, settings, resolved, keyword))
   }
 
   let out = templateText

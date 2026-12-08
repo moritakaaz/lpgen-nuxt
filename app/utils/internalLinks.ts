@@ -3,6 +3,7 @@
 // it before </body> in the built human HTML, BOT page, and AMP page.
 
 import { applyBrand, escapeHtml } from './buildTheme.ts'
+import { slugKeyword, spinTextSeeded } from './copyPool.ts'
 
 export interface RelatedPage {
   slug: string
@@ -42,11 +43,14 @@ export function pickRelatedPages(pages: RelatedPage[], currentIndex: number, cou
  * AMP URLs and has no inline style at all, since AMP forbids it. Its look
  * comes from the .lpgen-related rules in the AMP stylesheet.
  */
-// The anchor shows the target page's own title. {brand} resolves to the
-// target's brand, and a leftover {keyword} to the target slug as words.
+// The anchor shows the target page's own title. A spintax title spins
+// with the same seed the target page build uses, so the anchor matches
+// the page's own title. {brand} resolves to the target's brand, and a
+// leftover {keyword} to the target slug as words.
 function resolveLabel(target: RelatedPage): string {
-  const keyword = target.slug.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') ?? ''
-  return applyBrand(target.title || target.slug, target.brand ?? '').split('{keyword}').join(keyword)
+  const keyword = slugKeyword(target.slug)
+  const spun = spinTextSeeded(target.title || target.slug, `${target.slug}:title`, keyword)
+  return applyBrand(spun, target.brand ?? '')
 }
 
 export function renderRelatedBlock(targets: RelatedPage[], amp: boolean): string {

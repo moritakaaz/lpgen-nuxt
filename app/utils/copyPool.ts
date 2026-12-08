@@ -59,16 +59,62 @@ export function parsePoolText(text: string): string[] {
  * phrase in the spun copy. An empty keyword just drops the placeholder.
  */
 export function spinText(text: string, keyword = ''): string {
+  return spinWith(text, keyword, n => Math.floor(Math.random() * n))
+}
+
+/** FNV-1a hash of a string, as an unsigned 32-bit seed. */
+export function hashSeed(text: string): number {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return hash >>> 0
+}
+
+/** Deterministic PRNG (mulberry32) from a 32-bit seed. */
+export function seededRandom(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let value = state
+    value = Math.imul(value ^ (value >>> 15), value | 1)
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61)
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * Spintax with a deterministic seed: the same seed and text always pick
+ * the same options, so LP, AMP, and BOT builds of one page agree. The
+ * seed is usually `${slug}:${fieldKey}`.
+ */
+export function spinTextSeeded(text: string, seed: string, keyword = ''): string {
+  const rand = seededRandom(hashSeed(seed))
+  return spinWith(text, keyword, n => Math.floor(rand() * n))
+}
+
+function spinWith(text: string, keyword: string, pick: (count: number) => number): string {
   let prev = ''
   let out = text.split('{keyword}').join(keyword)
   while (prev !== out) {
     prev = out
-    out = out.replace(/\{([^{}]*)\}/g, (_match: string, group: string) => {
+    out = out.replace(/\{([^{}]*)\}/g, (match: string, group: string) => {
+      // Only {a|b|c} groups spin. Single-brace placeholders like {brand}
+      // and the inner braces of {{canonical}} stay untouched.
+      if (!group.includes('|')) {
+        return match
+      }
       const options = group.split('|')
-      return options[Math.floor(Math.random() * options.length)] ?? ''
+      return options[pick(options.length)] ?? ''
     })
   }
   return out
+}
+
+/** The page keyword from a slug: the last path segment, dashes as spaces. */
+export function slugKeyword(slug: string): string {
+  return slug.split('/').filter(Boolean).pop()?.replace(/-/g, ' ').replace(/\s+/g, ' ').trim() ?? ''
 }
 
 /** True when an unresolved spintax group is left (unbalanced braces stay as-is). */
