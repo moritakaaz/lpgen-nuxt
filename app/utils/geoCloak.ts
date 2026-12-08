@@ -124,12 +124,14 @@ export function cloakingHtaccessLines(url: string, pattern: string): string[] {
 }
 
 // Mobile visitors (not bots) are sent to the page's AMP path. Empty when off.
-export function mobileAmpHtaccessLines(ampPath: string, pattern: string): string[] {
-  const path = String(ampPath || 'amp').replace(/^\/+|\/+$/g, '') || 'amp'
+// `target` overrides the destination, e.g. a root-level AMP path `/memek/`
+// or a full URL when the AMP lives on another domain.
+export function mobileAmpHtaccessLines(ampPath: string, pattern: string, target?: string): string[] {
+  const dest = target || `/${pattern}/${String(ampPath || 'amp').replace(/^\/+|\/+$/g, '') || 'amp'}/`
   return [
     `RewriteCond %{HTTP_USER_AGENT} (${MOBILE_PATTERN}) [NC]`,
     `RewriteCond %{HTTP_USER_AGENT} !(${botAgentsPattern()}) [NC]`,
-    `RewriteRule ^${pattern}/?$ /${pattern}/${path}/ [R=302,L]`
+    `RewriteRule ^${pattern}/?$ ${dest} [R=302,L]`
   ]
 }
 
@@ -139,7 +141,7 @@ export interface HtaccessOptions {
   cloakOn: boolean
   cloakUrl: string
   mobileAmpOn: boolean
-  pages: Array<{ slug: string, ampPath: string }>
+  pages: Array<{ slug: string, ampPath: string, ampTarget?: string }>
 }
 
 // Full .htaccess for the outputs/ root, generated from the current
@@ -161,7 +163,7 @@ export function buildHtaccess(opts: HtaccessOptions): string {
   lines.push('', '# Mobile AMP redirect')
   if (opts.mobileAmpOn && slugs.length > 0) {
     for (const page of opts.pages) {
-      lines.push(...mobileAmpHtaccessLines(page.ampPath, page.slug))
+      lines.push(...mobileAmpHtaccessLines(page.ampPath, page.slug, page.ampTarget))
     }
   } else {
     lines.push('# Mobile AMP redirect off')

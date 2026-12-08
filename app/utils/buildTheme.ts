@@ -89,8 +89,72 @@ export function resolveAmpUrl(state: PageState, settings: BuildSettings): string
   return custom || ampUrlFor(settings)
 }
 
+export interface AmpPlacement {
+  /** Directory of the AMP file inside outputs/, e.g. `memek` or `toto-4d/amp`. */
+  dir: string
+  /** Redirect target for the .htaccess mobile rule: a URL path like `/memek/`, or the full URL when the AMP lives on another domain. */
+  target: string
+  /** True when the AMP URL points to a different domain, so the file cannot be placed at that URL in this ZIP. */
+  external: boolean
+}
+
+// Where the page's AMP file goes inside outputs/, derived from the resolved
+// AMP URL. A custom same-domain AMP URL (absolute or root-relative) places
+// the file at that URL's path, e.g. https://domain.com/memek/ -> outputs/memek/.
+// A different-domain URL keeps the under-slug placement; no custom value
+// keeps the default under-slug placement.
+export function ampPlacementFor(state: PageState, settings: BuildSettings): AmpPlacement {
+  const slug = trimSlashes(settings.slug)
+  const underSlug = `${slug}/${ampPathFor(state)}`
+  const fallback: AmpPlacement = { dir: underSlug, target: `/${underSlug}/`, external: false }
+  const custom = typeof state.amphtml === 'string' ? state.amphtml.trim() : ''
+  if (!custom) {
+    return fallback
+  }
+  let path: string
+  if (custom.startsWith('/')) {
+    path = custom.split(/[?#]/)[0] ?? ''
+  } else if (/^https?:\/\//i.test(custom)) {
+    const url = tryParseUrl(custom)
+    const base = tryParseUrl(settings.domainDasar)
+    if (!url || !base) {
+      return fallback
+    }
+    if (url.hostname !== base.hostname) {
+      return { ...fallback, target: custom, external: true }
+    }
+    path = url.pathname
+  } else {
+    return fallback
+  }
+  const segments = path.split('/').filter(s => s !== '' && s !== '.')
+  if (segments.length === 0 || segments.some(s => s === '..')) {
+    return fallback
+  }
+  const last = segments[segments.length - 1]
+  if (last === 'index.html' || last === 'index.htm') {
+    segments.pop()
+  }
+  if (segments.length === 0) {
+    return fallback
+  }
+  const dir = segments.join('/')
+  if (dir === slug) {
+    return fallback
+  }
+  return { dir, target: `/${dir}/`, external: false }
+}
+
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, '')
+}
+
+function tryParseUrl(value: string): URL | null {
+  try {
+    return new URL(value)
+  } catch {
+    return null
+  }
 }
 
 function trimSlashes(value: string): string {

@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
 import {
   ampPathFor,
+  ampPlacementFor,
   buildTheme,
   canonicalUrlFor,
   resolveAmpUrl,
@@ -121,7 +122,14 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
     fileCount++
   }
 
-  const htaccessPages = input.pages.map(page => ({ slug: page.slug, ampPath: ampPathFor(page.state) }))
+  const placements = input.pages.map((page) => {
+    const ampPath = ampPathFor(page.state)
+    const placement = ampPlacementFor(page.state, {
+      domainDasar: input.domainBase, domainTujuan: '', slug: page.slug, assetBase: '', ampPath
+    })
+    return { page, ampPath, placement }
+  })
+  const htaccessPages = placements.map(({ page, ampPath, placement }) => ({ slug: page.slug, ampPath, ampTarget: placement.target }))
   const htaccess = buildHtaccess({
     geoMode: input.geoMode,
     geoCountries: input.geoCountries,
@@ -131,8 +139,7 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
     pages: htaccessPages
   })
 
-  for (const page of input.pages) {
-    const ampPath = ampPathFor(page.state)
+  for (const { page, ampPath, placement } of placements) {
     const htmlSettings: BuildSettings = {
       domainDasar: input.domainBase,
       domainTujuan: input.domainTujuan,
@@ -146,8 +153,9 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
     }
     addFile(`outputs/${page.slug}/index.html`, html)
     if (input.ampHtml) {
-      const ampSettings: BuildSettings = { ...htmlSettings, assetBase: '../../assets/' }
-      addFile(`outputs/${page.slug}/${ampPath}/index.html`, buildTheme(input.ampHtml, input.manifest, page.state, ampSettings))
+      const depth = placement.dir.split('/').length
+      const ampSettings: BuildSettings = { ...htmlSettings, assetBase: `${'../'.repeat(depth)}assets/` }
+      addFile(`outputs/${placement.dir}/index.html`, buildTheme(input.ampHtml, input.manifest, page.state, ampSettings))
     }
     const settings: BuildSettings = {
       domainDasar: input.domainBase,

@@ -11,7 +11,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { buildTheme, ampPathFor, ampUrlFor, findRemainingBindings, findUnresolvedManifestTokens, resolveAmpUrl } from '../app/utils/buildTheme.ts'
+import { buildTheme, ampPathFor, ampPlacementFor, ampUrlFor, findRemainingBindings, findUnresolvedManifestTokens, resolveAmpUrl } from '../app/utils/buildTheme.ts'
 import { buildBot } from '../app/utils/buildBot.ts'
 import { buildHtaccess, geoHtaccessLines, injectHumanRedirect, isBotUserAgent, parseCountryList } from '../app/utils/geoCloak.ts'
 import { extractLocs, pagesToCsv, parseArrayText, parseCsv, slugFromUrl, slugify } from '../app/utils/importExport.ts'
@@ -143,6 +143,24 @@ check('amp: amphtml uses the custom AMP path', buildTheme(template, manifest, pa
 check('amp: ampPathFor defaults to amp', ampPathFor({}) === 'amp' && ampPathFor({ amp_path: 'amp-custom' }) === 'amp-custom' && ampPathFor({ amp_path: '/amp-v2/' }) === 'amp-v2')
 check('amp: resolveAmpUrl prefers the custom amphtml field', resolveAmpUrl({ amphtml: 'https://contoh.id/khusus/' }, settings) === 'https://contoh.id/khusus/' && resolveAmpUrl({}, settings) === 'https://brandkamu.id/toto-4d/amp/')
 check('amp: ampUrlFor', ampUrlFor({ ...settings, ampPath: 'amp-v2' }) === 'https://brandkamu.id/toto-4d/amp-v2/')
+// --- Root-level AMP placement: the AMP file follows the resolved AMP URL ---
+const rootAmp = ampPlacementFor({ amphtml: 'https://brandkamu.id/memek/' }, settings)
+check('amp: same-domain custom AMP URL places the file at the root',
+  rootAmp.dir === 'memek' && rootAmp.target === '/memek/' && rootAmp.external === false)
+const relAmp = ampPlacementFor({ amphtml: '/memek' }, settings)
+check('amp: root-relative custom AMP URL places the file at the root',
+  relAmp.dir === 'memek' && relAmp.target === '/memek/' && relAmp.external === false)
+const nestedAmp = ampPlacementFor({ amphtml: 'https://brandkamu.id/amp/toto-4d/' }, settings)
+check('amp: nested same-domain AMP URL keeps its path',
+  nestedAmp.dir === 'amp/toto-4d' && nestedAmp.target === '/amp/toto-4d/' && nestedAmp.external === false)
+const extAmp = ampPlacementFor({ amphtml: 'https://amp.contoh.id/toto-4d/' }, settings)
+check('amp: different-domain AMP URL keeps under-slug placement, flagged external',
+  extAmp.dir === 'toto-4d/amp' && extAmp.target === 'https://amp.contoh.id/toto-4d/' && extAmp.external === true)
+const defAmp = ampPlacementFor({}, settings)
+check('amp: no custom AMP URL keeps the default under-slug placement',
+  defAmp.dir === 'toto-4d/amp' && defAmp.target === '/toto-4d/amp/' && defAmp.external === false)
+check('amp: AMP URL equal to the page URL falls back under the slug',
+  ampPlacementFor({ amphtml: 'https://brandkamu.id/toto-4d/' }, settings).dir === 'toto-4d/amp')
 const testPages = [
   { slug: 'toto-4d', brand: 'Brand Kamu', state: pageState },
   { slug: 'data-macau', brand: 'Brand Kamu', state: { ...pageState, amp_path: 'amp-custom' } }
@@ -188,6 +206,28 @@ const zipHtml = await zip.file('outputs/toto-4d/index.html').async('string')
 check('zip: downloaded HTML carries the cloak redirect', zipHtml.includes('data-lpgen-human-redirect'))
 check('zip: page HTML uses shared ../assets/', zipHtml.includes('../assets/placeholder-phone.jpg'))
 check('zip: AMP HTML uses shared ../../assets/', (await zip.file('outputs/toto-4d/amp/index.html').async('string')).includes('../../assets/placeholder-phone.jpg'))
+
+// --- Root-level AMP ZIP: custom same-domain URL moves the AMP file ---
+const rootAmpPages = [
+  { slug: 'toto-4d', brand: 'Brand Kamu', state: { ...pageState, amphtml: 'https://brandkamu.id/memek/' } }
+]
+const rootZipResult = await buildOutputsZip({
+  templateHtml: template, ampHtml: amp, manifest, pages: rootAmpPages,
+  domainBase: 'https://brandkamu.id', domainTujuan: 'https://tujuan.example',
+  geoMode: 'off', geoCountries: [], cloakOn: false, cloakUrl: '',
+  mobileAmpOn: true, assetFiles: ['placeholder-phone.jpg'],
+  fetchAsset: async () => new TextEncoder().encode('fake-asset').buffer
+})
+const rootZip = await JSZip.loadAsync(await rootZipResult.blob.arrayBuffer())
+const rootZipFiles = Object.keys(rootZip.files)
+check('zip: root-level AMP file at outputs/memek/',
+  rootZipFiles.includes('outputs/memek/index.html') && !rootZipFiles.includes('outputs/toto-4d/amp/index.html'), `${rootZipFiles.length} files`)
+check('zip: root-level AMP uses shared ../assets/', (await rootZip.file('outputs/memek/index.html').async('string')).includes('../assets/placeholder-phone.jpg'))
+const rootHtaccess = await rootZip.file('outputs/.htaccess').async('string')
+check('zip: root-level AMP mobile redirect points to /memek/', rootHtaccess.includes('RewriteRule ^toto-4d/?$ /memek/ [R=302,L]'))
+const rootSitemap = await rootZip.file('outputs/sitemap.xml').async('string')
+check('zip: root-level AMP sitemap lists the custom URL', rootSitemap.includes('<loc>https://brandkamu.id/memek/</loc>'))
+check('amp: built HTML links amphtml to the custom URL', buildTheme(template, manifest, rootAmpPages[0].state, settings).includes('https://brandkamu.id/memek/'))
 
 // --- Toast feedback on Generate / download actions ---
 const editorSrc = readFileSync(`${root}app/pages/index.vue`, 'utf8')
