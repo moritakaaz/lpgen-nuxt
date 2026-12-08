@@ -1,5 +1,7 @@
 # LPGen Nuxt
 
+[![ci](https://github.com/moritakaaz/lpgen-nuxt/actions/workflows/ci.yml/badge.svg)](https://github.com/moritakaaz/lpgen-nuxt/actions/workflows/ci.yml)
+
 LPGen Nuxt is a browser based landing page generator. It turns a downloaded web page into a reusable theme and builds ready to publish HTML and AMP pages. It runs in the browser. No backend server, no PHP, and no XAMPP are needed.
 
 ## Stack
@@ -27,3 +29,5 @@ The first theme is Midas. It is the ttfootmassage.com facilities page with a gol
 ## Docs
 
 Project context lives in `markflow`. Start with `markflow/docs/PRD.md` and `markflow/docs/ARCHITECTURE.md`.
+
+Built with [Markflow](https://github.com/moritakaaz/markflow).
