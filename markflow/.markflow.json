@@ -6,11 +6,11 @@
   "agent": "generic",
   "files": {
     "README.md": "1dce0245f1fb",
-    "TASKS.md": "ba9b12344ea9",
-    "docs/ARCHITECTURE.md": "0050c953e85c",
-    "docs/PRD.md": "9926d791b16f",
+    "TASKS.md": "41f9408cae27",
+    "docs/ARCHITECTURE.md": "db9975884e3f",
+    "docs/PRD.md": "5599723b2e75",
     "specs/_template.md": "51a62fc16b00",
-    "specs/index.md": "bc9b1dad435c"
+    "specs/index.md": "bdf073a28749"
   },
   "rootFiles": {
     "AGENTS.md": "0b7b5daa7990"
