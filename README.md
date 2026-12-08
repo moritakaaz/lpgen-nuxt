@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/moritakaaz/lpgen-nuxt/actions/workflows/ci.yml/badge.svg)](https://github.com/moritakaaz/lpgen-nuxt/actions/workflows/ci.yml) [![Built with Markflow](https://img.shields.io/badge/Built_with-Markflow-blue)](https://github.com/moritakaaz/markflow)
 
-LPGen Nuxt is a browser based landing page generator. It turns a downloaded web page into a reusable theme and builds ready to publish HTML and AMP pages. It runs in the browser. No backend server, no PHP, and no XAMPP are needed.
+LPGen Nuxt is a browser based landing page generator. It turns a downloaded web page into a reusable theme and builds ready to publish HTML and AMP pages. It runs in the browser.
 
 ## Stack
 
