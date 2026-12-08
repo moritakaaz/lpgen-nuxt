@@ -135,19 +135,31 @@ check('shared-amp: no amp-analytics when gtag is empty', !/<amp-analytics[\s>]/.
 check('shared-amp: running-text marquee with megaphone present',
   sharedAmpHtml.includes('<span class="marquee-icon">📢</span>')
   && sharedAmpHtml.includes('class="marquee"'))
-const gameGifs = ['zeus.gif', 'mahjongwins.gif', 'starlight.gif', 'athena.gif', 'sugarrush.gif', 'gatotkaca.gif']
-check('manifest: six amp_game fields with .gif defaults',
-  gameGifs.every((gif, i) => {
+const cdnGameGifs = [
+  'https://veldrive.com/A9rT5BCi/zeus.gif',
+  'https://veldrive.com/A9rT5BCi/mahjongwins.gif',
+  'https://veldrive.com/A9rT5BCi/starlight.gif',
+  'https://veldrive.com/A9rT5BCi/athena.gif',
+  'https://veldrive.com/A9rT5BCi/sugarrush.gif',
+  'https://veldrive.com/A9rT5BCi/gatotkaca.gif'
+]
+const gameGifNames = ['zeus.gif', 'mahjongwins.gif', 'starlight.gif', 'athena.gif', 'sugarrush.gif', 'gatotkaca.gif']
+check('manifest: six amp_game fields default to the CDN URLs',
+  cdnGameGifs.every((url, i) => {
     const f = manifest.fields.find(x => x.key === `amp_game${i + 1}_image`)
-    return f && f.default === gif
+    return f && f.default === url
   }))
-check('assets: six game .gifs exist in themes/vesper/assets',
-  gameGifs.every(f => existsSync(`${root}themes/vesper/assets/${f}`)))
+check('assets: six game GIFs are gone from themes/vesper/assets and assets.json',
+  gameGifNames.every(f => !existsSync(`${root}themes/vesper/assets/${f}`))
+  && gameGifNames.every(f => !JSON.parse(readFileSync(`${root}public/themes/vesper/assets.json`, 'utf8')).includes(f)))
+check('assets: daftar.gif still stored (only the six game GIFs moved to the CDN)',
+  existsSync(`${root}themes/vesper/assets/daftar.gif`))
 check('html: hero image alt carries the keyword',
   html.includes('alt="Banner Brand Kamu - toto 4d" class="main-image"'))
-check('shared-amp: game grid renders six cards (Vesper)',
+check('shared-amp: game grid renders six cards from the CDN (Vesper)',
   (sharedAmpHtml.match(/class="game-card"/g) ?? []).length === 6
-  && gameGifs.every(f => sharedAmpHtml.includes(`assets/${f}`)))
+  && cdnGameGifs.every(url => sharedAmpHtml.includes(`src="${url}"`))
+  && gameGifNames.every(f => !sharedAmpHtml.includes(`assets/${f}`)))
 check('shared-amp: game alt is "<game> - <keyword> di <brand>"',
   sharedAmpHtml.includes('alt="Zeus - toto 4d di Brand Kamu"')
   && sharedAmpHtml.includes('alt="Gatotkaca - toto 4d di Brand Kamu"'))
@@ -183,6 +195,31 @@ check('zip: outputs/ structure (page + shared AMP + sitemaps + htaccess)',
 const zipAmp = await zip.file('outputs/toto-4d/amp/index.html').async('string')
 check('zip: AMP file is the shared template with Vesper content',
   zipAmp.includes('Brand Kamu 🏆 Univer Situs Toto Slot Gacor') && !zipAmp.includes('{{brand}}'))
+
+// --- Full ZIP with the real asset list: game GIFs stay on the CDN ---
+const fullAssetFiles = JSON.parse(readFileSync(`${root}public/themes/vesper/assets.json`, 'utf8'))
+const fullZipResult = await buildOutputsZip({
+  templateHtml: template, ampHtml: sharedAmp, ampShared: true, manifest, pages: testPages,
+  domainBase: 'https://brandkamu.id', domainTujuan: 'https://tujuan.example',
+  geoMode: 'off', geoCountries: [], cloakOn: false, cloakUrl: '',
+  mobileAmpOn: false, assetFiles: fullAssetFiles,
+  fetchAsset: async (relPath) => {
+    try {
+      const b = readFileSync(`${root}themes/vesper/assets/${relPath}`)
+      return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)
+    } catch { return null }
+  }
+})
+const fullZip = await JSZip.loadAsync(await fullZipResult.blob.arrayBuffer())
+const fullZipFiles = Object.keys(fullZip.files)
+check('zip: no game GIFs bundled (CDN now)',
+  gameGifNames.every(f => !fullZipFiles.includes(`outputs/assets/${f}`)))
+check('zip: daftar.gif still bundled (only the six game GIFs moved to the CDN)',
+  fullZipFiles.includes('outputs/assets/daftar.gif'))
+const fullZipAmp = await fullZip.file('outputs/toto-4d/amp/index.html').async('string')
+check('zip: AMP in the ZIP references the CDN game URLs',
+  cdnGameGifs.every(url => fullZipAmp.includes(`src="${url}"`)))
+console.log(`INFO  zip: full Vesper ZIP is ${(await fullZipResult.blob.arrayBuffer()).byteLength} bytes, ${fullZipFiles.length} entries`)
 
 // --- Write built files for the browser checks ---
 writeFileSync(`${outDir}/vesper-page.html`, html)

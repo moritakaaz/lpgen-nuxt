@@ -11,10 +11,11 @@
  *
  * Usage: node scripts/verify-images.mjs
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { parseGIF, decompressFrames } from 'gifuct-js'
+import { GifWriter } from 'omggif'
 import {
   compressGif, compressImageAsset, encodeGifLossless, gifLoopCount,
   isAnimatedWebp, isApng, isCompressibleImage
@@ -82,34 +83,55 @@ const toBuf = file => readFileSync(file)
 const toArrayBuffer = buf => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
 
 // --- GIF pipeline: lossless re-encode is pixel-perfect, animation intact ---
-const gameGifs = ['zeus', 'mahjongwins', 'starlight', 'athena', 'sugarrush', 'gatotkaca']
-for (const name of gameGifs) {
-  const buf = toBuf(`${root}themes/midas/assets/${name}.gif`)
-  const input = toArrayBuffer(buf)
-  const gif = parseGIF(input)
+// No game GIF is stored in the repo anymore (they load from the CDN), so
+// the fixture is a small animated GIF built here with omggif: 2 frames,
+// 16x16, red then a green/blue checker, delays 100ms/200ms, loop forever.
+function makeTestGif() {
+  const w = 16
+  const h = 16
+  const palette = [0x000000, 0xFF0000, 0x00FF00, 0x0000FF]
+  const buf = new Uint8Array(4096)
+  const writer = new GifWriter(buf, w, h, { loop: 0, palette })
+  const frame1 = new Uint8Array(w * h).fill(1)
+  const frame2 = new Uint8Array(w * h)
+  for (let i = 0; i < w * h; i++) frame2[i] = i % 2 === 0 ? 2 : 3
+  writer.addFrame(0, 0, w, h, frame1, { palette, delay: 10, disposal: 2 })
+  writer.addFrame(0, 0, w, h, frame2, { palette, delay: 20, disposal: 2 })
+  return buf.slice(0, writer.end()).buffer
+}
+{
+  const testGifInput = makeTestGif()
+  const buf = Buffer.from(testGifInput)
+  const gif = parseGIF(testGifInput)
   const frames = decompressFrames(gif, true)
   const origSnaps = compositeFrames(gif, frames)
   const origDelays = frames.map(f => f.delay)
-  const origLoop = gifLoopCount(new Uint8Array(input))
-  const encoded = encodeGifLossless(input)
-  check(`gif: ${name} re-encodes (not null)`, encoded !== null)
+  const origLoop = gifLoopCount(new Uint8Array(testGifInput))
+  const encoded = encodeGifLossless(testGifInput)
+  check('gif: synthetic 2-frame GIF re-encodes (not null)', encoded !== null)
   if (encoded) {
     const gif2 = parseGIF(encoded)
     const frames2 = decompressFrames(gif2, true)
-    check(`gif: ${name} frame count ${frames2.length} == ${frames.length}`, frames2.length === frames.length)
-    check(`gif: ${name} delays preserved`, JSON.stringify(frames2.map(f => f.delay)) === JSON.stringify(origDelays))
-    check(`gif: ${name} loop preserved`, gifLoopCount(new Uint8Array(encoded)) === origLoop)
-    check(`gif: ${name} canvas ${gif2.lsd.width}x${gif2.lsd.height} unchanged`,
+    check(`gif: synthetic frame count ${frames2.length} == ${frames.length}`, frames2.length === frames.length)
+    check('gif: synthetic delays preserved', JSON.stringify(frames2.map(f => f.delay)) === JSON.stringify(origDelays))
+    check('gif: synthetic loop preserved', gifLoopCount(new Uint8Array(encoded)) === origLoop)
+    check(`gif: synthetic canvas ${gif2.lsd.width}x${gif2.lsd.height} unchanged`,
       gif2.lsd.width === gif.lsd.width && gif2.lsd.height === gif.lsd.height)
     const diff = compareSnaps(origSnaps, compositeFrames(gif2, frames2))
-    check(`gif: ${name} pixel-perfect (meanDiff ${diff.mean.toFixed(3)}, maxDiff ${diff.max})`,
+    check(`gif: synthetic pixel-perfect (meanDiff ${diff.mean.toFixed(3)}, maxDiff ${diff.max})`,
       diff.mean === 0 && diff.max === 0)
-    console.log(`      ${name}: original ${buf.length} bytes, re-encoded ${encoded.byteLength} bytes (${((1 - encoded.byteLength / buf.length) * 100).toFixed(1)}%)`)
+    console.log(`      synthetic: original ${buf.length} bytes, re-encoded ${encoded.byteLength} bytes (${((1 - encoded.byteLength / buf.length) * 100).toFixed(1)}%)`)
   }
-  const compressed = compressGif(input)
-  check(`gif: ${name} compressGif keeps original when re-encode is larger`,
-    compressed.byteLength === buf.length && Buffer.from(compressed).equals(buf),
-    `kept ${compressed.byteLength} bytes`)
+  const compressed = compressGif(testGifInput)
+  const compGif = parseGIF(compressed)
+  const compFrames = decompressFrames(compGif, true)
+  const compDiff = compareSnaps(origSnaps, compositeFrames(compGif, compFrames))
+  check('gif: compressGif ships a valid GIF, pixel-perfect, no larger than the input',
+    compFrames.length === frames.length
+    && compGif.lsd.width === gif.lsd.width && compGif.lsd.height === gif.lsd.height
+    && compDiff.mean === 0 && compDiff.max === 0
+    && compressed.byteLength <= buf.length,
+    `${compressed.byteLength} vs ${buf.length} bytes`)
 }
 
 // Broken and fake inputs fail safe to the original bytes.
@@ -146,7 +168,26 @@ for (const field of manifest.fields) {
 pageState.brand = 'Brand Kamu'
 const template = readFileSync(`${root}themes/midas/template.html`, 'utf8')
 const amp = readFileSync(`${root}themes/midas/amp.html`, 'utf8')
-const assetList = [...gameGifs.map(g => `${g}.gif`), 'placeholder-phone.jpg', 'logo.webp', 'slot777.webp']
+// --- Game images load from the CDN now, not from the theme ---
+const cdnGameGifs = [
+  'https://veldrive.com/A9rT5BCi/zeus.gif',
+  'https://veldrive.com/A9rT5BCi/mahjongwins.gif',
+  'https://veldrive.com/A9rT5BCi/starlight.gif',
+  'https://veldrive.com/A9rT5BCi/athena.gif',
+  'https://veldrive.com/A9rT5BCi/sugarrush.gif',
+  'https://veldrive.com/A9rT5BCi/gatotkaca.gif'
+]
+const gameGifNames = ['zeus.gif', 'mahjongwins.gif', 'starlight.gif', 'athena.gif', 'sugarrush.gif', 'gatotkaca.gif']
+check('cdn: Midas amp_game defaults are the CDN URLs',
+  cdnGameGifs.every((url, i) => {
+    const f = manifest.fields.find(x => x.key === `amp_game${i + 1}_image`)
+    return f && f.default === url
+  }))
+check('cdn: game GIFs are absent from themes/midas/assets and assets.json',
+  gameGifNames.every(f => !existsSync(`${root}themes/midas/assets/${f}`))
+  && gameGifNames.every(f => !JSON.parse(readFileSync(`${root}public/themes/midas/assets.json`, 'utf8')).includes(f)))
+
+const assetList = ['placeholder-phone.jpg', 'logo.webp', 'slot777.webp']
 const zipInput = {
   templateHtml: template, ampHtml: amp, manifest,
   pages: [{ slug: 'toto-4d', brand: 'Brand Kamu', state: pageState }],
@@ -162,13 +203,17 @@ const zip = await JSZip.loadAsync(await zipOn.blob.arrayBuffer())
 for (const name of assetList) {
   const entry = await zip.file(`outputs/assets/${name}`).async('uint8array')
   const orig = toBuf(`${root}themes/midas/assets/${name}`)
-  check(`zip: ${name} keeps same filename and original bytes (Node has no canvas, GIF re-encode larger)`,
+  check(`zip: ${name} keeps same filename and original bytes (Node has no canvas)`,
     Buffer.from(entry).equals(orig), `${entry.length} vs ${orig.length} bytes`)
 }
-check('zip: savedBytes is 0 in Node (no canvas, GIFs kept)', zipOn.savedBytes === 0, `${zipOn.savedBytes} bytes`)
+check('zip: savedBytes is 0 in Node (no canvas)', zipOn.savedBytes === 0, `${zipOn.savedBytes} bytes`)
 check('zip: compress off produces identical image bytes',
   (await JSZip.loadAsync(await zipOff.blob.arrayBuffer()).then(async z =>
-    (await z.file('outputs/assets/zeus.gif').async('uint8array')).length)) === toBuf(`${root}themes/midas/assets/zeus.gif`).length)
+    (await z.file('outputs/assets/placeholder-phone.jpg').async('uint8array')).length)) === toBuf(`${root}themes/midas/assets/placeholder-phone.jpg`).length)
+const zipAmpHtml = await zip.file('outputs/toto-4d/amp/index.html').async('string')
+check('cdn: built AMP references the CDN game URLs',
+  cdnGameGifs.every(url => zipAmpHtml.includes(`src="${url}"`))
+  && gameGifNames.every(f => !zipAmpHtml.includes(`assets/${f}`)))
 
 // --- Editor wiring ---
 const editor = readFileSync(`${root}app/pages/index.vue`, 'utf8')
@@ -213,9 +258,14 @@ try {
   page.on('pageerror', err => console.log('      browser pageerror:', String(err).slice(0, 200)))
   await page.goto(`file://${stage}/index.html`, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page.waitForFunction(() => document.title === 'ready', { timeout: 60000 })
+  const browserFiles = [
+    ...['placeholder-phone.jpg', 'logo.webp', 'slot777.webp'].map(file => ({
+      file, b64: toBuf(`${root}themes/midas/assets/${file}`).toString('base64')
+    })),
+    { file: 'synthetic.gif', b64: Buffer.from(makeTestGif()).toString('base64') }
+  ]
   const browserResults = {}
-  for (const file of ['placeholder-phone.jpg', 'logo.webp', 'slot777.webp', 'zeus.gif']) {
-    const b64 = toBuf(`${root}themes/midas/assets/${file}`).toString('base64')
+  for (const { file, b64 } of browserFiles) {
     browserResults[file] = await page.evaluate(async (b64, file) => {
       const raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0))
       const buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)
@@ -235,7 +285,14 @@ try {
         decodable = false
       }
       origBitmap.close()
-      return { before, after, smaller: after < before, sameOrSmaller: after <= before, dimsOk, decodable }
+      const result = { before, after, smaller: after < before, sameOrSmaller: after <= before, dimsOk, decodable }
+      if (file.endsWith('.gif')) {
+        const bytes = new Uint8Array(out)
+        let bin = ''
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
+        result.outB64 = btoa(bin)
+      }
+      return result
     }, b64, file)
   }
   for (const [file, r] of Object.entries(browserResults)) {
@@ -251,8 +308,12 @@ try {
     webp.after <= webp.before, `${webp.before} -> ${webp.after}`)
   const logo = browserResults['logo.webp']
   check('browser: animated WebP is skipped untouched', logo.after === logo.before, `${logo.before} -> ${logo.after}`)
-  const gif = browserResults['zeus.gif']
-  check('browser: GIF kept byte-identical in browser too', gif.after === gif.before, `${gif.before} -> ${gif.after}`)
+  const gif = browserResults['synthetic.gif']
+  const gifOut = Buffer.from(gif.outB64, 'base64')
+  const gifOutParsed = parseGIF(gifOut.buffer.slice(gifOut.byteOffset, gifOut.byteOffset + gifOut.byteLength))
+  check('browser: GIF round-trips in the browser (2 frames, loop intact)',
+    decompressFrames(gifOutParsed, true).length === 2 && gifLoopCount(new Uint8Array(gifOut)) === 0,
+    `${gif.before} -> ${gif.after}`)
   // Prove the WebP canvas path really re-encodes: a quality 1.0 source
   // must shrink at quality 0.8.
   const synthetic = await page.evaluate(async () => {

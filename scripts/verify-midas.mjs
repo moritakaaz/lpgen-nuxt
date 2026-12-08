@@ -107,7 +107,8 @@ console.log(`INFO  amp: other anchors (${ampOther.length}): ${[...new Set(ampOth
 check('amp: 0 unresolved manifest tokens', findUnresolvedManifestTokens(ampHtml, manifest).length === 0)
 check('amp: 0 unresolved {{domain_tujuan}}/{{canonical_url}}', !ampHtml.includes('{{domain_tujuan}}') && !ampHtml.includes('{{canonical_url}}'))
 check('amp: canonical URL', ampHtml.includes('https://brandkamu.id/toto-4d/'))
-// AMP references game gifs / logo.png that are NOT in the theme assets folder.
+// AMP references logo.png that is NOT in the theme assets folder.
+// Game images load from the CDN now, so no game file is referenced here.
 const ampAssets = [...ampHtml.matchAll(/assets\/+([A-Za-z0-9._-]+)/g)].map(m => m[1])
 const missingAmpAssets = [...new Set(ampAssets)].filter(f => !existsSync(`${root}themes/midas/assets/${f}`))
 // INFO, not a builder failure: the AMP source references 8 files that were
@@ -353,7 +354,7 @@ check('shared-amp: JSON-LD present (WebSite/Game, tokenised)',
   && sharedAmpHtml.includes('"name": "Brand Kamu"'))
 check('shared-amp: hero box is square 1:1 (1000x1000 responsive, banner shows fully)',
   sharedAmpHtml.includes('width="1000" height="1000" layout="responsive"'))
-check('shared-amp: game cards are 472x400 (real .gif ratio)',
+check('shared-amp: game cards are 472x400',
   (sharedAmpHtml.match(/class="game-card"><amp-img[^>]*width="472" height="400"/g) ?? []).length === 3
   && /\.game-card amp-img \{[^}]*aspect-ratio: 472 \/ 400/.test(sharedAmpHtml))
 check('shared-amp: canonical URL + amphtml link', sharedAmpHtml.includes('https://brandkamu.id/toto-4d/'))
@@ -362,9 +363,29 @@ check('shared-amp: renders Midas content too (6 games, red accent fallback)',
   (sharedAmpMidas.match(/class="game-card"/g) ?? []).length === 6
   && sharedAmpMidas.includes('Brand Kamu') && sharedAmpMidas.includes('#ff174b')
   && findUnresolvedManifestTokens(sharedAmpMidas, manifest).length === 0)
-check('shared-amp: Midas game cards use the real .gif assets',
-  ['zeus.gif', 'mahjongwins.gif', 'starlight.gif', 'athena.gif', 'sugarrush.gif', 'gatotkaca.gif']
-    .every(gif => sharedAmpMidas.includes(`assets/${gif}`)))
+const cdnGameGifs = [
+  'https://veldrive.com/A9rT5BCi/zeus.gif',
+  'https://veldrive.com/A9rT5BCi/mahjongwins.gif',
+  'https://veldrive.com/A9rT5BCi/starlight.gif',
+  'https://veldrive.com/A9rT5BCi/athena.gif',
+  'https://veldrive.com/A9rT5BCi/sugarrush.gif',
+  'https://veldrive.com/A9rT5BCi/gatotkaca.gif'
+]
+const gameGifNames = ['zeus.gif', 'mahjongwins.gif', 'starlight.gif', 'athena.gif', 'sugarrush.gif', 'gatotkaca.gif']
+check('manifest: six amp_game fields default to the CDN URLs',
+  cdnGameGifs.every((url, i) => {
+    const f = manifest.fields.find(x => x.key === `amp_game${i + 1}_image`)
+    return f && f.default === url
+  }))
+check('assets: six game GIFs are gone from themes/midas/assets and assets.json',
+  gameGifNames.every(f => !existsSync(`${root}themes/midas/assets/${f}`))
+  && !JSON.parse(readFileSync(`${root}public/themes/midas/assets.json`, 'utf8')).some(f => f.endsWith('.gif')))
+check('amp: Midas game cards load from the CDN (no local GIFs)',
+  cdnGameGifs.every(url => ampHtml.includes(`src="${url}"`))
+  && gameGifNames.every(f => !ampHtml.includes(`assets/${f}`)))
+check('shared-amp: Midas game cards load from the CDN (no local GIFs)',
+  cdnGameGifs.every(url => sharedAmpMidas.includes(`src="${url}"`))
+  && gameGifNames.every(f => !sharedAmpMidas.includes(`assets/${f}`)))
 const sharedAmpNoGames = buildSharedAmp(sharedAmp, { ...testManifest, fields: testManifest.fields.filter(f => !f.key.startsWith('amp_game')) }, testState, settings)
 check('shared-amp: game section omitted when the theme declares no games',
   !sharedAmpNoGames.includes('class="game-section"') && !sharedAmpNoGames.includes('{{amp_game_grid}}'))
@@ -389,6 +410,30 @@ check('shared-amp: editor shows which AMP is in use',
   editorSrc.includes('AMP: {{ ampSource === \'theme\' ? \'tema\' : ampSource === \'shared\' ? \'bersama\' : \'tidak ada\' }}')
   && editorSrc.includes('Sumber AMP: {{ ampSource === \'theme\' ? \'tema\' : ampSource === \'shared\' ? \'bersama\' : \'tidak ada\' }}')
   && editorSrc.includes('fetchSharedAmp') && editorSrc.includes('buildSharedAmp'))
+
+// --- Full ZIP with the real asset list: game GIFs stay on the CDN ---
+const fullAssetFiles = JSON.parse(readFileSync(`${root}public/themes/midas/assets.json`, 'utf8'))
+const fullZipResult = await buildOutputsZip({
+  templateHtml: template, ampHtml: amp, manifest,
+  pages: [{ slug: 'toto-4d', brand: 'Brand Kamu', state: pageState }],
+  domainBase: 'https://brandkamu.id', domainTujuan: 'https://tujuan.example',
+  geoMode: 'off', geoCountries: [], cloakOn: false, cloakUrl: '',
+  mobileAmpOn: true, internalLinksOn: false, assetFiles: fullAssetFiles,
+  fetchAsset: async (relPath) => {
+    try {
+      const b = readFileSync(`${root}themes/midas/assets/${relPath}`)
+      return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)
+    } catch { return null }
+  }
+})
+const fullZip = await JSZip.loadAsync(await fullZipResult.blob.arrayBuffer())
+const fullZipFiles = Object.keys(fullZip.files)
+check('zip: no game GIFs bundled (CDN now)',
+  gameGifNames.every(f => !fullZipFiles.includes(`outputs/assets/${f}`)))
+const fullZipAmp = await fullZip.file('outputs/toto-4d/amp/index.html').async('string')
+check('zip: AMP in the ZIP references the CDN game URLs',
+  cdnGameGifs.every(url => fullZipAmp.includes(`src="${url}"`)))
+console.log(`INFO  zip: full Midas ZIP is ${(await fullZipResult.blob.arrayBuffer()).byteLength} bytes, ${fullZipFiles.length} entries`)
 
 // --- Write built files for the browser checks ---
 writeFileSync(`${outDir}/toto-4d.html`, html)
