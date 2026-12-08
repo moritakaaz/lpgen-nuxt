@@ -1,0 +1,427 @@
+{
+  "name": "Midas",
+  "slug": "midas",
+  "version": 1,
+  "source": "facilities.html (template-b-renew download), converted via the proven v23 Template B conversion",
+  "popup": {
+    "type": "gacor-card",
+    "id": "gacorPopup",
+    "close_function": "closeGacorPopup",
+    "show_delay_ms": 1200,
+    "banner_token": "{{hero_image_url}}",
+    "banner_alt": "SLOT88",
+    "buttons": [
+      "{{button2_url}}",
+      "{{button1_url}}"
+    ],
+    "title_token": "{{h1}}"
+  },
+  "hero": {
+    "slot": "hero",
+    "token": "{{hero_image_url}}",
+    "default": "slot777.webp",
+    "file": "assets/slot777.webp"
+  },
+  "asset_base": "assets/",
+  "defaults": {
+    "title": "{brand}: Link Situs Slot777 Resmi & Slot Gacor Online Viral Gampang Menang Hari Ini",
+    "meta_description": "{brand} hadir sebagai situs Slot777 resmi yang menyediakan link slot gacor paling viral gampang menang hari ini dengan akses cepat serta sistem responsif untuk pengalaman bermain slot 777 yang lancar dan praktis."
+  },
+  "fields": [
+    {
+      "key": "brand",
+      "label": "Brand",
+      "token": "{{brand}}",
+      "type": "text",
+      "default": "BAJAWATOTO"
+    },
+    {
+      "key": "title",
+      "label": "Judul (title)",
+      "token": "{{title}}",
+      "type": "text",
+      "default": "{brand}: Link Situs Slot777 Resmi & Slot Gacor Online Viral Gampang Menang Hari Ini"
+    },
+    {
+      "key": "meta_description",
+      "label": "Meta description",
+      "token": "{{meta_description}}",
+      "type": "textarea",
+      "default": "{brand} hadir sebagai situs Slot777 resmi yang menyediakan link slot gacor paling viral gampang menang hari ini dengan akses cepat serta sistem responsif untuk pengalaman bermain slot 777 yang lancar dan praktis."
+    },
+    {
+      "key": "h1",
+      "label": "H1",
+      "token": "{{h1}}",
+      "type": "text",
+      "default": "{brand}: Link Situs Slot777 Resmi & Slot Gacor Online Viral Gampang Menang Hari Ini",
+      "hint": "Kosongkan bila ingin memakai Judul sebagai H1."
+    },
+    {
+      "key": "button1_text",
+      "label": "Teks tombol 1",
+      "token": "{{button1_text}}",
+      "type": "text",
+      "default": "LOGIN"
+    },
+    {
+      "key": "button2_text",
+      "label": "Teks tombol 2",
+      "token": "{{button2_text}}",
+      "type": "text",
+      "default": "DAFTAR"
+    },
+    {
+      "key": "button1_url",
+      "label": "URL tombol 1",
+      "token": "{{button1_url}}",
+      "type": "url",
+      "default": "https://example.com/login"
+    },
+    {
+      "key": "button2_url",
+      "label": "URL tombol 2",
+      "token": "{{button2_url}}",
+      "type": "url",
+      "default": "https://example.com/daftar"
+    },
+    {
+      "key": "canonical",
+      "label": "Canonical URL",
+      "token": "{{canonical}}",
+      "type": "url",
+      "default": "",
+      "hint": "Kosongkan untuk otomatis memakai URL halaman."
+    },
+    {
+      "key": "amphtml",
+      "label": "URL AMP",
+      "token": "{{amphtml}}",
+      "type": "url",
+      "default": "",
+      "hint": "Kosongkan bila tidak ada versi AMP."
+    },
+    {
+      "key": "gtag_id",
+      "label": "ID Google Analytics (gtag)",
+      "token": "{{gtag_id}}",
+      "type": "text",
+      "default": "",
+      "hint": "Format G-XXXXXXXXXX, kosongkan bila tidak memakai Analytics."
+    },
+    {
+      "key": "favicon",
+      "label": "Favicon",
+      "token": "{{favicon}}",
+      "type": "image",
+      "default": "logo.webp",
+      "hint": "Asli x-icon.webp tidak ikut terunduh; PHP memakai logo sebagai favicon."
+    },
+    {
+      "key": "logo_image_url",
+      "label": "Gambar logo",
+      "token": "{{logo_image_url}}",
+      "type": "image",
+      "default": "placeholder-phone.jpg",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan logo sendiri."
+    },
+    {
+      "key": "hero_image_url",
+      "label": "Gambar hero / banner",
+      "token": "{{hero_image_url}}",
+      "type": "image",
+      "default": "slot777.webp",
+      "hint": "Dipakai untuk banner popup dan semua gambar produk."
+    },
+    {
+      "key": "gal0_image_url",
+      "label": "Gambar galeri utama",
+      "token": "{{gal0_image_url}}",
+      "type": "image",
+      "default": "is_image_samsung_p6pim_id_sm-a075fzkdxid_gallery_id-galaxy-a07-sm-a075-sm-a075fzkdxid-548603112.png",
+      "hint": "Bawaan PHP: gambar produk Samsung 548603112; diunduh lokal oleh konversi v23."
+    },
+    {
+      "key": "amp_game1_image",
+      "label": "Gambar game AMP 1 (Zeus)",
+      "token": "{{amp_game1_image}}",
+      "type": "image",
+      "default": "placeholder-phone.jpg",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
+    },
+    {
+      "key": "amp_game2_image",
+      "label": "Gambar game AMP 2 (Mahjong Wins)",
+      "token": "{{amp_game2_image}}",
+      "type": "image",
+      "default": "placeholder-phone.jpg",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
+    },
+    {
+      "key": "amp_game3_image",
+      "label": "Gambar game AMP 3 (Starlight Princess)",
+      "token": "{{amp_game3_image}}",
+      "type": "image",
+      "default": "placeholder-phone.jpg",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
+    },
+    {
+      "key": "amp_game4_image",
+      "label": "Gambar game AMP 4 (Athena)",
+      "token": "{{amp_game4_image}}",
+      "type": "image",
+      "default": "placeholder-phone.jpg",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
+    },
+    {
+      "key": "amp_game5_image",
+      "label": "Gambar game AMP 5 (Sugar Rush)",
+      "token": "{{amp_game5_image}}",
+      "type": "image",
+      "default": "placeholder-phone.jpg",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
+    },
+    {
+      "key": "amp_game6_image",
+      "label": "Gambar game AMP 6 (Gatotkaca)",
+      "token": "{{amp_game6_image}}",
+      "type": "image",
+      "default": "placeholder-phone.jpg",
+      "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
+    },
+    {
+      "key": "asset_base",
+      "label": "Asset base",
+      "token": "{{asset_base}}",
+      "type": "asset_base",
+      "default": "assets/",
+      "hint": "Prefiks path semua aset lokal tema; di-resolve Nuxt ke themes/midas/assets/."
+    },
+    {
+      "key": "b_info_title",
+      "label": "Judul informasi",
+      "token": "{{b_info_title}}",
+      "type": "text",
+      "default": "INFORMASI SITUS SLOT GACOR"
+    },
+    {
+      "key": "b_review_title",
+      "label": "Judul ulasan",
+      "token": "{{b_review_title}}",
+      "type": "text",
+      "default": "Testimoni Member {brand}"
+    },
+    {
+      "key": "b_info1_label",
+      "label": "Info 1 label",
+      "token": "{{b_info1_label}}",
+      "type": "text",
+      "default": "Penilaian Pengguna"
+    },
+    {
+      "key": "b_info1_value",
+      "label": "Info 1 nilai",
+      "token": "{{b_info1_value}}",
+      "type": "text",
+      "default": "777+ JUTA PENGGUNA"
+    },
+    {
+      "key": "b_info2_label",
+      "label": "Info 2 label",
+      "token": "{{b_info2_label}}",
+      "type": "text",
+      "default": "Minimal Deposit"
+    },
+    {
+      "key": "b_info3_label",
+      "label": "Info 3 label",
+      "token": "{{b_info3_label}}",
+      "type": "text",
+      "default": "Minimal Withdraw"
+    },
+    {
+      "key": "b_info4_label",
+      "label": "Info 4 label",
+      "token": "{{b_info4_label}}",
+      "type": "text",
+      "default": "Layanan Live Chat"
+    },
+    {
+      "key": "b_info5_label",
+      "label": "Info 5 label",
+      "token": "{{b_info5_label}}",
+      "type": "text",
+      "default": "Platform"
+    },
+    {
+      "key": "b_info5_value",
+      "label": "Info 5 nilai",
+      "token": "{{b_info5_value}}",
+      "type": "text",
+      "default": "Multi-Device"
+    },
+    {
+      "key": "b_offer_title",
+      "label": "Judul penawaran",
+      "token": "{{b_offer_title}}",
+      "type": "text",
+      "default": "BENEFIT SITUS SLOT GACOR HARI INI"
+    },
+    {
+      "key": "b_offer1",
+      "label": "Penawaran 1",
+      "token": "{{b_offer1}}",
+      "type": "text",
+      "default": "BONUS NEW MEMBER 100%"
+    },
+    {
+      "key": "b_offer2",
+      "label": "Penawaran 2",
+      "token": "{{b_offer2}}",
+      "type": "text",
+      "default": "LOMBA TURNOVER SLOT GACOR"
+    },
+    {
+      "key": "b_offer3",
+      "label": "Penawaran 3",
+      "token": "{{b_offer3}}",
+      "type": "text",
+      "default": "GRAND PRIZE 1 UNIT MOBIL"
+    },
+    {
+      "key": "b_offer4",
+      "label": "Penawaran 4",
+      "token": "{{b_offer4}}",
+      "type": "text",
+      "default": "EVENT EXTRA SPIN SLOT777"
+    },
+    {
+      "key": "b_article_title",
+      "label": "Judul artikel",
+      "token": "{{b_article_title}}",
+      "type": "text",
+      "default": "ARTIKEL {brand}"
+    },
+    {
+      "key": "b_art_h1",
+      "label": "Subjudul artikel 1",
+      "token": "{{b_art_h1}}",
+      "type": "text",
+      "default": "Informasi Slot Gacor Viral Hari Ini dan Koleksi Permainan Slot777 Populer"
+    },
+    {
+      "key": "b_art_h2",
+      "label": "Subjudul artikel 2",
+      "token": "{{b_art_h2}}",
+      "type": "text",
+      "default": "Slot Gacor Hari Ini dengan Beragam Tema, Fitur Interaktif, dan Bonus Permainan"
+    },
+    {
+      "key": "b_art_h3",
+      "label": "Subjudul artikel 3",
+      "token": "{{b_art_h3}}",
+      "type": "text",
+      "default": "Kemudahan Mengakses Situs Slot777 Melalui Smartphone, Tablet, dan Desktop"
+    },
+    {
+      "key": "b_card1_label",
+      "label": "Kartu info 1 label",
+      "token": "{{b_card1_label}}",
+      "type": "text",
+      "default": "Penilaian Pengguna"
+    },
+    {
+      "key": "b_card2_label",
+      "label": "Kartu info 2 label",
+      "token": "{{b_card2_label}}",
+      "type": "text",
+      "default": "Minimal Deposit"
+    },
+    {
+      "key": "b_card3_label",
+      "label": "Kartu info 3 label",
+      "token": "{{b_card3_label}}",
+      "type": "text",
+      "default": "Minimal Withdraw"
+    },
+    {
+      "key": "b_card4_label",
+      "label": "Kartu info 4 label",
+      "token": "{{b_card4_label}}",
+      "type": "text",
+      "default": "Layanan Support"
+    },
+    {
+      "key": "b_review_note",
+      "label": "Label ulasan",
+      "token": "{{b_review_note}}",
+      "type": "text",
+      "default": "Ulasan Terverifikasi"
+    },
+    {
+      "key": "b_score_value",
+      "label": "Skor rata-rata",
+      "token": "{{b_score_value}}",
+      "type": "text",
+      "default": "4.9"
+    },
+    {
+      "key": "b_score_label",
+      "label": "Label skor",
+      "token": "{{b_score_label}}",
+      "type": "text",
+      "default": "Skor rata-rata"
+    },
+    {
+      "key": "b_review_items",
+      "label": "Testimoni",
+      "token": "{{b_review_items}}",
+      "type": "reviews",
+      "default": [
+        {
+          "name": "Valko",
+          "role": "Member {brand}",
+          "quote": "Awalnya gue cuma penasaran sama {brand} karena sering lihat istilah Slot777. Pas buka halamannya, ternyata susunan informasinya lumayan enak dilihat. Mulai dari penjelasan slot online sampai pilihan game populer ditampilkan dengan rapi. Yang paling gue suka, tampilannya nggak terlalu ribet, jadi gampang buat cari informasi yang dibutuhkan.",
+          "date": "17 November 2026",
+          "stars": 5
+        },
+        {
+          "name": "Anata",
+          "role": "Member {brand}",
+          "quote": "Menurut aku, bagian yang paling menarik dari {brand} itu pilihan permainan Slot777 yang disusun berdasarkan kategori. Jadi kalau lagi pengen lihat tema game tertentu, nggak perlu bingung harus mulai dari mana. Informasi setiap permainan juga cukup mudah dipahami, apalagi tampilannya sederhana dan nggak kebanyakan menu yang bikin pusing.",
+          "date": "12 November 2026",
+          "stars": 5
+        },
+        {
+          "name": "Hideo",
+          "role": "Member {brand}",
+          "quote": "Gue lebih sering browsing lewat HP daripada komputer, makanya tampilan mobile penting banget. Pas lihat halaman {brand}, tulisan sama navigasinya cukup nyaman digunakan. Mau cari kategori slot gacor hari ini atau baca informasi Slot777 juga nggak harus zoom sana-sini. Lumayan praktis buat yang terbiasa buka website lewat smartphone.",
+          "date": "07 November 2026",
+          "stars": 4
+        },
+        {
+          "name": "Gekko",
+          "role": "Member {brand}",
+          "quote": "Jujur, awalnya gue kira istilah slot gacor viral hari ini cuma bakal dijelasin sekilas. Ternyata di {brand} ada beberapa pembahasan tentang pilihan permainan dan karakteristiknya. Gue suka karena bisa lihat informasi berbagai kategori tanpa harus pindah-pindah halaman. Bahasanya juga gampang dimengerti, nggak terlalu banyak istilah teknis.",
+          "date": "01 November 2026",
+          "stars": 5
+        },
+        {
+          "name": "Philip",
+          "role": "Member {brand}",
+          "quote": "Kalau gue pribadi lebih tertarik lihat tema sama fitur permainan daripada sekadar ikut-ikutan yang lagi viral. Di {brand}, pilihan Slot777 ditampilkan dengan variasi kategori yang cukup menarik buat dijelajahi. Penjelasan fitur game juga membantu gue memahami perbedaan setiap permainan. Jadi nggak cuma lihat nama game, tapi bisa cari tahu karakteristiknya dulu.",
+          "date": "31 Oktober 2026",
+          "stars": 5
+        },
+        {
+          "name": "Sato",
+          "role": "Member {brand}",
+          "quote": "Yang gue perhatiin pertama kali dari {brand} itu susunan websitenya. Judul setiap bagian cukup jelas, jadi mau cari game Slot777, slot online, atau slot gacor hari ini bisa langsung ketemu. Bagian FAQ juga membantu banget menjawab pertanyaan saya. Menurut gue, website yang informasinya tertata begini lebih nyaman dijelajahi daripada yang terlalu ramai.",
+          "date": "27 Oktober 2026",
+          "stars": 4
+        }
+      ],
+      "hint": "Kartu testimoni di lajur ulasan; bawaan 6 member dari template asli."
+    }
+  ]
+}

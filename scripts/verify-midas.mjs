@@ -1,0 +1,202 @@
+/**
+ * Verify the Midas theme build: imports the REAL builder
+ * (app/utils/buildTheme.ts) via Node type-stripping, builds the human HTML
+ * and AMP with the default preview values, checks leaks / unresolved
+ * tokens / AMP links, then renders the built files in sandboxed Chromium
+ * via file:// with local assets (sandboxed Chromium has no network at all,
+ * so the page is served from /tmp with a relative `assets/` folder).
+ *
+ * Usage: node scripts/verify-midas.mjs
+ * Writes: /tmp/lpgen-verify/toto-4d.html, toto-4d-amp.html, screenshots.
+ */
+import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 'node:fs'
+import { buildTheme, findRemainingBindings, findUnresolvedManifestTokens } from '../app/utils/buildTheme.ts'
+
+const root = new URL('..', import.meta.url).pathname
+// NOTE: must live under ~/workspace — the sandboxed Chromium cannot see /tmp.
+const outDir = `${root}.verify`
+mkdirSync(outDir, { recursive: true })
+
+const manifest = JSON.parse(readFileSync(`${root}themes/midas/manifest.json`, 'utf8'))
+const template = readFileSync(`${root}themes/midas/template.html`, 'utf8')
+const amp = readFileSync(`${root}themes/midas/amp.html`, 'utf8')
+
+// Default preview values (same as the app).
+const pageState = {}
+for (const field of manifest.fields) {
+  if (field.default !== undefined) {
+    pageState[field.key] = JSON.parse(JSON.stringify(field.default))
+  }
+}
+pageState.brand = 'Brand Kamu'
+
+const settings = {
+  domainDasar: 'https://brandkamu.id',
+  domainTujuan: 'https://tujuan.example',
+  slug: 'toto-4d',
+  assetBase: 'assets/'
+}
+
+const html = buildTheme(template, manifest, pageState, settings)
+const ampHtml = buildTheme(amp, manifest, pageState, settings)
+
+const results = {}
+const check = (name, ok, detail = '') => {
+  results[name] = { ok: Boolean(ok), detail }
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`)
+}
+
+// --- Static checks on the built human HTML ---
+const leaks = ['SULTANSLOT', 'RUMAH TOTO SLOT', 'SRIWIJAYATOTO', 'ttfootmassage']
+const leakHits = leaks.filter(w => html.toLowerCase().includes(w.toLowerCase()))
+check('html: 0 brand leaks', leakHits.length === 0, leakHits.join(', ') || 'none found')
+check('html: 0 unresolved manifest tokens', findUnresolvedManifestTokens(html, manifest).length === 0)
+const remaining = findRemainingBindings(html)
+const simpleLeft = Object.entries(remaining).filter(([t]) => /^[A-Za-z0-9_]+$/.test(t))
+check('html: 0 unresolved simple {{tokens}} (Samsung bindings preserved)', simpleLeft.length === 0,
+  `${Object.keys(remaining).length} distinct bindings left, e.g. ${Object.keys(remaining).slice(0, 5).join(', ')}`)
+check('html: Samsung bindings preserved', Object.keys(remaining).length > 100, `${Object.keys(remaining).length} distinct`)
+check('html: canonical URL', html.includes('https://brandkamu.id/toto-4d/'))
+check('html: hero resolves to asset', html.includes('assets/slot777.webp'))
+check('html: reviews rendered (6 cards x2 for marquee)', (html.match(/class="dwtm-b"/g) ?? []).length === 12,
+  `${(html.match(/class="dwtm-b"/g) ?? []).length} cards`)
+check('html: exactly one gacorPopup, no popupOverlay',
+  (html.match(/id="gacorPopup"/g) ?? []).length === 1 && !html.includes('popupOverlay'))
+
+// --- Static checks on the built AMP ---
+check('amp: 0 popup markers', !/gacorPopup|popupOverlay|closeGacorPopup/i.test(ampHtml))
+const ampAnchors = [...ampHtml.matchAll(/<a[^>]+href="([^"]+)"/g)].map(m => m[1])
+const ampToTujuan = ampAnchors.filter(h => h === 'https://tujuan.example').length
+check('amp: all 16 {{domain_tujuan}} substituted', ampToTujuan === 16, `${ampToTujuan}/16 anchors to tujuan.example`)
+// The remaining anchors are NOT builder misses: 5 use the manifest's
+// button-URL placeholder defaults (example.com/login, example.com/daftar)
+// and 1 is a "#" footer link. Flagged for DIAN, not fixed here.
+const ampOther = ampAnchors.filter(h => h !== 'https://tujuan.example')
+console.log(`INFO  amp: other anchors (${ampOther.length}): ${[...new Set(ampOther)].join(', ')}`)
+check('amp: 0 unresolved manifest tokens', findUnresolvedManifestTokens(ampHtml, manifest).length === 0)
+check('amp: 0 unresolved {{domain_tujuan}}/{{canonical_url}}', !ampHtml.includes('{{domain_tujuan}}') && !ampHtml.includes('{{canonical_url}}'))
+check('amp: canonical URL', ampHtml.includes('https://brandkamu.id/toto-4d/'))
+// AMP references game gifs / logo.png that are NOT in the theme assets folder.
+const ampAssets = [...ampHtml.matchAll(/assets\/+([A-Za-z0-9._-]+)/g)].map(m => m[1])
+const missingAmpAssets = [...new Set(ampAssets)].filter(f => !existsSync(`${root}themes/midas/assets/${f}`))
+// INFO, not a builder failure: the AMP source references 8 files that were
+// never downloaded into the theme's assets folder (see report).
+console.log(`INFO  amp: referenced assets missing from themes/midas/assets (${missingAmpAssets.length}): ${missingAmpAssets.join(', ') || 'none'}`)
+
+// --- Write built files for the browser checks ---
+writeFileSync(`${outDir}/toto-4d.html`, html)
+writeFileSync(`${outDir}/toto-4d-amp.html`, ampHtml)
+const assetsLink = `${outDir}/assets`
+if (!existsSync(assetsLink)) {
+  symlinkSync(`${root}themes/midas/assets`, assetsLink, 'dir')
+}
+console.log(`\nBuilt files: ${outDir}/toto-4d.html (${html.length} bytes), ${outDir}/toto-4d-amp.html (${ampHtml.length} bytes)`)
+
+// --- Browser checks (Puppeteer, sandboxed Chromium, file://) ---
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+const puppeteer = require('/home/hatch/workspace/.shot/node_modules/puppeteer-core')
+const browser = await puppeteer.launch({
+  executablePath: '/opt/hatch/bin/hatch-chromium-sandbox',
+  headless: 'new',
+  pipe: true,
+  args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--disable-extensions', '--no-first-run', '--force-device-scale-factor=1']
+})
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+try {
+  const page = await browser.newPage()
+  await page.setViewport({ width: 1280, height: 900 })
+  await page.goto(`file://${outDir}/toto-4d.html`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await page.evaluate(() => document.querySelector('.lp-hero-card')?.scrollIntoView())
+  await sleep(1000)
+
+  const heroBg = await page.evaluate(() => {
+    const el = document.querySelector('.lp-hero-card')
+    if (!el) {
+      return null
+    }
+    const cs = getComputedStyle(el)
+    return cs.backgroundImage
+  })
+  const heroGold = typeof heroBg === 'string' && heroBg.includes('linear-gradient')
+    && (heroBg.includes('134, 110, 1') || heroBg.includes('218, 178, 1'))
+  check('browser: hero card renders gold gradient (#866e01 family)', heroGold, (heroBg ?? 'no .lp-hero-card').slice(0, 160))
+  await page.screenshot({ path: `${outDir}/shot-built-hero.png` })
+
+  const popupState = () => page.evaluate(() => {
+    const el = document.getElementById('gacorPopup')
+    if (!el) {
+      return { exists: false }
+    }
+    const cs = getComputedStyle(el)
+    return { exists: true, display: cs.display, opacity: cs.opacity }
+  })
+  const waitPopupVisible = async () => {
+    for (let i = 0; i < 20; i++) {
+      const s = await popupState()
+      if (s.display === 'flex' && Number(s.opacity) > 0.9) {
+        return true
+      }
+      await sleep(500)
+    }
+    return false
+  }
+
+  // 1. Popup auto-shows; close via X.
+  check('browser: gacor-card auto-shows', await waitPopupVisible(), JSON.stringify(await popupState()))
+  await page.screenshot({ path: `${outDir}/shot-built-popup.png` })
+  await page.evaluate(() => document.querySelector('#gacorPopup button[aria-label="Tutup popup"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+  await sleep(700)
+  const afterX = await popupState()
+  check('browser: popup closes via X', afterX.display === 'none', JSON.stringify(afterX))
+
+  // 2. Close via backdrop click.
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.evaluate(() => document.querySelector('.lp-hero-card')?.scrollIntoView())
+  check('browser: gacor-card re-shows after reload', await waitPopupVisible())
+  await page.mouse.click(10, 10) // top-left corner = backdrop, outside the card
+  await sleep(700)
+  const afterBackdrop = await popupState()
+  check('browser: popup closes via backdrop click', afterBackdrop.display === 'none', JSON.stringify(afterBackdrop))
+
+  // 3. Close via Escape.
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  check('browser: gacor-card re-shows after 2nd reload', await waitPopupVisible())
+  await page.keyboard.press('Escape')
+  await sleep(700)
+  const afterEsc = await popupState()
+  check('browser: popup closes via Escape', afterEsc.display === 'none', JSON.stringify(afterEsc))
+  const popupCount = await page.evaluate(() => ({
+    gacor: document.querySelectorAll('#gacorPopup').length,
+    overlay: document.querySelectorAll('#popupOverlay').length
+  }))
+  check('browser: gacor-card is the only popup', popupCount.gacor === 1 && popupCount.overlay === 0, JSON.stringify(popupCount))
+
+  // 4. AMP render (boilerplate hides body up to 8s when the CDN runtime is unreachable).
+  const ampPage = await browser.newPage()
+  await ampPage.setViewport({ width: 1280, height: 900 })
+  await ampPage.goto(`file://${outDir}/toto-4d-amp.html`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await sleep(10500)
+  const ampVisible = await ampPage.evaluate(() => {
+    const cs = getComputedStyle(document.body)
+    return { visibility: cs.visibility, text: document.body.innerText.slice(0, 120) }
+  })
+  check('browser: AMP body visible after boilerplate timeout', ampVisible.visibility === 'visible', JSON.stringify(ampVisible))
+  const ampDom = await ampPage.evaluate(() => ({
+    anchorsToTujuan: [...document.querySelectorAll('a[href]')].filter(a => a.getAttribute('href') === 'https://tujuan.example').length,
+    anchorsTotal: document.querySelectorAll('a[href]').length,
+    popup: document.querySelectorAll('#gacorPopup, #popupOverlay').length
+  }))
+  check('browser: AMP has 16 anchors to tujuan.example in DOM', ampDom.anchorsToTujuan === 16, JSON.stringify(ampDom))
+  check('browser: AMP has no popup in DOM', ampDom.popup === 0)
+  await ampPage.screenshot({ path: `${outDir}/shot-built-amp.png` })
+}
+finally {
+  await browser.close()
+}
+
+const failed = Object.values(results).filter(r => !r.ok)
+console.log(`\n${Object.keys(results).length - failed.length}/${Object.keys(results).length} checks passed.`)
+if (failed.length) {
+  process.exit(1)
+}

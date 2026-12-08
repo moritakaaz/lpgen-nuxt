@@ -1,0 +1,116 @@
+@font-face {
+  font-display: swap;
+  font-family: "SamsungOne";
+  font-style: normal;
+  font-weight: normal;
+  src: local("SamsungOne"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungOne-400.woff2")
+      format("woff2"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungOne-400.woff")
+      format("woff"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungOne-400.ttf")
+      format("truetype"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungOne-400.eot?#iefix")
+      format("embedded-opentype");
+}
+@font-face {
+  font-display: swap;
+  font-family: "SamsungOne";
+  font-style: normal;
+  font-weight: bold;
+  src: local("SamsungOne"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungOne-700.woff2")
+      format("woff2"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungOne-700.woff")
+      format("woff"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungOne-700.ttf")
+      format("truetype"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungOne-700.eot?#iefix")
+      format("embedded-opentype");
+}
+@font-face {
+  font-display: swap;
+  font-family: "SamsungSharpSans";
+  font-style: normal;
+  font-weight: bold;
+  src: local("SamsungSharpSans"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSharpSansBd.woff2")
+      format("woff2"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSharpSansBd.woff")
+      format("woff"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSharpSansBd.eot?#iefix")
+      format("embedded-opentype");
+}
+@font-face {
+  font-display: swap;
+  font-family: "SamsungSharpSans";
+  font-style: normal;
+  font-weight: normal;
+  src: local("SamsungSharpSans"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSharpSansBd.woff2")
+      format("woff2"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSharpSansBd.woff")
+      format("woff"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSharpSansBd.eot?#iefix")
+      format("embedded-opentype");
+}
+@font-face {
+  font-display: swap;
+  font-family: "SamsungSSHead";
+  font-style: normal;
+  font-weight: bold;
+  src: local("SamsungSSHead"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSHead-Bold.woff2")
+      format("woff2"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSHead-Bold.woff")
+      format("woff"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSHead-Bold.ttf")
+      format("truetype"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSHead-Bold.eot?#iefix")
+      format("embedded-opentype");
+}
+@font-face {
+  font-display: swap;
+  font-family: "SamsungSSHead";
+  font-style: normal;
+  font-weight: normal;
+  src: local("SamsungSSHead"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSHead-Bold.woff2")
+      format("woff2"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSHead-Bold.woff")
+      format("woff"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSHead-Bold.ttf")
+      format("truetype"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSHead-Bold.eot?#iefix")
+      format("embedded-opentype");
+}
+@font-face {
+  font-display: swap;
+  font-family: "SamsungSSBody";
+  font-style: normal;
+  font-weight: bold;
+  src: local("SamsungSSBody"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSBody-Bold.woff2")
+      format("woff2"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSBody-Bold.woff")
+      format("woff"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSBody-Bold.ttf")
+      format("truetype"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSBody-Bold.eot?#iefix")
+      format("embedded-opentype");
+}
+@font-face {
+  font-display: swap;
+  font-family: "SamsungSSBody";
+  font-style: normal;
+  font-weight: normal;
+  src: local("SamsungSSBody"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSBody-Regular.woff2")
+      format("woff2"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSBody-Regular.woff")
+      format("woff"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSBody-Regular.ttf")
+      format("truetype"),
+    url("../../../../../../../../../etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/fonts/SamsungSSBody-Regular.eot?#iefix")
+      format("embedded-opentype");
+}

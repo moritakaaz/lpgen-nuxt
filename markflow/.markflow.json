@@ -1,0 +1,197 @@
+{
+  "cli": "0.7.0",
+  "methodology": "0.7.0",
+  "template": "0.7.0",
+  "project": "lpgen-nuxt",
+  "agent": "generic",
+  "files": {
+    "README.md": "1dce0245f1fb",
+    "TASKS.md": "f8ed0739520b",
+    "docs/ARCHITECTURE.md": "36497e7ad29d",
+    "docs/PRD.md": "6c98a194113a",
+    "specs/_template.md": "51a62fc16b00",
+    "specs/index.md": "a3eb591e3c13"
+  },
+  "rootFiles": {
+    "AGENTS.md": "0b7b5daa7990"
+  },
+  "minimal": true,
+  "discovery": {
+    "mode": "brownfield",
+    "stacks": [
+      {
+        "name": "JavaScript",
+        "evidence": ".output/server/package.json",
+        "confidence": "high"
+      }
+    ],
+    "manifests": [
+      ".output/server/package.json",
+      "package.json"
+    ],
+    "monorepo": false,
+    "dependencies": [
+      {
+        "name": "@floating-ui/core",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "@floating-ui/dom",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "@floating-ui/utils",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "@floating-ui/vue",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "@iconify/utils",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "@iconify/vue",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "@vue/devtools-api",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "@vueuse/core",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "@vueuse/shared",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "aria-hidden",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "consola",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "devalue",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "fnv1a-64",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "hookable",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "nostics",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "tailwind-merge",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "tailwind-variants",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "tailwindcss",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "ufo",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "unhead",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "vue-bundle-renderer",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "vue-router",
+        "evidence": ".output/server/package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "@iconify-json/lucide",
+        "evidence": "package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "@iconify-json/simple-icons",
+        "evidence": "package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "@nuxt/ui",
+        "evidence": "package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "nuxt",
+        "evidence": "package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "tailwindcss",
+        "evidence": "package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "@nuxt/eslint",
+        "evidence": "package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "eslint",
+        "evidence": "package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "eslint-plugin-better-tailwindcss",
+        "evidence": "package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "typescript",
+        "evidence": "package.json",
+        "confidence": "detected"
+      },
+      {
+        "name": "vue-tsc",
+        "evidence": "package.json",
+        "confidence": "detected"
+      }
+    ],
+    "mcpServers": []
+  }
+}

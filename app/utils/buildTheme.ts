@@ -1,0 +1,282 @@
+/**
+ * Generic manifest-driven theme builder for LPGen (Nuxt).
+ *
+ * The builder knows NOTHING about any specific theme. It iterates the
+ * manifest's declared field list and substitutes ONLY those exact tokens
+ * (plus the two generic LPGen settings tokens {{domain_tujuan}} and
+ * {{canonical_url}}). Anything else that looks like {{...}} in the template
+ * — e.g. the original Samsung Angular-style bindings such as {{item.name}}
+ * or {{ai:nav_footer3}} — is original template content and is left alone.
+ *
+ * Image-type fields whose value is a bare filename (no scheme, no leading
+ * slash) are resolved against the theme's asset base, because the templates
+ * use those tokens as bare `src="{{hero_image_url}}"` values.
+ */
+
+export interface ThemeField {
+  key: string
+  label: string
+  token: string
+  type: string
+  default?: unknown
+  hint?: string
+}
+
+export interface ThemePopup {
+  type?: string
+  id?: string
+  close_function?: string
+  show_delay_ms?: number
+  banner_token?: string
+  banner_alt?: string
+  buttons?: string[]
+  title_token?: string
+}
+
+export interface ThemeManifest {
+  name: string
+  slug: string
+  version?: number
+  source?: string
+  popup?: ThemePopup
+  hero?: { slot?: string, token?: string, default?: string, file?: string }
+  asset_base?: string
+  defaults?: { title?: string, meta_description?: string }
+  fields: ThemeField[]
+}
+
+export interface ReviewItem {
+  name: string
+  role: string
+  quote: string
+  date: string
+  stars: number
+}
+
+/** Values the editor holds for one page: manifest field key -> value. */
+export type PageState = Record<string, unknown>
+
+export interface BuildSettings {
+  /** e.g. https://brandkamu.id */
+  domainDasar: string
+  /** e.g. https://tujuan.example (bare, no trailing slash) */
+  domainTujuan: string
+  /** e.g. toto-4d */
+  slug: string
+  /**
+   * Path the template's {{asset_base}} resolves to, WITH trailing slash.
+   * Preview: `/themes/<slug>/assets/` — Download: `assets/`.
+   */
+  assetBase: string
+}
+
+function trimTrailingSlash(value: string): string {
+  return value.replace(/\/+$/, '')
+}
+
+function trimSlashes(value: string): string {
+  return value.replace(/^\/+|\/+$/g, '')
+}
+
+/** e.g. https://brandkamu.id + toto-4d -> https://brandkamu.id/toto-4d/ */
+export function canonicalUrlFor(settings: BuildSettings): string {
+  return `${trimTrailingSlash(settings.domainDasar)}/${trimSlashes(settings.slug)}/`
+}
+
+export function fieldByKey(manifest: ThemeManifest, key: string): ThemeField | undefined {
+  return manifest.fields.find(field => field.key === key)
+}
+
+function deepClone<T>(value: T): T {
+  return value === undefined ? value : JSON.parse(JSON.stringify(value)) as T
+}
+
+/** Fresh page state from the manifest defaults (deep-cloned, so edits never mutate the manifest). */
+export function defaultPageState(manifest: ThemeManifest): PageState {
+  const state: PageState = {}
+  for (const field of manifest.fields) {
+    if (field.default !== undefined) {
+      state[field.key] = deepClone(field.default)
+    }
+  }
+  return state
+}
+
+function applyBrand(value: string, brand: string): string {
+  return value.split('{brand}').join(brand)
+}
+
+function isAbsoluteUrl(value: string): boolean {
+  return /^(https?:)?\/\/|^data:|^#/.test(value) || value.startsWith('/')
+}
+
+/** Bare filenames resolve against the asset base; absolute/remote URLs pass through. */
+export function resolveImageValue(value: string, assetBase: string): string {
+  if (!value || isAbsoluteUrl(value)) {
+    return value
+  }
+  const base = assetBase.endsWith('/') ? assetBase : `${assetBase}/`
+  return `${base}${value}`
+}
+
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return parts.slice(0, 2).map(part => part[0]!.toUpperCase()).join('') || '?'
+}
+
+function starsHtml(stars: number): string {
+  const on = Math.max(0, Math.min(5, Math.round(stars)))
+  const onStars = '★'.repeat(on)
+  const offStars = '☆'.repeat(5 - on)
+  return `<span class="dwtm-on">${onStars}</span><span class="dwtm-off">${offStars}</span>`
+}
+
+/**
+ * Render the reviews array into the template's own `.dwtm__track` marquee
+ * markup (`.dwtm-b` cards). The set is duplicated once so the CSS
+ * `translate3d(-50%)` loop is seamless.
+ */
+export function renderReviews(items: ReviewItem[], brand: string): string {
+  if (!Array.isArray(items) || items.length === 0) {
+    return ''
+  }
+  const cards = items.map((item) => {
+    const name = escapeHtml(applyBrand(String(item.name ?? ''), brand))
+    const role = escapeHtml(applyBrand(String(item.role ?? ''), brand))
+    const quote = escapeHtml(applyBrand(String(item.quote ?? ''), brand))
+    const date = escapeHtml(String(item.date ?? ''))
+    return `<figure class="dwtm-b"><blockquote class="dwtm-b__bubble">${quote}</blockquote>`
+      + `<figcaption class="dwtm-b__foot"><span class="dwtm-b__avatar">${escapeHtml(initials(item.name ?? ''))}</span>`
+      + `<span class="dwtm-b__ident"><span class="dwtm-b__name">${name}<span class="dwtm-b__check">✓</span></span>`
+      + `<span class="dwtm-b__sub"><span>${role}</span><i></i><span>${date}</span></span></span>`
+      + `<span class="dwtm-b__stars">${starsHtml(Number(item.stars ?? 5))}</span></figcaption></figure>`
+  }).join('')
+  return `<div class="dwtm__track">${cards}${cards}</div>`
+}
+
+/** Resolve one manifest field to its final string for substitution. */
+function resolveFieldValue(
+  field: ThemeField,
+  pageState: PageState,
+  brand: string,
+  settings: BuildSettings,
+  resolved: Map<string, string>
+): string {
+  // asset_base is a settings token, not a page value.
+  if (field.key === 'asset_base') {
+    return settings.assetBase
+  }
+
+  const raw = pageState[field.key]
+  const hasValue = raw !== undefined && raw !== null && raw !== ''
+  const value: unknown = hasValue ? raw : field.default
+
+  // Standard LPGen fallbacks for the canonical / AMP link fields.
+  if (field.key === 'canonical' && (value === undefined || value === null || value === '')) {
+    return canonicalUrlFor(settings)
+  }
+  if (field.key === 'amphtml' && (value === undefined || value === null || value === '')) {
+    return `${canonicalUrlFor(settings)}amp/`
+  }
+  // An empty H1 falls back to the page title (per the manifest hint).
+  if (field.key === 'h1' && (value === undefined || value === null || value === '')) {
+    const title = resolved.get('title')
+    if (title) {
+      return title
+    }
+  }
+
+  if (value === undefined || value === null) {
+    return ''
+  }
+  if (field.type === 'reviews') {
+    const items = typeof value === 'string'
+      ? (safeParseReviews(value) ?? [])
+      : (value as ReviewItem[])
+    return renderReviews(items, brand)
+  }
+  if (typeof value !== 'string') {
+    return String(value)
+  }
+  let text = applyBrand(value, brand)
+  if (field.type === 'image') {
+    text = resolveImageValue(text, settings.assetBase)
+  }
+  return text
+}
+
+function safeParseReviews(text: string): ReviewItem[] | null {
+  try {
+    const parsed: unknown = JSON.parse(text)
+    return Array.isArray(parsed) ? (parsed as ReviewItem[]) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Build one HTML document from a template + manifest + page state.
+ * Only the manifest's declared tokens are substituted, by exact-token
+ * match; every other {{...}} in the template is preserved verbatim.
+ */
+export function buildTheme(
+  templateText: string,
+  manifest: ThemeManifest,
+  pageState: PageState,
+  settings: BuildSettings
+): string {
+  const brandField = fieldByKey(manifest, 'brand')
+  const brandRaw = pageState.brand
+  const brand = typeof brandRaw === 'string' && brandRaw !== ''
+    ? brandRaw
+    : (typeof brandField?.default === 'string' ? brandField.default : '')
+
+  const resolved = new Map<string, string>()
+  for (const field of manifest.fields) {
+    resolved.set(field.key, resolveFieldValue(field, pageState, brand, settings, resolved))
+  }
+
+  let out = templateText
+  for (const field of manifest.fields) {
+    out = out.split(field.token).join(resolved.get(field.key) ?? '')
+  }
+
+  // If the manifest declares a gtag_id field and it resolves empty, the
+  // <amp-analytics> block must not ship (an empty ID is worse than none).
+  // Themes without a gtag_id field are untouched.
+  if (resolved.get('gtag_id') === '') {
+    out = out.replace(/<amp-analytics\b[^>]*>[\s\S]*?<\/amp-analytics>/g, '')
+  }
+
+  // Generic LPGen settings tokens (not per-theme fields).
+  const canonicalUrl = canonicalUrlFor(settings)
+  out = out.split('{{domain_tujuan}}').join(trimTrailingSlash(settings.domainTujuan))
+  out = out.split('{{canonical_url}}').join(canonicalUrl)
+  return out
+}
+
+/** Manifest tokens still present in built HTML (should be empty). */
+export function findUnresolvedManifestTokens(html: string, manifest: ThemeManifest): string[] {
+  return manifest.fields
+    .map(field => field.token)
+    .filter(token => html.includes(token))
+}
+
+/** All {{...}} bindings left in built HTML, grouped by token (for reporting). */
+export function findRemainingBindings(html: string): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const match of html.matchAll(/\{\{([^{}]+)\}\}/g)) {
+    const token = match[1] ?? ''
+    counts[token] = (counts[token] ?? 0) + 1
+  }
+  return counts
+}
