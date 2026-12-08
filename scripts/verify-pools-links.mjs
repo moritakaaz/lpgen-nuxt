@@ -7,12 +7,15 @@
  * Chromium via file:// and screenshots the related block.
  * It also covers the three follow-up fixes: the description field in both
  * manifests (Fix 1), the {keyword} placeholder in spun copy (Fix 2), and
- * the styled Halaman Terkait block in human/BOT/AMP (Fix 3).
+ * the styled Halaman Terkait block in human/BOT/AMP (Fix 3). It also covers
+ * the related-anchor fix: {brand} and {keyword} in a target title resolve
+ * to the target page's own brand and slug (Fix 4).
  *
  * Usage: node scripts/verify-pools-links.mjs
  * Writes: .verify/pools-links/toto-4d.html,
  *         .verify/pools-links/keyword-toto-4d.html,
- *         shot-related-links.png, shot-pool-keyword.png
+ *         .verify/pools-links/brand-about-us.html,
+ *         shot-related-links.png, shot-pool-keyword.png, shot-related-brand.png
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -211,10 +214,11 @@ check('fix1: built AMP carries no unresolved description token',
 
 // --- Internal links: circular neighbor pick ---
 const pageTitles = ['Toto 4D', 'Slot Gacor', 'Toto Macau', 'Link Alternatif', 'Situs Toto', 'Bandar Togel', 'Live Casino']
-const relatedPages = pageTitles.map((title) => {
+const pageBrands = ['BAJAWATOTO', 'OLLO4D', 'BAJAWATOTO', 'KASKUS777', 'OLLO4D', 'BAJAWATOTO', 'KASKUS777']
+const relatedPages = pageTitles.map((title, i) => {
   const slug = slugify(title)
   const pageSettings = { ...settings, slug, ampPath: 'amp' }
-  return { slug, title, ampUrl: resolveAmpUrl(defaultState(), pageSettings) }
+  return { slug, title, brand: pageBrands[i], ampUrl: resolveAmpUrl(defaultState(), pageSettings) }
 })
 const firstFive = pickRelatedPages(relatedPages, 0, 5)
 check('links: page 0 links to the next 5 pages', firstFive.map(p => p.slug).join(',') === 'slot-gacor,toto-macau,link-alternatif,situs-toto,bandar-togel')
@@ -273,7 +277,7 @@ check('fix3: Midas AMP stylesheet styles the block in gold',
 // --- ZIP export with internal links ---
 const zipPages = relatedPages.map(page => ({
   slug: page.slug,
-  brand: 'Brand Kamu',
+  brand: page.brand,
   state: defaultState({ title: page.title })
 }))
 const zipOn = await buildOutputsZip({
@@ -305,6 +309,59 @@ const zipOffHuman = await zipOffFiles.file('outputs/toto-4d/index.html').async('
 check('links: ZIP without the toggle has no block', !zipOffHuman.includes(RELATED_BLOCK_MARKER))
 check('fix3: ZIP human block is styled, ZIP AMP block has no inline style',
   styleCount(zipHumanBlock) > 0 && styleCount(relatedBlockOf(zipAmp)) === 0)
+
+// --- Fix 4: {brand} and {keyword} in a related anchor resolve to the target ---
+// The owner case: the /about-us/ page (brand OLLO4D X KASKUS777) links to
+// /order/, whose title holds {brand}. The anchor must show the target's own
+// brand BAJAWATOTO, never the literal placeholder or the active page brand.
+const brandPages = [
+  { slug: 'about-us', title: '{brand} Situs Toto Slot Gacor', brand: 'OLLO4D X KASKUS777', ampUrl: '/about-us/amp/' },
+  { slug: 'order', title: '{brand} 🏆 Univer Situs Toto Slot Gacor #1 Server Thailand Gampang Maxwin Hari Ini', brand: 'BAJAWATOTO', ampUrl: '/order/amp/' },
+  { slug: 'toto-4d', title: 'Main {keyword} di {brand}', brand: 'ROBOPRAGMA', ampUrl: '/toto-4d/amp/' }
+]
+const brandTargets = pickRelatedPages(brandPages, 0, 2)
+const brandHumanBlock = renderRelatedBlock(brandTargets, false)
+const brandAmpBlock = renderRelatedBlock(brandTargets, true)
+check('fix4: anchor resolves {brand} to the target page brand',
+  brandHumanBlock.includes('BAJAWATOTO 🏆 Univer Situs Toto Slot Gacor #1 Server Thailand Gampang Maxwin Hari Ini'))
+check('fix4: anchor resolves a leftover {keyword} to the target slug as words',
+  brandHumanBlock.includes('Main toto 4d di ROBOPRAGMA'))
+check('fix4: no literal placeholder stays in the human block',
+  !brandHumanBlock.includes('{brand}') && !brandHumanBlock.includes('{keyword}'))
+check('fix4: the active page brand never leaks into the anchors',
+  !brandHumanBlock.includes('OLLO4D X KASKUS777'))
+check('fix4: AMP anchors resolve the placeholders too',
+  brandAmpBlock.includes('BAJAWATOTO 🏆 Univer') && brandAmpBlock.includes('Main toto 4d di ROBOPRAGMA')
+  && !brandAmpBlock.includes('{brand}') && !brandAmpBlock.includes('{keyword}'))
+check('fix4: AMP anchors point to the AMP URLs',
+  brandAmpBlock.includes('href="/order/amp/"') && brandAmpBlock.includes('href="/toto-4d/amp/"'))
+const brandBotLinked = injectRelatedLinks(botHtml, brandHumanBlock)
+check('fix4: BOT page carries the block with resolved anchors',
+  relatedBlockOf(brandBotLinked).includes('BAJAWATOTO 🏆 Univer')
+  && !relatedBlockOf(brandBotLinked).includes('{brand}'))
+const brandZipPages = brandPages.map(page => ({
+  slug: page.slug, brand: page.brand, state: defaultState({ title: page.title })
+}))
+const brandZip = await buildOutputsZip({
+  templateHtml: template, ampHtml: amp, ampShared: false, manifest,
+  pages: brandZipPages,
+  domainBase: 'https://brandkamu.id', domainTujuan: 'https://tujuan.example',
+  geoMode: 'off', geoCountries: [], cloakOn: false, cloakUrl: '',
+  mobileAmpOn: false, internalLinksOn: true, internalLinkCount: 5,
+  assetFiles: [], fetchAsset: async () => null
+})
+const brandZipFiles = await JSZip.loadAsync(await brandZip.blob.arrayBuffer())
+const brandZipHuman = await brandZipFiles.file('outputs/about-us/index.html').async('string')
+const brandZipHumanBlock = relatedBlockOf(brandZipHuman)
+check('fix4: ZIP human page shows the target brand in the anchor',
+  brandZipHumanBlock.includes('BAJAWATOTO 🏆 Univer Situs Toto Slot Gacor #1 Server Thailand Gampang Maxwin Hari Ini')
+  && !brandZipHumanBlock.includes('{brand}') && !brandZipHumanBlock.includes('{keyword}'))
+const brandZipAmp = await brandZipFiles.file('outputs/about-us/amp/index.html').async('string')
+check('fix4: ZIP AMP page shows the target brand in the anchor',
+  relatedBlockOf(brandZipAmp).includes('BAJAWATOTO 🏆 Univer')
+  && !relatedBlockOf(brandZipAmp).includes('{brand}'))
+check('fix4: ZIP human block carries no literal placeholder',
+  !zipHumanBlock.includes('{brand}') && !zipHumanBlock.includes('{keyword}'))
 
 // --- Editor wiring (source checks) ---
 const editorSrc = readFileSync(`${root}app/pages/index.vue`, 'utf8')
@@ -401,6 +458,40 @@ try {
   await kwPage.screenshot({ path: `${root}shot-pool-keyword.png`, fullPage: true })
   console.log('wrote shot-pool-keyword.png')
   await kwPage.close()
+
+  // Third staged page: the Fix 4 owner case, so the shot shows a resolved
+  // anchor. The /about-us/ page (brand OLLO4D X KASKUS777) links to /order/,
+  // whose title holds {brand}. The anchor must read BAJAWATOTO.
+  const brandState = defaultState({
+    brand: 'OLLO4D X KASKUS777',
+    title: brandPages[0].title,
+    meta_description: spun0.meta,
+    description: spun0.description,
+    hero_image_url: spun0.image
+  })
+  const brandInjected = injectRelatedLinks(
+    buildTheme(template, manifest, brandState, { ...settings, slug: 'about-us' }), brandHumanBlock)
+  writeFileSync(`${outDir}/brand-about-us.html`, brandInjected)
+  const brandPage = await browser.newPage()
+  await brandPage.setViewport({ width: 1280, height: 900 })
+  await brandPage.goto(`file://${outDir}/brand-about-us.html`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await sleep(2000)
+  const brandProbe = await brandPage.evaluate(() => {
+    document.querySelector('#gacorPopup')?.remove()
+    const links = [...document.querySelectorAll('[data-lpgen-related] a')]
+    return { texts: links.map(a => a.textContent), hrefs: links.map(a => a.getAttribute('href')) }
+  })
+  check('browser: related anchor shows the resolved target brand',
+    brandProbe.texts.some(text => text.startsWith('BAJAWATOTO')), JSON.stringify(brandProbe.texts))
+  check('browser: related anchors carry no literal placeholder',
+    brandProbe.texts.every(text => !text.includes('{brand}') && !text.includes('{keyword}')))
+  check('browser: related anchor links to the target page',
+    brandProbe.hrefs.includes('/order/'), brandProbe.hrefs.join(','))
+  await brandPage.evaluate(() => document.querySelector('[data-lpgen-related]')?.scrollIntoView({ block: 'center' }))
+  await sleep(500)
+  await brandPage.screenshot({ path: `${root}shot-related-brand.png`, fullPage: true })
+  console.log('wrote shot-related-brand.png')
+  await brandPage.close()
 } finally {
   await browser.close()
 }
