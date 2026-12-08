@@ -12,6 +12,7 @@ Do not read when. You only need one spec. Open that spec directly instead.
 - Midas AMP logo size. The logo uses object fit contain in a 180 by 46 box, so it renders small with empty side space. Making it bigger needs a box or logo change. Status. TBD.
 - SEO pack. The Brief SERP and Cluster tools are undecided. Status. TBD.
 - CI green. CI runs on push, but no green run is confirmed yet. Status. TBD.
+- Description pool has no field. Neither theme declares a description field, so the description pool loads but is not applied. Status. TBD.
 
 ## Done
 
@@ -41,3 +42,5 @@ Do not read when. You only need one spec. Open that spec directly instead.
 - Vesper game list and shine hover. Vesper shows the six game GIFs. Game cards have a lift, glow, and shine sweep on hover. Status. Done.
 - Reset draft, reset settings, and restore backup. The controls work from the draft keys. Status. Done.
 - Markflow docs sync. PRD, architecture, tasks, and specs match the current code. Status. Done.
+- Copy pool and spintax. Five pools with {a|b|c} spintax. Array pages take the next variant and spin it once. Spun copy is identical in LP and AMP. Status. Done.
+- Internal links. Halaman Terkait block with 5 circular links per page, injected before the body close in HTML, BOT, and AMP. Toggle defaults off. Status. Done.

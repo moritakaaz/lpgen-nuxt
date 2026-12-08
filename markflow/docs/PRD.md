@@ -37,6 +37,8 @@ LPGen Nuxt is a browser based landing page generator. It turns a downloaded web 
 - Sitemap generator. A global sitemap plus a sitemap per page.
 - BOT version. A light semantic page for crawlers. No scripts, no popup, no gtag, no redirect. It reads FAQ fields, so a theme FAQ shows up in the BOT article.
 - Array tab. Phrases from array.txt become pages. One page per phrase.
+- Copy pool and spintax. Five .txt pools (title, meta description, description, brand, image) hold one variant per line with {a|b|c} spintax. Pages created from the Array tab take the next variant and spin it once. The spun copy is identical in LP and AMP. Pool files live in public/pools and are never committed.
+- Internal links. Each page links to the next pages in a circle (5 by default, adjustable). The Halaman Terkait block is injected before the body close in the human HTML, BOT, and AMP pages. The toggle defaults off and persists in the draft.
 - CSV and sitemap import and export. Pages move in and out as CSV or sitemap text.
 - Full ZIP export. One zip holds outputs per page with HTML, AMP, sitemap, shared assets, and a generated .htaccess.
 - AMP custom path and root level AMP. Each page can set its own AMP folder. A custom AMP URL on the same domain places the AMP file at that path.
@@ -50,6 +52,7 @@ LPGen Nuxt is a browser based landing page generator. It turns a downloaded web 
 - Template fidelity. LPGen adapts to the template. The template is never forced to adapt to LPGen. Template structure stays 1 to 1.
 - Copywriting comes from the template. The H1, meta description, title, and other copy are surfaced in the editor fields. No invented copywriting fields are added.
 - Brands are placeholders. Brand names and login and daftar URLs stay fillable with the owner values.
+- Pool brands are the owner brands. The brand pool is used as-is to spread brand keywords.
 - MCP first. Every library is used through MCP when one is reachable. APIs and patterns are never guessed from training data.
 - Few comments. A comment is written only when logic is hard to follow without it.
 - Docs in English. Code in English.
@@ -67,4 +70,4 @@ LPGen Nuxt is a browser based landing page generator. It turns a downloaded web 
 - A new theme works by dropping a folder with template, AMP, assets, and manifest into themes. No core code changes are needed.
 - The editor shows only fields that exist in the template. No invented fields appear.
 - The built HTML, AMP, and BOT pages have no unresolved tokens and no brand leaks.
-- The verify scripts pass. `scripts/verify-midas.mjs` passes 108 of 108 checks. `scripts/verify-vesper.mjs` passes 48 of 48 checks.
+- The verify scripts pass. `scripts/verify-midas.mjs` passes 108 of 108 checks. `scripts/verify-vesper.mjs` passes 48 of 48 checks. `scripts/verify-pools-links.mjs` passes 53 of 53 checks.
