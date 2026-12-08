@@ -52,5 +52,6 @@ Add one row per spec. Write the file name in the File column. Doctor checks the 
 | 36 | TBD | Image compression at ZIP generation | Done |
 | 37 | TBD | Folder semantics correction | Done |
 | 38 | TBD | Game images load from the CDN | Done |
+| 39 | TBD | Folder aware assetBase and AMP rewrite | Done |
 
-Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 50 of 50 checks. `scripts/verify-midas.mjs` passes 120 of 120 checks. `scripts/verify-vesper.mjs` passes 62 of 62 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 58 of 58 checks.
+Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 50 of 50 checks. `scripts/verify-midas.mjs` passes 120 of 120 checks. `scripts/verify-vesper.mjs` passes 62 of 62 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 74 of 74 checks.
