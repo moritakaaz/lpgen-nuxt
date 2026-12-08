@@ -249,7 +249,10 @@ check('toast: duration 8s', editorSrc.includes('duration: 8000'))
 
 // --- Shared AMP fallback (themes/shared/amp.html) ---
 const sharedAmp = readFileSync(`${root}themes/shared/amp.html`, 'utf8')
-check('shared-amp: template exists', sharedAmp.length > 1000 && sharedAmp.includes('<html lang="id" amp'))
+check('shared-amp: template exists', sharedAmp.length > 1000 && sharedAmp.includes('<html amp lang="id">'))
+check('shared-amp: no hardcoded leftovers from the DIAN draft (brand, image hosts, LINK_ placeholders)',
+  !sharedAmp.includes('GACOR88') && !sharedAmp.includes('veldrive') && !sharedAmp.includes('picsum')
+  && !sharedAmp.includes('LINK_') && !sharedAmp.includes('example.com'))
 // Inline no-AMP theme manifest (mirrors the temporary themes/test-noamp
 // fixture): standard fields + 3 game images + a cyan accent, empty gtag.
 const testManifest = {
@@ -305,21 +308,26 @@ check('shared-amp: hero + game images use object-fit cover (no squish)',
 check('shared-amp: hero + game amp-img carry object-fit=cover attribute (what AMP actually applies)',
   /width="900" height="486"[^>]*object-fit="cover"/.test(sharedAmpHtml)
   && (sharedAmpHtml.match(/class="game-card"><amp-img[^>]*object-fit="cover"/g) ?? []).length === 3)
-check('shared-amp: logo amp-img carries object-fit=contain attribute (logo shows whole, not squished)',
-  /class="site-logo"[^>]*object-fit="contain"/.test(sharedAmpHtml)
-  && /\.site-logo \{[^}]*object-fit: contain/.test(sharedAmpHtml))
-check('shared-amp: bottom nav has Font Awesome icons (Midas set)',
-  sharedAmpHtml.includes('cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css')
-  && sharedAmpHtml.includes('fa-home') && sharedAmpHtml.includes('fa-user-plus')
-  && sharedAmpHtml.includes('fa-user') && sharedAmpHtml.includes('fa-gift')
-  && sharedAmpHtml.includes('fa-headset'))
+check('shared-amp: header uses a text logo from {{brand}} (no logo amp-img, no invented split)',
+  sharedAmpHtml.includes('class="site-logo-text">Brand Kamu</a>')
+  && !sharedAmpHtml.includes('class="site-logo"'))
+check('shared-amp: bottom nav has DIAN\'s Unicode icons, no Font Awesome',
+  !sharedAmpHtml.includes('font-awesome')
+  && sharedAmpHtml.includes('⌂') && sharedAmpHtml.includes('＋') && sharedAmpHtml.includes('↪')
+  && sharedAmpHtml.includes('🎁') && sharedAmpHtml.includes('☏'))
+check('shared-amp: megaphone icon sits fixed at the left of the marquee (outside the scrolling text)',
+  sharedAmpHtml.includes('<span class="marquee-icon">📢</span>')
+  && /\.marquee-icon \{[^}]*flex: 0 0 auto/.test(sharedAmpHtml))
+check('shared-amp: JSON-LD present (WebSite/Game, tokenised)',
+  sharedAmpHtml.includes('application/ld+json') && sharedAmpHtml.includes('"@type": "Game"')
+  && sharedAmpHtml.includes('"name": "Brand Kamu"'))
 check('shared-amp: hero box unchanged (900x486 responsive, cropped by object-fit)',
   sharedAmpHtml.includes('width="900" height="486" layout="responsive"'))
 check('shared-amp: canonical URL + amphtml link', sharedAmpHtml.includes('https://brandkamu.id/toto-4d/'))
 const sharedAmpMidas = buildSharedAmp(sharedAmp, manifest, pageState, settings)
-check('shared-amp: renders Midas content too (6 games, gold accent fallback)',
+check('shared-amp: renders Midas content too (6 games, red accent fallback)',
   (sharedAmpMidas.match(/class="game-card"/g) ?? []).length === 6
-  && sharedAmpMidas.includes('Brand Kamu') && sharedAmpMidas.includes('#f8ad17')
+  && sharedAmpMidas.includes('Brand Kamu') && sharedAmpMidas.includes('#ff174b')
   && findUnresolvedManifestTokens(sharedAmpMidas, manifest).length === 0)
 const sharedAmpNoGames = buildSharedAmp(sharedAmp, { ...testManifest, fields: testManifest.fields.filter(f => !f.key.startsWith('amp_game')) }, testState, settings)
 check('shared-amp: game section omitted when the theme declares no games',
@@ -339,7 +347,7 @@ const sharedZipResult = await buildOutputsZip({
 const sharedZip = await JSZip.loadAsync(await sharedZipResult.blob.arrayBuffer())
 const sharedZipAmp = await sharedZip.file('outputs/test-page/amp/index.html').async('string')
 check('shared-amp: ZIP AMP file is built from the shared template',
-  sharedZipAmp.includes('Brand Kamu: Test Slot Gacor') && sharedZipAmp.includes('Game Gacor Hari Ini')
+  sharedZipAmp.includes('Brand Kamu: Test Slot Gacor') && sharedZipAmp.includes('Game Populer Pilihan')
   && (sharedZipAmp.match(/class="game-card"/g) ?? []).length === 3)
 check('shared-amp: editor shows which AMP is in use',
   editorSrc.includes('AMP: {{ ampSource === \'theme\' ? \'tema\' : ampSource === \'shared\' ? \'bersama\' : \'tidak ada\' }}')

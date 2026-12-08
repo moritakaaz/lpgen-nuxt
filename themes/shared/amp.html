@@ -1,453 +1,676 @@
 <!DOCTYPE html>
-<html lang="id" amp="">
-  <head>
-    <meta charset="UTF-8">
-    <meta content="ie=edge" http-equiv="X-UA-Compatible">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
-    <title>{{title}}</title>
-    <meta name="description" content="{{meta_description}}">
-    <meta name="robots" content="index, follow">
-    <meta itemprop="name" content="{{brand}}">
-    <meta itemprop="description" content="{{meta_description}}">
-    <meta itemprop="image" content="{{hero_image_url}}">
-    <meta property="og:url" content="{{canonical_url}}">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="{{title}}">
-    <meta property="og:description" content="{{meta_description}}">
-    <meta property="og:image" content="{{hero_image_url}}">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{title}}">
-    <meta name="twitter:description" content="{{meta_description}}">
-    <meta name="twitter:image" content="{{hero_image_url}}">
-    <link rel="canonical" href="{{canonical_url}}">
-    <link rel="icon" type="image/png" href="{{favicon}}" sizes="16x16">
-    <link rel="preconnect" href="https://cdn.ampproject.org">
-    <link rel="preload" as="script" href="https://cdn.ampproject.org/v0.js">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <script async custom-element="amp-analytics" src="https://cdn.ampproject.org/v0/amp-analytics-0.1.js"></script>
-    <script async custom-element="amp-position-observer" src="https://cdn.ampproject.org/v0/amp-position-observer-0.1.js"></script>
-    <script async custom-element="amp-animation" src="https://cdn.ampproject.org/v0/amp-animation-0.1.js"></script>
-    <script async="" src="https://cdn.ampproject.org/v0.js"></script>
-    <style amp-boilerplate="">
+<html amp lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{meta_description}}">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#080607">
+  <meta itemprop="name" content="{{brand}}">
+  <meta itemprop="description" content="{{meta_description}}">
+  <meta itemprop="image" content="{{hero_image_url}}">
+
+  <meta property="og:url" content="{{canonical_url}}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{meta_description}}">
+  <meta property="og:image" content="{{hero_image_url}}">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{title}}">
+  <meta name="twitter:description" content="{{meta_description}}">
+  <meta name="twitter:image" content="{{hero_image_url}}">
+
+  <link rel="canonical" href="{{canonical_url}}">
+  <link rel="icon" type="image/png" href="{{favicon}}" sizes="16x16">
+
+  <script async src="https://cdn.ampproject.org/v0.js"></script>
+  <script async custom-element="amp-animation" src="https://cdn.ampproject.org/v0/amp-animation-0.1.js"></script>
+  <script async custom-element="amp-position-observer" src="https://cdn.ampproject.org/v0/amp-position-observer-0.1.js"></script>
+  <script async custom-element="amp-analytics" src="https://cdn.ampproject.org/v0/amp-analytics-0.1.js"></script>
+
+  <style amp-boilerplate>
+    body {
+      -webkit-animation: -amp-start 8s steps(1,end) 0s 1 normal both;
+      -moz-animation: -amp-start 8s steps(1,end) 0s 1 normal both;
+      -ms-animation: -amp-start 8s steps(1,end) 0s 1 normal both;
+      animation: -amp-start 8s steps(1,end) 0s 1 normal both;
+    }
+    @-webkit-keyframes -amp-start {
+      from { visibility: hidden; }
+      to { visibility: visible; }
+    }
+    @-moz-keyframes -amp-start {
+      from { visibility: hidden; }
+      to { visibility: visible; }
+    }
+    @-ms-keyframes -amp-start {
+      from { visibility: hidden; }
+      to { visibility: visible; }
+    }
+    @-o-keyframes -amp-start {
+      from { visibility: hidden; }
+      to { visibility: visible; }
+    }
+    @keyframes -amp-start {
+      from { visibility: hidden; }
+      to { visibility: visible; }
+    }
+  </style>
+
+  <noscript>
+    <style amp-boilerplate>
       body {
-        -webkit-animation: -amp-start 8s steps(1, end) 0s 1 normal both;
-        -moz-animation: -amp-start 8s steps(1, end) 0s 1 normal both;
-        -ms-animation: -amp-start 8s steps(1, end) 0s 1 normal both;
-        animation: -amp-start 8s steps(1, end) 0s 1 normal both
-      }
-      @-webkit-keyframes -amp-start {
-        from { visibility: hidden }
-        to { visibility: visible }
-      }
-      @-moz-keyframes -amp-start {
-        from { visibility: hidden }
-        to { visibility: visible }
-      }
-      @-ms-keyframes -amp-start {
-        from { visibility: hidden }
-        to { visibility: visible }
-      }
-      @-o-keyframes -amp-start {
-        from { visibility: hidden }
-        to { visibility: visible }
-      }
-      @keyframes -amp-start {
-        from { visibility: hidden }
-        to { visibility: visible }
+        -webkit-animation: none;
+        -moz-animation: none;
+        -ms-animation: none;
+        animation: none;
       }
     </style>
-    <noscript>
-      <style amp-boilerplate="">
-        body {
-          -webkit-animation: none;
-          -moz-animation: none;
-          -ms-animation: none;
-          animation: none
-        }
-      </style>
-    </noscript>
-    <style amp-custom="">
-      html {
-        font-family: sans-serif;
-        line-height: 1.15;
-        height: 100%;
-        font-size: 0.9rem;
-        -webkit-tap-highlight-color: transparent
-      }
-      body {
-        position: relative;
-        min-height: 100%;
-        margin: 0;
-        font-family: sans-serif;
-        font-size: 1.05rem;
-        font-weight: 400;
-        line-height: 1.5;
-        text-align: left;
-        background-color: #000;
-        color: #e0f0ff
-      }
-      amp-img {
-        max-width: 100%;
-        height: auto
-      }
-      a {
-        color: {{amp_accent}};
-        text-decoration: none
-      }
-      h1, h2 {
-        margin-top: 1.2rem;
-        margin-bottom: 0.8rem;
-        font-weight: 500;
-        line-height: 1.2
-      }
-      h1 { font-size: 2.1rem }
-      h2 { font-size: 1.3rem }
-      p { margin-top: 0; margin-bottom: 1rem }
-      .wrap {
-        width: 900px;
-        max-width: 100%;
-        margin: 0 auto;
-        padding-top: 63px;
-        padding-bottom: 90px;
-        background-color: #000;
-        box-shadow: 0 0 10px -1px {{amp_accent}}
-      }
-      .site-header {
-        position: fixed;
-        top: 0;
-        right: 0;
-        left: 0;
-        z-index: 1030;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        min-height: 63px;
-        padding: 0.72rem 1rem;
-        border-bottom: 1px solid {{amp_accent}};
-        background: linear-gradient(180deg, #070707 0%, #000 100%)
-      }
-      .site-logo-link {
-        display: flex;
-        align-items: center;
-        min-width: 0
-      }
-      .site-logo {
-        display: block;
-        flex: 0 0 auto;
-        object-fit: contain;
-        object-position: center
-      }
-      .site-cta {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 38px;
-        padding: 0.58rem 0.9rem;
-        border-radius: 0.35rem;
-        font-weight: 700;
-        color: #0e0e0e;
-        background: {{amp_accent}};
-        box-shadow: 0 0 14px rgba(0, 0, 0, 0.35);
-        white-space: nowrap
-      }
-      .marquee-bar {
-        display: flex;
-        align-items: center;
-        padding: 0.4rem 0.75rem;
-        font-size: 1rem;
-        color: #e0f0ff;
-        background: linear-gradient(#111, #000);
-        border-bottom: 1px solid {{amp_accent}}
-      }
-      .marquee-text {
-        white-space: nowrap;
-        overflow: hidden;
-        box-sizing: border-box;
-        flex: 1 1 auto
-      }
-      .marquee {
-        display: inline-block;
-        min-width: 100%;
-        animation: marquee 30s linear infinite
-      }
-      @keyframes marquee {
-        0% { transform: translateX(100%) }
-        100% { transform: translateX(-100%) }
-      }
-      .hero {
-        position: relative;
-        width: 100%;
-        overflow: hidden
-      }
-      .hero amp-img {
-        display: block;
-        width: 100%;
-        object-fit: cover;
-        object-position: center
-      }
+  </noscript>
+
+  <style amp-custom>
+    :root {
+      --bg-main: #080607;
+      --bg-card: #110a0d;
+      --bg-soft: #190c11;
+      --cyber-red: {{amp_accent}};
+      --cyber-dark-red: #a00025;
+      --text-color: #f5f1f2;
+      --text-muted: #a89da1;
+      --border-cyber: 1px solid rgba(255,23,75,.38);
+      --border-subtle: 1px solid rgba(255,255,255,.08);
+      --cyber-glow: 0 0 15px rgba(255,23,75,.22);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      scroll-behavior: smooth;
+      scroll-padding-top: 75px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      position: relative;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      background: var(--bg-main);
+      background-image: radial-gradient(circle at 50% 0%, #270811 0%, #080607 65%);
+      color: var(--text-color);
+    }
+
+    a {
+      color: var(--cyber-red);
+      text-decoration: none;
+    }
+
+    .wrap {
+      position: relative;
+      width: 100%;
+      max-width: 620px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding-top: 60px;
+      padding-bottom: 75px;
+      background: var(--bg-main);
+      box-shadow: 0 0 45px rgba(0,0,0,.65);
+    }
+
+    .site-header {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      z-index: 1030;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 620px;
+      min-height: 60px;
+      padding: 0 16px;
+      transform: translateX(-50%);
+      background: rgba(8,6,7,.96);
+      border-bottom: var(--border-cyber);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .site-logo-text {
+      color: #fff;
+      font-size: 1.3rem;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 1.2px;
+      text-shadow: 0 0 10px var(--cyber-red);
+    }
+
+    .site-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 35px;
+      padding: 0 18px;
+      color: #fff;
+      font-size: .75rem;
+      font-weight: 900;
+      letter-spacing: .08em;
+      border: 1px solid var(--cyber-red);
+      border-radius: 5px;
+      background: linear-gradient(135deg,{{amp_accent}},#82001d);
+      box-shadow: var(--cyber-glow);
+    }
+
+    .marquee-bar {
+      display: flex;
+      align-items: center;
+      min-height: 35px;
+      padding: 7px 12px;
+      overflow: hidden;
+      color: #ff9caf;
+      font-size: .76rem;
+      background: #11080b;
+      border-top: var(--border-subtle);
+      border-bottom: var(--border-subtle);
+    }
+
+    .marquee-icon {
+      flex: 0 0 auto;
+      margin-right: 8px;
+      font-size: .95rem;
+      line-height: 1;
+    }
+
+    .marquee-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .marquee {
+      display: inline-block;
+      min-width: 100%;
+      animation: marquee 26s linear infinite;
+    }
+
+    @keyframes marquee {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+
+    .hero {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      background: #080607;
+      border-bottom: var(--border-cyber);
+    }
+
+    .hero amp-img {
+      display: block;
+      width: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .hero-auth {
+      display: grid;
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 10px;
+      margin: 15px 14px 12px;
+    }
+
+    .hero-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 43px;
+      padding: 8px 10px;
+      color: #fff;
+      font-size: .79rem;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: .06em;
+      text-align: center;
+      text-transform: uppercase;
+      border-radius: 5px;
+      clip-path: polygon(6% 0,100% 0,94% 100%,0 100%);
+    }
+
+    .hero-login {
+      background: linear-gradient(135deg,#29161d,#10090c);
+      border: 1px solid rgba(255,255,255,.2);
+    }
+
+    .hero-register {
+      background: linear-gradient(135deg,{{amp_accent}},#85001f);
+      border: 1px solid #ff5577;
+      box-shadow: 0 0 14px rgba(255,23,75,.25);
+    }
+
+    .game-section {
+      margin: 18px 14px;
+      padding: 14px;
+      background: var(--bg-card);
+      border: var(--border-cyber);
+      border-radius: 9px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+    }
+
+    .game-section-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      margin-bottom: 12px;
+      padding: 7px 10px;
+      color: #fff;
+      font-size: .9rem;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: .06em;
+      text-align: center;
+      text-transform: uppercase;
+      background: linear-gradient(135deg,#570017,#1c070d);
+      border-bottom: 2px solid var(--cyber-red);
+      border-radius: 5px;
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(3,minmax(0,1fr));
+      gap: 9px;
+    }
+
+    .game-card {
+      display: block;
+      overflow: hidden;
+      background: var(--bg-soft);
+      border: var(--border-subtle);
+      border-radius: 7px;
+      transition: transform .2s ease,border-color .2s ease;
+    }
+
+    .game-card amp-img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .article {
+      margin: 18px 14px;
+      padding: 18px 16px;
+      background: var(--bg-card);
+      border: var(--border-cyber);
+      border-radius: 9px;
+    }
+
+    .article h1 {
+      margin: 0 0 12px;
+      color: #fff;
+      font-size: 1.12rem;
+      font-weight: 900;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .article h2 {
+      margin: 20px 0 9px;
+      color: var(--cyber-red);
+      font-size: .96rem;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .article p {
+      margin: 0 0 12px;
+      color: var(--text-muted);
+      font-size: .86rem;
+      line-height: 1.75;
+      text-align: left;
+    }
+
+    .article p:last-child {
+      margin-bottom: 0;
+    }
+
+    footer {
+      margin-top: 20px;
+      padding: 22px 14px 30px;
+      color: var(--text-muted);
+      font-size: .75rem;
+      line-height: 1.6;
+      text-align: center;
+      background: #040303;
+      border-top: var(--border-cyber);
+    }
+
+    footer p {
+      margin: 0;
+    }
+
+    footer a {
+      font-weight: 800;
+    }
+
+    .nav-trigger {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
+
+    .nav-bottom {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      z-index: 1040;
+      width: 100%;
+      max-width: 620px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-50%,110%);
+      background: rgba(12,7,9,.97);
+      border-top: 1px solid rgba(255,23,75,.55);
+      box-shadow: 0 -5px 25px rgba(0,0,0,.4);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .nav-bottom ul {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      width: 100%;
+      min-height: 62px;
+      margin: 0;
+      padding: 6px 5px;
+      list-style: none;
+    }
+
+    .nav-bottom ul li {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+    }
+
+    .nav-bottom ul li a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 48px;
+      padding: 4px 2px;
+      color: #aaa0a4;
+      font-size: .61rem;
+      font-weight: 700;
+      letter-spacing: .02em;
+      text-transform: uppercase;
+    }
+
+    .nav-icon {
+      color: #fff;
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .nav-bottom ul li a:active,
+    .nav-bottom ul li a:hover {
+      color: var(--cyber-red);
+    }
+
+    .nav-bottom ul li a:active .nav-icon,
+    .nav-bottom ul li a:hover .nav-icon {
+      color: var(--cyber-red);
+    }
+
+    @media (max-width:380px) {
       .hero-auth {
-        display: flex;
-        gap: 0.7rem;
-        margin: 0.65rem 0.5rem 0.35rem
+        gap: 7px;
+        margin-left: 10px;
+        margin-right: 10px;
       }
+
       .hero-btn {
-        display: inline-flex;
-        flex: 1 1 0;
-        min-height: 52px;
-        align-items: center;
-        justify-content: center;
-        padding: 0.72rem 0.8rem;
-        border-radius: 0.8rem;
-        font-size: 1.03rem;
-        font-weight: 900;
-        line-height: 1;
-        text-transform: uppercase;
-        text-decoration: none
+        min-height: 40px;
+        padding: 7px 5px;
+        font-size: .7rem;
       }
-      .hero-login {
-        color: #ffe57a;
-        background: linear-gradient(135deg, #071a31 0%, #0c315d 55%, #0b65b8 100%);
-        border: 2px solid {{amp_accent}}
-      }
-      .hero-register {
-        color: #0a1720;
-        background: linear-gradient(110deg, #ffe06a 0%, #ffd45b 38%, #73ded4 69%, #1d79ff 100%);
-        border: 2px solid #fff
-      }
-      .game-section {
-        margin: 0.65rem 0.75rem 1.5rem;
-        padding: 1.1rem;
-        border: 1px solid {{amp_accent}};
-        border-radius: 0.7rem;
-        background: #05070d
-      }
-      .game-section-title {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 48px;
-        margin: 0 0 1rem;
-        padding: 0.7rem 1rem;
-        text-align: center;
-        font-size: 1.22rem;
-        font-weight: 900;
-        color: #fff;
-        text-transform: uppercase;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 0.55rem;
-        background: linear-gradient(90deg, rgba(4, 9, 24, 0.95), rgba(51, 102, 251, 0.24) 48%, rgba(4, 9, 24, 0.95))
-      }
-      .game-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.9rem
-      }
-      .game-card {
-        display: block;
-        overflow: hidden;
-        border: 2px solid {{amp_accent}};
-        border-radius: 0.65rem;
-        background: #05070d
-      }
-      .game-card amp-img {
-        display: block;
-        width: 100%;
-        object-fit: cover;
-        object-position: center
-      }
+
+      .game-section,
       .article {
-        margin: 1.35rem 0.75rem 0;
-        padding: 1.15rem 1rem;
-        border: 1px solid {{amp_accent}};
-        border-radius: 0.65rem;
-        background: linear-gradient(180deg, rgba(7, 13, 34, 0.96), rgba(0, 0, 0, 0.9))
+        margin-left: 10px;
+        margin-right: 10px;
       }
-      .article h1 {
-        margin: 0 0 0.8rem;
-        font-size: 1.35rem;
-        line-height: 1.25;
-        font-weight: 900;
-        text-align: center;
-        color: {{amp_accent}}
+
+      .game-grid {
+        gap: 6px;
       }
-      .article p {
-        margin: 0 0 1rem;
-        color: #e0f0ff;
-        font-size: 1rem;
-        line-height: 1.75;
-        text-align: justify
-      }
-      footer {
-        padding: 1rem;
-        text-align: center;
-        color: #f0e3cd;
-        background: linear-gradient(180deg, #0d0304 0%, #040202 100%);
-        border-top: 1px solid {{amp_accent}}
-      }
-      footer a { color: {{amp_accent}} }
-      .nav-bottom {
-        position: fixed;
-        margin: 0 auto;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        background: linear-gradient(180deg, rgba(89, 216, 255, 0.96), rgba(51, 102, 251, 0.96) 45%, rgba(10, 18, 72, 0.98));
-        z-index: 40;
-        border-top: 1px solid rgba(255, 255, 255, 0.28);
-        border-top-left-radius: 0.5rem;
-        border-top-right-radius: 0.5rem;
-        opacity: 0;
-        transform: translateY(110%)
-      }
-      .nav-bottom ul {
-        display: flex;
-        flex-direction: row;
-        width: 100%;
-        padding: 0.25rem;
-        margin: 0;
-        list-style-type: none
-      }
-      .nav-bottom ul li {
-        flex-basis: 0;
-        flex-grow: 1;
-        font-size: 0.75rem;
-        line-height: 1rem;
-        text-align: center
-      }
+
       .nav-bottom ul li a {
-        display: flex;
-        flex-direction: column;
-        padding: 0.5rem 0.25rem;
-        color: #fff;
-        font-size: 0.75rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        white-space: nowrap
+        font-size: .56rem;
       }
-      .nav-top-trigger, .nav-scroll-trigger {
-        position: absolute;
-        left: 0;
-        width: 1px;
-        height: 1px;
-        pointer-events: none
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marquee {
+        animation: none;
+        white-space: normal;
       }
-      .nav-top-trigger { top: 0 }
-      .nav-scroll-trigger { top: 112vh }
-      @media only screen and (max-width: 600px) {
-        .game-grid { grid-template-columns: 1fr }
-        .site-logo { width: 155px }
-        .hero-btn { min-height: 48px; font-size: 0.92rem }
+
+      html {
+        scroll-behavior: auto;
       }
-    </style>
-    <script type="application/ld+json">
-      {
-        "@context": "http://schema.org",
-        "@type": "Game",
-        "name": "{{brand}}",
-        "author": {
-          "@type": "Person",
-          "name": "{{brand}}"
-        },
-        "headline": "{{title}}",
-        "description": "{{meta_description}}",
-        "image": "{{hero_image_url}}",
-        "url": "{{canonical_url}}",
-        "publisher": {
-          "@type": "Organization",
-          "name": "{{brand}}"
-        },
-        "aggregateRating": {
-          "@type": "AggregateRating",
-          "ratingValue": "99",
-          "bestRating": "99",
-          "worstRating": "0",
-          "ratingCount": "10000"
-        },
-        "inLanguage": "id-ID"
-      }
-    </script>
-  </head>
-  <body>
-    <div class="nav-top-trigger">
-      <amp-position-observer on="enter:hideBottomNav.start" layout="nodisplay"></amp-position-observer>
+    }
+  </style>
+  <script type="application/ld+json">
+    {
+      "@context": "http://schema.org",
+      "@type": "Game",
+      "name": "{{brand}}",
+      "author": {
+        "@type": "Person",
+        "name": "{{brand}}"
+      },
+      "headline": "{{title}}",
+      "description": "{{meta_description}}",
+      "image": "{{hero_image_url}}",
+      "url": "{{canonical_url}}",
+      "publisher": {
+        "@type": "Organization",
+        "name": "{{brand}}"
+      },
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": "99",
+        "bestRating": "99",
+        "worstRating": "0",
+        "ratingCount": "10000"
+      },
+      "inLanguage": "id-ID"
+    }
+  </script>
+</head>
+
+<body>
+
+  <div class="nav-trigger">
+    <amp-position-observer
+      on="enter:hideBottomNav.start;exit:showBottomNav.start"
+      layout="nodisplay">
+    </amp-position-observer>
+  </div>
+
+  <div class="wrap">
+
+    <nav class="site-header">
+      <a href="{{domain_tujuan}}" rel="nofollow" class="site-logo-text">{{brand}}</a>
+      <a href="{{button2_url}}" rel="noreferrer noopener nofollow" target="_blank" class="site-cta">{{button2_text}}</a>
+    </nav>
+
+    <div class="marquee-bar">
+      <span class="marquee-icon">📢</span>
+      <div class="marquee-text">
+        <div class="marquee">{{meta_description}}</div>
+      </div>
     </div>
-    <div class="nav-scroll-trigger">
-      <amp-position-observer on="enter:showBottomNav.start" layout="nodisplay"></amp-position-observer>
+
+    <section class="hero" id="home">
+      <amp-img src="{{hero_image_url}}" alt="Banner {{brand}}" width="900" height="486" layout="responsive" object-fit="cover" object-position="center"></amp-img>
+    </section>
+
+    <div class="hero-auth">
+      <a href="{{button1_url}}" rel="noreferrer noopener nofollow" target="_blank" class="hero-btn hero-login">{{button1_text}}</a>
+      <a href="{{button2_url}}" rel="noreferrer noopener nofollow" target="_blank" class="hero-btn hero-register">{{button2_text}}</a>
     </div>
-    <div class="wrap">
-      <nav class="site-header">
-        <a href="{{domain_tujuan}}" rel="nofollow" class="site-logo-link">
-          <amp-img src="{{logo_image_url}}" alt="{{brand}}" width="180" height="46" layout="fixed" class="site-logo" object-fit="contain" object-position="center"></amp-img>
+
+    {{amp_game_grid}}
+
+    <article class="article">
+      <h1>{{h1}}</h1>
+
+      <p>{{meta_description}}</p>
+
+      <h2>Platform Hiburan Online dengan Antarmuka Modern</h2>
+
+      <p>
+        Tampilan halaman dirancang dengan perpaduan warna yang konsisten, elemen visual yang menarik, serta susunan konten yang mudah dipahami. Setiap bagian memiliki fungsi yang jelas sehingga pengunjung dapat menjelajahi informasi tanpa harus melalui navigasi yang rumit.
+      </p>
+
+      <h2>Pengalaman Navigasi yang Nyaman di Berbagai Perangkat</h2>
+
+      <p>
+        {{brand}} menggunakan pendekatan desain responsif untuk mendukung akses melalui smartphone, tablet, maupun komputer. Ukuran tombol, jarak antarelemen, dan struktur menu disesuaikan agar tetap nyaman digunakan pada berbagai ukuran layar.
+      </p>
+
+      <h2>Desain Responsif dengan Performa Halaman yang Optimal</h2>
+
+      <p>
+        Struktur halaman dibuat sederhana dengan pengelompokan konten yang teratur. Penggunaan gambar yang proporsional serta komponen AMP membantu membangun pengalaman menjelajah yang lebih ringan dan konsisten.
+      </p>
+
+      <h2>Informasi dan Layanan Pengguna</h2>
+
+      <p>
+        Pengunjung dapat menemukan informasi mengenai platform melalui bagian navigasi dan konten yang tersedia. Pastikan selalu memahami ketentuan layanan, batas usia, serta risiko yang berkaitan dengan aktivitas permainan online.
+      </p>
+    </article>
+
+    <footer>
+      <p>&copy; 2026 All Rights Reserved | <a href="#home">{{brand}}</a></p>
+      <p>Hiburan online secara bertanggung jawab.</p>
+    </footer>
+
+  </div>
+
+  <nav class="nav-bottom">
+    <ul>
+      <li>
+        <a href="{{domain_tujuan}}" target="_blank" rel="nofollow">
+          <span class="nav-icon">⌂</span>
+          Beranda
         </a>
-        <a href="{{button2_url}}" rel="noreferrer noopener nofollow" target="_blank" class="site-cta">BERGABUNG</a>
-      </nav>
-      <div class="marquee-bar">
-        <div class="marquee-text">
-          <div class="marquee"><span>{{meta_description}}</span></div>
-        </div>
-      </div>
-      <div class="hero">
-        <amp-img src="{{hero_image_url}}" alt="Banner {{brand}} Slot Gacor" width="900" height="486" layout="responsive" object-fit="cover" object-position="center"></amp-img>
-      </div>
-      <div class="hero-auth">
-        <a href="{{button1_url}}" rel="noreferrer noopener nofollow" target="_blank" class="hero-btn hero-login">{{button1_text}}</a>
-        <a href="{{button2_url}}" rel="noreferrer noopener nofollow" target="_blank" class="hero-btn hero-register">{{button2_text}}</a>
-      </div>
-      {{amp_game_grid}}
-      <div class="article">
-        <h1>{{h1}}</h1>
-        <p><a href="{{domain_tujuan}}">{{brand}}</a> {{meta_description}}</p>
-        <h2>Platform Slot Online Modern dengan Pilihan Game Populer</h2>
-        <p>{{brand}} menghadirkan beragam pilihan permainan melalui antarmuka modern dengan susunan kategori yang rapi dan mudah dipahami. Setiap koleksi game slot populer dikelompokkan secara sistematis sehingga pengguna dapat menjelajahi berbagai jenis permainan, mengenali fitur yang ditawarkan, serta menemukan kategori sesuai minat melalui satu halaman yang terorganisir tanpa proses navigasi yang rumit.</p>
-        <h2>Kemudahan Mengakses Situs Melalui Smartphone, Tablet, dan Desktop</h2>
-        <p>Sebagai situs yang berfokus pada kemudahan navigasi, {{brand}} menghadirkan pengaturan halaman yang sistematis dengan kategori permainan yang tertata dan mudah ditemukan. Perpaduan desain responsif, struktur menu yang intuitif, serta optimalisasi waktu pemuatan halaman membantu pengguna menelusuri layanan secara lebih praktis, fleksibel, dan nyaman melalui berbagai jenis perangkat.</p>
-      </div>
-      <br>
-      <footer>
-        <p>&copy; All Rights Reserved | SITUS SLOT GACOR 2026 <a href="#" rel="nofollow">{{brand}}</a></p>
-      </footer>
-    </div>
-    <div class="nav-bottom">
-      <ul>
-        <li><a href="{{domain_tujuan}}" target="_blank" rel="nofollow"><i class="fas text-lg fa-home"></i>Beranda</a></li>
-        <li><a href="{{button2_url}}" target="_blank" rel="nofollow"><i class="fas text-lg fa-user-plus"></i>Daftar</a></li>
-        <li><a href="{{button1_url}}" target="_blank" rel="nofollow"><i class="fas text-lg fa-user"></i>Masuk</a></li>
-        <li><a href="{{domain_tujuan}}" target="_blank" rel="nofollow"><i class="fa-solid text-lg fa-gift"></i>Promo</a></li>
-        <li><a href="{{domain_tujuan}}" target="_blank" rel="nofollow"><i class="fas text-lg fa-headset"></i>Live Chat</a></li>
-      </ul>
-    </div>
-    <amp-animation id="showBottomNav" layout="nodisplay">
-      <script type="application/json">
+      </li>
+
+      <li>
+        <a href="{{button2_url}}" target="_blank" rel="nofollow">
+          <span class="nav-icon">＋</span>
+          Daftar
+        </a>
+      </li>
+
+      <li>
+        <a href="{{button1_url}}" target="_blank" rel="nofollow">
+          <span class="nav-icon">↪</span>
+          Masuk
+        </a>
+      </li>
+
+      <li>
+        <a href="{{domain_tujuan}}" target="_blank" rel="nofollow">
+          <span class="nav-icon">🎁</span>
+          Promo
+        </a>
+      </li>
+
+      <li>
+        <a href="{{domain_tujuan}}" target="_blank" rel="nofollow">
+          <span class="nav-icon">☏</span>
+          Live Chat
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <amp-animation id="showBottomNav" layout="nodisplay">
+    <script type="application/json">
+    {
+      "duration": "250ms",
+      "fill": "both",
+      "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "animations": [
         {
-          "duration": "260ms",
-          "fill": "both",
-          "easing": "cubic-bezier(.2,.8,.2,1)",
-          "animations": [{
-            "selector": ".nav-bottom",
-            "keyframes": {
-              "opacity": "1",
-              "transform": "translateY(0)"
+          "selector": ".nav-bottom",
+          "keyframes": [
+            {
+              "opacity": 0,
+              "visibility": "hidden",
+              "transform": "translate(-50%, 110%)"
+            },
+            {
+              "opacity": 1,
+              "visibility": "visible",
+              "transform": "translate(-50%, 0%)"
             }
-          }]
+          ]
         }
-      </script>
-    </amp-animation>
-    <amp-animation id="hideBottomNav" layout="nodisplay">
-      <script type="application/json">
+      ]
+    }
+    </script>
+  </amp-animation>
+
+  <amp-animation id="hideBottomNav" layout="nodisplay">
+    <script type="application/json">
+    {
+      "duration": "180ms",
+      "fill": "both",
+      "easing": "ease-in",
+      "animations": [
         {
-          "duration": "220ms",
-          "fill": "both",
-          "easing": "cubic-bezier(.4,0,.2,1)",
-          "animations": [{
-            "selector": ".nav-bottom",
-            "keyframes": {
-              "opacity": "0",
-              "transform": "translateY(110%)"
+          "selector": ".nav-bottom",
+          "keyframes": [
+            {
+              "opacity": 1,
+              "visibility": "visible",
+              "transform": "translate(-50%, 0%)"
+            },
+            {
+              "opacity": 0,
+              "visibility": "hidden",
+              "transform": "translate(-50%, 110%)"
             }
-          }]
+          ]
         }
-      </script>
-    </amp-animation>
+      ]
+    }
+    </script>
+  </amp-animation>
+
 <amp-analytics type="gtag" data-credentials="include">
 <script type="application/json">
 {
@@ -473,5 +696,5 @@
 }
 </script>
 </amp-analytics>
-  </body>
+</body>
 </html>

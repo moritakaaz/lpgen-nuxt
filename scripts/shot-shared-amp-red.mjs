@@ -1,0 +1,116 @@
+/**
+ * Staged screenshots for the new red shared AMP (DIAN's design, tokenised).
+ * The sandboxed Chromium has no internet, so the AMP runtime cannot load
+ * from its CDN there. This script stages COPIES of the real built pages
+ * with the runtime downloaded locally (staging only — the template still
+ * points at the CDN). No Font Awesome is used by the new design.
+ *
+ * Usage: node scripts/shot-shared-amp-red.mjs
+ * Writes: shot-shared-amp-red-vesper.png, shot-shared-amp-red-midas.png,
+ *         shot-shared-amp-red-square-hero.png
+ */
+import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { buildSharedAmp } from '../app/utils/buildTheme.ts'
+
+const root = new URL('..', import.meta.url).pathname
+const stage = `${root}.verify/shot-shared-amp-red`
+const localLibs = '/tmp/amp-stage'
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+
+const previewState = (manifest) => {
+  const state = {}
+  for (const field of manifest.fields) {
+    if (field.default !== undefined) {
+      state[field.key] = JSON.parse(JSON.stringify(field.default))
+    }
+  }
+  state.brand = 'Brand Kamu'
+  return state
+}
+const settings = { domainDasar: 'https://brandkamu.id', domainTujuan: 'https://tujuan.example', slug: 'toto-4d', assetBase: 'assets/' }
+
+function stageAmpPage(name, ampHtml, themeSlug) {
+  const dir = `${stage}/${name}`
+  mkdirSync(dir, { recursive: true })
+  for (const file of ['v0.js', 'amp-animation-0.1.js', 'amp-position-observer-0.1.js', 'amp-analytics-0.1.js']) {
+    cpSync(`${localLibs}/${file}`, `${dir}/${file}`)
+  }
+  const assetsLink = `${dir}/assets`
+  if (!existsSync(assetsLink)) {
+    symlinkSync(`${root}themes/${themeSlug}/assets`, assetsLink, 'dir')
+  }
+  const staged = ampHtml
+    .replaceAll('https://cdn.ampproject.org/v0.js', './v0.js')
+    .replaceAll('https://cdn.ampproject.org/v0/amp-animation-0.1.js', './amp-animation-0.1.js')
+    .replaceAll('https://cdn.ampproject.org/v0/amp-position-observer-0.1.js', './amp-position-observer-0.1.js')
+    .replaceAll('https://cdn.ampproject.org/v0/amp-analytics-0.1.js', './amp-analytics-0.1.js')
+  writeFileSync(`${dir}/index.html`, staged)
+  return `${dir}/index.html`
+}
+
+const sharedAmp = readFileSync(`${root}themes/shared/amp.html`, 'utf8')
+const midasManifest = JSON.parse(readFileSync(`${root}themes/midas/manifest.json`, 'utf8'))
+const vesperManifest = JSON.parse(readFileSync(`${root}themes/vesper/manifest.json`, 'utf8'))
+
+const midasAmp = buildSharedAmp(sharedAmp, midasManifest, previewState(midasManifest), settings)
+const midasPage = stageAmpPage('midas', midasAmp, 'midas')
+
+const vesperAmp = buildSharedAmp(sharedAmp, vesperManifest, previewState(vesperManifest), settings)
+const vesperPage = stageAmpPage('vesper', vesperAmp, 'vesper')
+
+// Vesper with the OLD square banner swapped back in as the hero, so the
+// shot proves object-fit crops instead of squishing (Vesper's real hero is
+// now the phone image, which matches the box aspect).
+const vesperSquareAmp = vesperAmp.replaceAll('assets/placeholder-phone.jpg', 'assets/slotgacorharini-univer.png')
+const vesperSquarePage = stageAmpPage('vesper-square', vesperSquareAmp, 'vesper')
+
+const require = createRequire(import.meta.url)
+const puppeteer = require('/home/hatch/workspace/.shot/node_modules/puppeteer-core')
+
+const browser = await puppeteer.launch({
+  executablePath: '/opt/hatch/bin/hatch-chromium-sandbox',
+  headless: 'new',
+  pipe: true,
+  args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--disable-extensions', '--no-first-run', '--force-device-scale-factor=1']
+})
+try {
+  for (const [label, file, shot] of [
+    ['vesper', vesperPage, 'shot-shared-amp-red-vesper.png'],
+    ['midas', midasPage, 'shot-shared-amp-red-midas.png'],
+    ['vesper-square', vesperSquarePage, 'shot-shared-amp-red-square-hero.png']
+  ]) {
+    const page = await browser.newPage()
+    await page.setViewport({ width: 1280, height: 900 })
+    await page.goto(`file://${file}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await sleep(4000)
+    const probe = await page.evaluate(() => {
+      const header = document.querySelector('.site-header')
+      const marqueeBar = document.querySelector('.marquee-bar')
+      const hero = document.querySelector('.hero amp-img')
+      const heroImg = hero?.querySelector('img')
+      const gameImg = document.querySelector('.game-card amp-img img')
+      const navIcons = [...document.querySelectorAll('.nav-bottom .nav-icon')].map(el => el.textContent)
+      return {
+        headerBottom: header ? Math.round(header.getBoundingClientRect().bottom) : null,
+        marqueeTop: marqueeBar ? Math.round(marqueeBar.getBoundingClientRect().top) : null,
+        marqueeIcon: document.querySelector('.marquee-icon')?.textContent ?? null,
+        heroObjectFit: heroImg ? getComputedStyle(heroImg).objectFit : null,
+        heroNatural: heroImg ? { w: heroImg.naturalWidth, h: heroImg.naturalHeight } : null,
+        heroBox: hero ? { w: Math.round(hero.getBoundingClientRect().width), h: Math.round(hero.getBoundingClientRect().height) } : null,
+        gameObjectFit: gameImg ? getComputedStyle(gameImg).objectFit : null,
+        gameCards: document.querySelectorAll('.game-card').length,
+        navIcons,
+        bodyVisible: getComputedStyle(document.body).visibility
+      }
+    })
+    console.log(label, JSON.stringify(probe))
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await sleep(1500)
+    await page.screenshot({ path: `${root}${shot}`, fullPage: true })
+    console.log('wrote', shot)
+    await page.close()
+  }
+} finally {
+  await browser.close()
+}

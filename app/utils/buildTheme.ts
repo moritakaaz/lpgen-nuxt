@@ -354,7 +354,7 @@ export function findUnresolvedManifestTokens(html: string, manifest: ThemeManife
     .filter(token => html.includes(token))
 }
 
-const SHARED_AMP_ACCENT = '#f8ad17'
+const SHARED_AMP_ACCENT = '#ff174b'
 
 /** Game images a theme declares for AMP, in numeric order (amp_game1_image, ...). */
 function ampGameFields(manifest: ThemeManifest): { key: string, label: string, index: number }[] {
@@ -391,18 +391,18 @@ function renderAmpGameGrid(manifest: ThemeManifest, pageState: PageState, settin
     }
     const src = resolveImageValue(applyBrand(value, brand), settings.assetBase)
     const alt = escapeHtml(gameNameFromLabel(game.label, game.index))
-    cards.push(`<a href="${tujuan}" rel="nofollow" class="game-card"><amp-img src="${src}" width="472" height="400" layout="responsive" object-fit="cover" object-position="center" alt="${alt}"></amp-img></a>`)
+    cards.push(`<a href="${tujuan}" rel="nofollow" class="game-card"><amp-img src="${src}" width="400" height="400" layout="responsive" object-fit="cover" object-position="center" alt="${alt}"></amp-img></a>`)
   }
   if (cards.length === 0) {
     return ''
   }
-  return `<div class="game-section"><div class="game-section-title">Game Gacor Hari Ini</div><div class="game-grid">${cards.join('')}</div></div>`
+  return `<div class="game-section"><div class="game-section-title">Game Populer Pilihan</div><div class="game-grid">${cards.join('')}</div></div>`
 }
 
 /**
  * Build the SHARED AMP fallback: same generic builder, plus the game grid
  * generated from the theme's amp_game*_image fields, the accent color
- * (manifest `amp_accent` when declared, gold otherwise), and the analytics
+ * (manifest `amp_accent` when declared, red otherwise), and the analytics
  * block removed when the theme has no gtag_id field at all.
  */
 export function buildSharedAmp(
