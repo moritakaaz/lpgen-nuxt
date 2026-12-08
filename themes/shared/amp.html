@@ -133,7 +133,9 @@
       }
       .site-logo {
         display: block;
-        flex: 0 0 auto
+        flex: 0 0 auto;
+        object-fit: contain;
+        object-position: center
       }
       .site-cta {
         display: inline-flex;
@@ -375,7 +377,7 @@
     <div class="wrap">
       <nav class="site-header">
         <a href="{{domain_tujuan}}" rel="nofollow" class="site-logo-link">
-          <amp-img src="{{logo_image_url}}" alt="{{brand}}" width="180" height="46" layout="fixed" class="site-logo"></amp-img>
+          <amp-img src="{{logo_image_url}}" alt="{{brand}}" width="180" height="46" layout="fixed" class="site-logo" object-fit="contain" object-position="center"></amp-img>
         </a>
         <a href="{{button2_url}}" rel="noreferrer noopener nofollow" target="_blank" class="site-cta">BERGABUNG</a>
       </nav>

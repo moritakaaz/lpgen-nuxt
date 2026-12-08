@@ -77,6 +77,9 @@ check('amp: game-card images use object-fit cover (no squish)',
   /\.game-card amp-img \{[^}]*object-fit: cover/.test(ampHtml))
 check('amp: game-card amp-img carry object-fit=cover attribute',
   (ampHtml.match(/<amp-img[^>]*width="472"[^>]*object-fit="cover"/g) ?? []).length === 6)
+check('amp: logo amp-img carries object-fit=contain attribute (logo shows whole, not squished)',
+  /class="site-logo"[^>]*object-fit="contain"/.test(ampHtml)
+  && /\.site-logo \{[^}]*object-fit: contain/.test(ampHtml))
 const ampAnchors = [...ampHtml.matchAll(/<a[^>]+href="([^"]+)"/g)].map(m => m[1])
 const ampToTujuan = ampAnchors.filter(h => h === 'https://tujuan.example').length
 check('amp: all 16 {{domain_tujuan}} substituted', ampToTujuan === 16, `${ampToTujuan}/16 anchors to tujuan.example`)
@@ -302,6 +305,9 @@ check('shared-amp: hero + game images use object-fit cover (no squish)',
 check('shared-amp: hero + game amp-img carry object-fit=cover attribute (what AMP actually applies)',
   /width="900" height="486"[^>]*object-fit="cover"/.test(sharedAmpHtml)
   && (sharedAmpHtml.match(/class="game-card"><amp-img[^>]*object-fit="cover"/g) ?? []).length === 3)
+check('shared-amp: logo amp-img carries object-fit=contain attribute (logo shows whole, not squished)',
+  /class="site-logo"[^>]*object-fit="contain"/.test(sharedAmpHtml)
+  && /\.site-logo \{[^}]*object-fit: contain/.test(sharedAmpHtml))
 check('shared-amp: bottom nav has Font Awesome icons (Midas set)',
   sharedAmpHtml.includes('cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css')
   && sharedAmpHtml.includes('fa-home') && sharedAmpHtml.includes('fa-user-plus')
