@@ -47,6 +47,17 @@ async function fetchText(url: string): Promise<string | null> {
   return res.ok ? await res.text() : null
 }
 
+let sharedAmpCache: string | null | undefined
+
+/** The shared AMP fallback (themes/shared/amp.html), fetched once and cached. */
+export async function fetchSharedAmp(): Promise<string | null> {
+  if (sharedAmpCache !== undefined) {
+    return sharedAmpCache
+  }
+  sharedAmpCache = await fetchText('/themes/shared/amp.html')
+  return sharedAmpCache
+}
+
 /** Fetch a theme's HTML documents from the served public folder. */
 export async function fetchThemeContent(slug: string): Promise<ThemeContent> {
   const templateHtml = await fetchText(`/themes/${slug}/template.html`)

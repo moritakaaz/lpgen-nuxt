@@ -2,6 +2,7 @@ import JSZip from 'jszip'
 import {
   ampPathFor,
   ampPlacementFor,
+  buildSharedAmp,
   buildTheme,
   canonicalUrlFor,
   resolveAmpUrl,
@@ -20,6 +21,8 @@ export interface ZipPage {
 export interface BuildOutputsZipInput {
   templateHtml: string
   ampHtml: string | null
+  /** True when ampHtml is the shared AMP fallback (needs the game grid builder). */
+  ampShared?: boolean
   manifest: ThemeManifest
   pages: ZipPage[]
   domainBase: string
@@ -155,7 +158,10 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
     if (input.ampHtml) {
       const depth = placement.dir.split('/').length
       const ampSettings: BuildSettings = { ...htmlSettings, assetBase: `${'../'.repeat(depth)}assets/` }
-      addFile(`outputs/${placement.dir}/index.html`, buildTheme(input.ampHtml, input.manifest, page.state, ampSettings))
+      const ampDoc = input.ampShared
+        ? buildSharedAmp(input.ampHtml, input.manifest, page.state, ampSettings)
+        : buildTheme(input.ampHtml, input.manifest, page.state, ampSettings)
+      addFile(`outputs/${placement.dir}/index.html`, ampDoc)
     }
     const settings: BuildSettings = {
       domainDasar: input.domainBase,
@@ -186,7 +192,11 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
         ampPath: ampPathFor(page.state)
       }
       const html = buildTheme(input.templateHtml, input.manifest, page.state, settings)
-      const amp = input.ampHtml ? buildTheme(input.ampHtml, input.manifest, page.state, settings) : ''
+      const amp = input.ampHtml
+        ? input.ampShared
+          ? buildSharedAmp(input.ampHtml, input.manifest, page.state, settings)
+          : buildTheme(input.ampHtml, input.manifest, page.state, settings)
+        : ''
       for (const ref of collectAssetRefs(html, amp)) {
         refs.add(ref)
       }

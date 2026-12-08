@@ -11,7 +11,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { buildTheme, ampPathFor, ampPlacementFor, ampUrlFor, findRemainingBindings, findUnresolvedManifestTokens, resolveAmpUrl } from '../app/utils/buildTheme.ts'
+import { buildTheme, ampPathFor, ampPlacementFor, ampUrlFor, buildSharedAmp, findRemainingBindings, findUnresolvedManifestTokens, resolveAmpUrl } from '../app/utils/buildTheme.ts'
 import { buildBot } from '../app/utils/buildBot.ts'
 import { buildHtaccess, geoHtaccessLines, injectHumanRedirect, isBotUserAgent, parseCountryList } from '../app/utils/geoCloak.ts'
 import { extractLocs, pagesToCsv, parseArrayText, parseCsv, slugFromUrl, slugify } from '../app/utils/importExport.ts'
@@ -239,10 +239,95 @@ const appSrc = readFileSync(`${root}app/app.vue`, 'utf8')
 check('toast: toaster pinned to top-right', appSrc.includes(':toaster=') && appSrc.includes('position: \'top-right\''))
 check('toast: duration 8s', editorSrc.includes('duration: 8000'))
 
+// --- Shared AMP fallback (themes/shared/amp.html) ---
+const sharedAmp = readFileSync(`${root}themes/shared/amp.html`, 'utf8')
+check('shared-amp: template exists', sharedAmp.length > 1000 && sharedAmp.includes('<html lang="id" amp'))
+// Inline no-AMP theme manifest (mirrors the temporary themes/test-noamp
+// fixture): standard fields + 3 game images + a cyan accent, empty gtag.
+const testManifest = {
+  name: 'Test NoAMP',
+  slug: 'test-noamp',
+  fields: [
+    { key: 'brand', label: 'Brand', token: '{{brand}}', type: 'text', default: 'TESTBRAND' },
+    { key: 'title', label: 'Judul (title)', token: '{{title}}', type: 'text', default: '{brand}: Test Slot Gacor' },
+    { key: 'meta_description', label: 'Meta description', token: '{{meta_description}}', type: 'textarea', default: '{brand} adalah situs slot gacor test dengan koleksi permainan populer.' },
+    { key: 'h1', label: 'H1', token: '{{h1}}', type: 'text', default: '{brand}: Test Slot Gacor' },
+    { key: 'button1_text', label: 'Teks tombol 1', token: '{{button1_text}}', type: 'text', default: 'LOGIN' },
+    { key: 'button2_text', label: 'Teks tombol 2', token: '{{button2_text}}', type: 'text', default: 'DAFTAR' },
+    { key: 'button1_url', label: 'URL tombol 1', token: '{{button1_url}}', type: 'url', default: 'https://example.com/login' },
+    { key: 'button2_url', label: 'URL tombol 2', token: '{{button2_url}}', type: 'url', default: 'https://example.com/daftar' },
+    { key: 'canonical', label: 'Canonical URL', token: '{{canonical}}', type: 'url', default: '' },
+    { key: 'amphtml', label: 'URL AMP', token: '{{amphtml}}', type: 'url', default: '' },
+    { key: 'amp_path', label: 'Path AMP', token: '{{amp_path}}', type: 'text', default: 'amp' },
+    { key: 'gtag_id', label: 'ID Google Analytics (gtag)', token: '{{gtag_id}}', type: 'text', default: '' },
+    { key: 'favicon', label: 'Favicon', token: '{{favicon}}', type: 'image', default: 'placeholder-phone.jpg' },
+    { key: 'logo_image_url', label: 'Gambar logo', token: '{{logo_image_url}}', type: 'image', default: 'placeholder-phone.jpg' },
+    { key: 'hero_image_url', label: 'Gambar hero / banner', token: '{{hero_image_url}}', type: 'image', default: 'placeholder-phone.jpg' },
+    { key: 'amp_game1_image', label: 'Gambar game AMP 1 (Zeus)', token: '{{amp_game1_image}}', type: 'image', default: 'placeholder-phone.jpg' },
+    { key: 'amp_game2_image', label: 'Gambar game AMP 2 (Mahjong Wins)', token: '{{amp_game2_image}}', type: 'image', default: 'placeholder-phone.jpg' },
+    { key: 'amp_game3_image', label: 'Gambar game AMP 3 (Starlight Princess)', token: '{{amp_game3_image}}', type: 'image', default: 'placeholder-phone.jpg' },
+    { key: 'amp_accent', label: 'Warna aksen AMP', token: '{{amp_accent}}', type: 'text', default: '#22d3ee' },
+    { key: 'asset_base', label: 'Asset base', token: '{{asset_base}}', type: 'asset_base', default: 'assets/' }
+  ]
+}
+const testState = {}
+for (const field of testManifest.fields) {
+  if (field.default !== undefined) {
+    testState[field.key] = JSON.parse(JSON.stringify(field.default))
+  }
+}
+testState.brand = 'Brand Kamu'
+const sharedAmpHtml = buildSharedAmp(sharedAmp, testManifest, testState, settings)
+check('shared-amp: 0 unresolved manifest tokens', findUnresolvedManifestTokens(sharedAmpHtml, testManifest).length === 0)
+check('shared-amp: no {{amp_game_grid}} / {{amp_accent}} / {{gtag_id}} left',
+  !sharedAmpHtml.includes('{{amp_game_grid}}') && !sharedAmpHtml.includes('{{amp_accent}}') && !sharedAmpHtml.includes('{{gtag_id}}'))
+check('shared-amp: brand + H1 + title + meta description from the theme',
+  sharedAmpHtml.includes('<title>Brand Kamu: Test Slot Gacor</title>')
+  && sharedAmpHtml.includes('<h1>Brand Kamu: Test Slot Gacor</h1>')
+  && sharedAmpHtml.includes('Brand Kamu adalah situs slot gacor test dengan koleksi permainan populer.'))
+check('shared-amp: game grid renders 3 games from the manifest',
+  (sharedAmpHtml.match(/class="game-card"/g) ?? []).length === 3
+  && sharedAmpHtml.includes('alt="Zeus"') && sharedAmpHtml.includes('alt="Mahjong Wins"') && sharedAmpHtml.includes('alt="Starlight Princess"'))
+check('shared-amp: accent follows the manifest', sharedAmpHtml.includes('#22d3ee') && !sharedAmpHtml.includes('#f8ad17'))
+check('shared-amp: no amp-analytics element when gtag is empty', !/<amp-analytics[\s>]/.test(sharedAmpHtml))
+check('shared-amp: 0 popup markers', !/gacorPopup|popupOverlay|closeGacorPopup/i.test(sharedAmpHtml))
+check('shared-amp: canonical URL + amphtml link', sharedAmpHtml.includes('https://brandkamu.id/toto-4d/'))
+const sharedAmpMidas = buildSharedAmp(sharedAmp, manifest, pageState, settings)
+check('shared-amp: renders Midas content too (6 games, gold accent fallback)',
+  (sharedAmpMidas.match(/class="game-card"/g) ?? []).length === 6
+  && sharedAmpMidas.includes('Brand Kamu') && sharedAmpMidas.includes('#f8ad17')
+  && findUnresolvedManifestTokens(sharedAmpMidas, manifest).length === 0)
+const sharedAmpNoGames = buildSharedAmp(sharedAmp, { ...testManifest, fields: testManifest.fields.filter(f => !f.key.startsWith('amp_game')) }, testState, settings)
+check('shared-amp: game section omitted when the theme declares no games',
+  !sharedAmpNoGames.includes('class="game-section"') && !sharedAmpNoGames.includes('{{amp_game_grid}}'))
+check('shared-amp: Midas own AMP unchanged (6 game cards, no x-icon.webp)',
+  (ampHtml.match(/class="game-card"/g) ?? []).length === 6 && !ampHtml.includes('x-icon.webp')
+  && ampHtml.includes('assets/logo.webp'))
+check('shared-amp: x-icon.webp no longer reported missing', !missingAmpAssets.includes('x-icon.webp'), missingAmpAssets.join(', ') || 'none missing')
+const sharedZipResult = await buildOutputsZip({
+  templateHtml: template, ampHtml: sharedAmp, ampShared: true, manifest: testManifest,
+  pages: [{ slug: 'test-page', brand: 'Brand Kamu', state: testState }],
+  domainBase: 'https://brandkamu.id', domainTujuan: 'https://tujuan.example',
+  geoMode: 'off', geoCountries: [], cloakOn: false, cloakUrl: '',
+  mobileAmpOn: false, assetFiles: [],
+  fetchAsset: async () => null
+})
+const sharedZip = await JSZip.loadAsync(await sharedZipResult.blob.arrayBuffer())
+const sharedZipAmp = await sharedZip.file('outputs/test-page/amp/index.html').async('string')
+check('shared-amp: ZIP AMP file is built from the shared template',
+  sharedZipAmp.includes('Brand Kamu: Test Slot Gacor') && sharedZipAmp.includes('Game Gacor Hari Ini')
+  && (sharedZipAmp.match(/class="game-card"/g) ?? []).length === 3)
+check('shared-amp: editor shows which AMP is in use',
+  editorSrc.includes('AMP: {{ ampSource === \'theme\' ? \'tema\' : ampSource === \'shared\' ? \'bersama\' : \'tidak ada\' }}')
+  && editorSrc.includes('Sumber AMP: {{ ampSource === \'theme\' ? \'tema\' : ampSource === \'shared\' ? \'bersama\' : \'tidak ada\' }}')
+  && editorSrc.includes('fetchSharedAmp') && editorSrc.includes('buildSharedAmp'))
+
 // --- Write built files for the browser checks ---
 writeFileSync(`${outDir}/toto-4d.html`, html)
 writeFileSync(`${outDir}/toto-4d-amp.html`, ampHtml)
 writeFileSync(`${outDir}/toto-4d-bot.html`, botHtml)
+writeFileSync(`${outDir}/test-shared-amp.html`, sharedAmpHtml)
+writeFileSync(`${outDir}/test-shared-amp-midas.html`, sharedAmpMidas)
 const assetsLink = `${outDir}/assets`
 if (!existsSync(assetsLink)) {
   symlinkSync(`${root}themes/midas/assets`, assetsLink, 'dir')
@@ -347,6 +432,25 @@ try {
   check('browser: AMP has 16 anchors to tujuan.example in DOM', ampDom.anchorsToTujuan === 16, JSON.stringify(ampDom))
   check('browser: AMP has no popup in DOM', ampDom.popup === 0)
   await ampPage.screenshot({ path: `${outDir}/shot-built-amp.png` })
+
+  // 5. Shared AMP fallback render (built from the no-AMP test manifest).
+  const sharedPage = await browser.newPage()
+  await sharedPage.setViewport({ width: 1280, height: 900 })
+  await sharedPage.goto(`file://${outDir}/test-shared-amp.html`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await sleep(10500)
+  const sharedDom = await sharedPage.evaluate(() => ({
+    visible: getComputedStyle(document.body).visibility === 'visible',
+    title: document.title,
+    h1: document.querySelector('h1')?.textContent ?? '',
+    gameCards: document.querySelectorAll('.game-card').length,
+    popup: document.querySelectorAll('#gacorPopup, #popupOverlay').length,
+    text: document.body.innerText.slice(0, 200)
+  }))
+  check('browser: shared AMP renders the theme brand + H1 + 3 game cards',
+    sharedDom.visible && sharedDom.title.startsWith('Brand Kamu: Test Slot Gacor')
+    && sharedDom.h1.includes('Brand Kamu: Test Slot Gacor') && sharedDom.gameCards === 3 && sharedDom.popup === 0,
+    JSON.stringify(sharedDom))
+  await sharedPage.screenshot({ path: `${outDir}/shot-built-shared-amp.png` })
 } finally {
   await browser.close()
 }

@@ -354,6 +354,72 @@ export function findUnresolvedManifestTokens(html: string, manifest: ThemeManife
     .filter(token => html.includes(token))
 }
 
+const SHARED_AMP_ACCENT = '#f8ad17'
+
+/** Game images a theme declares for AMP, in numeric order (amp_game1_image, ...). */
+function ampGameFields(manifest: ThemeManifest): { key: string, label: string, index: number }[] {
+  return manifest.fields
+    .map((field) => {
+      const match = /^amp_game(\d+)_image$/.exec(field.key)
+      return match ? { key: field.key, label: field.label ?? '', index: Number(match[1]) } : null
+    })
+    .filter((entry): entry is { key: string, label: string, index: number } => entry !== null)
+    .sort((a, b) => a.index - b.index)
+}
+
+/** Game name from the field label ("Gambar game AMP 1 (Zeus)" -> "Zeus"). */
+function gameNameFromLabel(label: string, index: number): string {
+  const match = label.match(/\(([^)]+)\)/)
+  return match ? (match[1] ?? `Game ${index}`) : `Game ${index}`
+}
+
+/** The game grid section for the shared AMP, or '' when the theme declares no game images. */
+function renderAmpGameGrid(manifest: ThemeManifest, pageState: PageState, settings: BuildSettings): string {
+  const brandField = fieldByKey(manifest, 'brand')
+  const brandRaw = pageState.brand
+  const brand = typeof brandRaw === 'string' && brandRaw !== ''
+    ? brandRaw
+    : (typeof brandField?.default === 'string' ? brandField.default : '')
+  const tujuan = trimTrailingSlash(settings.domainTujuan)
+  const cards: string[] = []
+  for (const game of ampGameFields(manifest)) {
+    const field = fieldByKey(manifest, game.key)
+    const raw = pageState[game.key]
+    const value = raw !== undefined && raw !== null && raw !== '' ? raw : field?.default
+    if (typeof value !== 'string' || value === '') {
+      continue
+    }
+    const src = resolveImageValue(applyBrand(value, brand), settings.assetBase)
+    const alt = escapeHtml(gameNameFromLabel(game.label, game.index))
+    cards.push(`<a href="${tujuan}" rel="nofollow" class="game-card"><amp-img src="${src}" width="472" height="400" layout="responsive" alt="${alt}"></amp-img></a>`)
+  }
+  if (cards.length === 0) {
+    return ''
+  }
+  return `<div class="game-section"><div class="game-section-title">Game Gacor Hari Ini</div><div class="game-grid">${cards.join('')}</div></div>`
+}
+
+/**
+ * Build the SHARED AMP fallback: same generic builder, plus the game grid
+ * generated from the theme's amp_game*_image fields, the accent color
+ * (manifest `amp_accent` when declared, gold otherwise), and the analytics
+ * block removed when the theme has no gtag_id field at all.
+ */
+export function buildSharedAmp(
+  sharedAmpTemplate: string,
+  manifest: ThemeManifest,
+  pageState: PageState,
+  settings: BuildSettings
+): string {
+  let out = buildTheme(sharedAmpTemplate, manifest, pageState, settings)
+  out = out.split('{{amp_game_grid}}').join(renderAmpGameGrid(manifest, pageState, settings))
+  out = out.split('{{amp_accent}}').join(SHARED_AMP_ACCENT)
+  if (out.includes('{{gtag_id}}')) {
+    out = out.replace(/<amp-analytics\b[^>]*>[\s\S]*?<\/amp-analytics>/g, '')
+  }
+  return out
+}
+
 /** All {{...}} bindings left in built HTML, grouped by token (for reporting). */
 export function findRemainingBindings(html: string): Record<string, number> {
   const counts: Record<string, number> = {}

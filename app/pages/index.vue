@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { TabsItem } from '@nuxt/ui'
-import { fetchThemeContent, loadThemes, type LoadedTheme } from '~/utils/themeLoader'
+import { fetchSharedAmp, fetchThemeContent, loadThemes, type LoadedTheme } from '~/utils/themeLoader'
 import {
   ampPathFor,
+  buildSharedAmp,
   buildTheme,
   canonicalUrlFor,
   defaultPageState,
@@ -484,6 +485,12 @@ const templateHtml = ref('')
 const ampHtml = ref<string | null>(null)
 const botHtml = ref<string | null>(null)
 const themeLoading = ref(true)
+// Shared AMP fallback (themes/shared/amp.html): used when the active theme
+// brings no amp.html of its own. Fetched once; the theme's own AMP wins.
+const sharedAmpHtml = ref<string | null>(null)
+const ampSource = computed<'theme' | 'shared' | 'none'>(() =>
+  ampHtml.value ? 'theme' : sharedAmpHtml.value ? 'shared' : 'none')
+const ampHtmlResolved = computed(() => ampHtml.value ?? sharedAmpHtml.value)
 
 async function loadThemeContent() {
   const slug = activeTheme.value?.manifest.slug
@@ -510,7 +517,10 @@ async function loadThemeContent() {
   }
 }
 
-onMounted(loadThemeContent)
+onMounted(async () => {
+  loadThemeContent()
+  sharedAmpHtml.value = await fetchSharedAmp()
+})
 
 watch(activeThemeSlug, () => {
   if (suppressThemeReset) {
@@ -546,7 +556,12 @@ const builtHtml = computed(() => {
 })
 const builtAmp = computed(() => {
   const theme = activeTheme.value
-  return theme && ampHtml.value ? buildTheme(ampHtml.value, theme.manifest, pageState.value, buildSettings.value) : ''
+  if (!theme || !ampHtmlResolved.value) {
+    return ''
+  }
+  return ampSource.value === 'shared'
+    ? buildSharedAmp(ampHtmlResolved.value, theme.manifest, pageState.value, buildSettings.value)
+    : buildTheme(ampHtmlResolved.value, theme.manifest, pageState.value, buildSettings.value)
 })
 const builtHtmlDownload = computed(() => {
   const theme = activeTheme.value
@@ -560,7 +575,12 @@ const builtHtmlDownload = computed(() => {
 })
 const builtAmpDownload = computed(() => {
   const theme = activeTheme.value
-  return theme && ampHtml.value ? buildTheme(ampHtml.value, theme.manifest, pageState.value, downloadSettings.value) : ''
+  if (!theme || !ampHtmlResolved.value) {
+    return ''
+  }
+  return ampSource.value === 'shared'
+    ? buildSharedAmp(ampHtmlResolved.value, theme.manifest, pageState.value, downloadSettings.value)
+    : buildTheme(ampHtmlResolved.value, theme.manifest, pageState.value, downloadSettings.value)
 })
 const builtBot = computed(() => {
   const theme = activeTheme.value
@@ -824,7 +844,8 @@ async function downloadZip() {
   try {
     const result = await buildOutputsZip({
       templateHtml: templateHtml.value,
-      ampHtml: ampHtml.value,
+      ampHtml: ampHtmlResolved.value,
+      ampShared: ampSource.value === 'shared',
       manifest: theme.manifest,
       pages: zipPages(),
       domainBase: domainBase.value,
@@ -1310,6 +1331,10 @@ const activePanel = ref('konten')
             class="w-auto"
             :ui="{ list: 'w-auto' }"
           />
+          <span
+            v-if="view === 'amp'"
+            class="text-xs text-muted"
+          >AMP: {{ ampSource === 'theme' ? 'tema' : ampSource === 'shared' ? 'bersama' : 'tidak ada' }}</span>
 
           <UButton
             icon="i-lucide-maximize"
@@ -1621,6 +1646,7 @@ const activePanel = ref('konten')
                   >
                     <p>HTML: {{ buildChecks.htmlBytes.toLocaleString('id-ID') }} byte · token manifest belum ter-resolve: {{ buildChecks.unresolvedHtml.length }}</p>
                     <p>AMP: {{ buildChecks.ampBytes.toLocaleString('id-ID') }} byte · token manifest belum ter-resolve: {{ buildChecks.unresolvedAmp.length }}</p>
+                    <p>Sumber AMP: {{ ampSource === 'theme' ? 'tema' : ampSource === 'shared' ? 'bersama' : 'tidak ada' }}</p>
                     <p>Brand leak di HTML: {{ buildChecks.leakHits.length ? buildChecks.leakHits.join(', ') : 'tidak ada' }}</p>
                     <p>Popup di AMP: {{ buildChecks.ampHasPopup ? 'ADA (tidak boleh)' : 'tidak ada' }}</p>
                     <p>Link AMP ke domain tujuan: {{ buildChecks.ampOutboundToTujuan }}×</p>
