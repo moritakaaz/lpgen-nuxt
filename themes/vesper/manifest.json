@@ -1,0 +1,206 @@
+{
+  "asset_base": "assets/",
+  "defaults": {
+    "meta_description": "{brand} adalah situs toto slot yang menyediakan link slot gacor hari ini dengan peluang menang Konstan dan memberikan maxwin besar disetiap free spin dengan dukungan server thailand terpercaya.",
+    "title": "{brand} 🏆 Univer Situs Toto Slot Gacor #1 Server Thailand Gampang Maxwin Hari Ini"
+  },
+  "fields": [
+    {
+      "default": "BAJAWATOTO",
+      "key": "brand",
+      "label": "Brand",
+      "token": "{{brand}}",
+      "type": "text"
+    },
+    {
+      "default": "{brand} 🏆 Univer Situs Toto Slot Gacor #1 Server Thailand Gampang Maxwin Hari Ini",
+      "key": "title",
+      "label": "Judul (title)",
+      "token": "{{title}}",
+      "type": "text"
+    },
+    {
+      "default": "{brand} adalah situs toto slot yang menyediakan link slot gacor hari ini dengan peluang menang Konstan dan memberikan maxwin besar disetiap free spin dengan dukungan server thailand terpercaya.",
+      "key": "meta_description",
+      "label": "Meta description",
+      "token": "{{meta_description}}",
+      "type": "textarea"
+    },
+    {
+      "default": "{brand} 🏆 Univer Situs Toto Slot Gacor #1 Server Thailand Gampang Maxwin Hari Ini",
+      "hint": "Kosongkan bila ingin memakai Judul sebagai H1.",
+      "key": "h1",
+      "label": "H1",
+      "token": "{{h1}}",
+      "type": "text"
+    },
+    {
+      "default": "LOGIN",
+      "key": "button1_text",
+      "label": "Teks tombol 1",
+      "token": "{{button1_text}}",
+      "type": "text"
+    },
+    {
+      "default": "DAFTAR",
+      "key": "button2_text",
+      "label": "Teks tombol 2",
+      "token": "{{button2_text}}",
+      "type": "text"
+    },
+    {
+      "default": "https://example.com/login",
+      "key": "button1_url",
+      "label": "URL tombol 1",
+      "token": "{{button1_url}}",
+      "type": "url"
+    },
+    {
+      "default": "https://example.com/daftar",
+      "key": "button2_url",
+      "label": "URL tombol 2",
+      "token": "{{button2_url}}",
+      "type": "url"
+    },
+    {
+      "default": "",
+      "hint": "Kosongkan untuk otomatis memakai URL halaman.",
+      "key": "canonical",
+      "label": "Canonical URL",
+      "token": "{{canonical}}",
+      "type": "url"
+    },
+    {
+      "default": "",
+      "hint": "Kosongkan bila tidak ada versi AMP.",
+      "key": "amphtml",
+      "label": "URL AMP",
+      "token": "{{amphtml}}",
+      "type": "url"
+    },
+    {
+      "default": "amp",
+      "hint": "Folder AMP di bawah slug halaman, contoh: amp. Dipakai untuk link amphtml, sitemap, dan .htaccess.",
+      "key": "amp_path",
+      "label": "Path AMP",
+      "token": "{{amp_path}}",
+      "type": "text"
+    },
+    {
+      "default": "",
+      "hint": "Format G-XXXXXXXXXX, kosongkan bila tidak memakai Analytics.",
+      "key": "gtag_id",
+      "label": "ID Google Analytics (gtag)",
+      "token": "{{gtag_id}}",
+      "type": "text"
+    },
+    {
+      "default": "favicon-rumahtoto.ico",
+      "key": "favicon",
+      "label": "Favicon",
+      "token": "{{favicon}}",
+      "type": "image"
+    },
+    {
+      "default": "logo-rumahtoto.webp",
+      "hint": "Logo dari template asli.",
+      "key": "logo_image_url",
+      "label": "Gambar logo",
+      "token": "{{logo_image_url}}",
+      "type": "image"
+    },
+    {
+      "default": "slotgacorharini-univer.png",
+      "hint": "Gambar utama (banner popup dan galeri produk).",
+      "key": "hero_image_url",
+      "label": "Gambar hero / banner",
+      "token": "{{hero_image_url}}",
+      "type": "image"
+    },
+    {
+      "default": "FAQ {brand} (Pertanyaan Umum)",
+      "key": "faq_title",
+      "label": "Judul FAQ",
+      "token": "{{faq_title}}",
+      "type": "text"
+    },
+    {
+      "default": "1. Apa sih {brand} itu?",
+      "key": "faq_q1",
+      "label": "FAQ 1",
+      "token": "{{faq_q1}}",
+      "type": "text"
+    },
+    {
+      "default": "2. Apa itu fitur scatter di {brand}?",
+      "key": "faq_q2",
+      "label": "FAQ 2",
+      "token": "{{faq_q2}}",
+      "type": "text"
+    },
+    {
+      "default": "3. Apa maksud fitur maxwin di {brand}?",
+      "key": "faq_q3",
+      "label": "FAQ 3",
+      "token": "{{faq_q3}}",
+      "type": "text"
+    },
+    {
+      "default": "4. Apa keunggulan server Thailand di {brand}?",
+      "key": "faq_q4",
+      "label": "FAQ 4",
+      "token": "{{faq_q4}}",
+      "type": "text"
+    },
+    {
+      "default": "5. Apa aja koleksi toto slot yang tersedia di {brand}?",
+      "key": "faq_q5",
+      "label": "FAQ 5",
+      "token": "{{faq_q5}}",
+      "type": "text"
+    },
+    {
+      "default": "6. Apakah slot gacor di {brand} bisa dapet maxwin?",
+      "key": "faq_q6",
+      "label": "FAQ 6",
+      "token": "{{faq_q6}}",
+      "type": "text"
+    },
+    {
+      "default": "7. Bisa akses {brand} pake HP?",
+      "key": "faq_q7",
+      "label": "FAQ 7",
+      "token": "{{faq_q7}}",
+      "type": "text"
+    },
+    {
+      "default": "assets/",
+      "hint": "Prefiks path semua aset lokal tema; di-resolve Nuxt ke themes/vesper/assets/.",
+      "key": "asset_base",
+      "label": "Asset base",
+      "token": "{{asset_base}}",
+      "type": "asset_base"
+    }
+  ],
+  "hero": {
+    "default": "slotgacorharini-univer.png",
+    "file": "assets/slotgacorharini-univer.png",
+    "slot": "hero",
+    "token": "{{hero_image_url}}"
+  },
+  "name": "Vesper",
+  "popup": {
+    "banner_token": "{{hero_image_url}}",
+    "buttons": [
+      "{{button1_url}}",
+      "{{button2_url}}"
+    ],
+    "close_function": "closePopup",
+    "id": "popupOverlay",
+    "title_token": "{{h1}}",
+    "type": "overlay"
+  },
+  "slug": "vesper",
+  "source": "mri-services/index.html (lp-universitydiagnostic.com.zip download); RUMAH TOTO SLOT cloaked page on a Magento/Mothercare shell, no AMP version",
+  "version": 1
+}
