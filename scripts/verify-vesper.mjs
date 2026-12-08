@@ -60,6 +60,17 @@ check('html: canonical URL', html.includes('https://brandkamu.id/toto-4d/'))
 check('html: hero resolves to asset', html.includes('assets/placeholder-phone.jpg'))
 check('html: logo resolves to asset', html.includes('assets/logo-rumahtoto.webp'))
 check('html: favicon resolves to asset', html.includes('assets/favicon-rumahtoto.ico'))
+
+// Custom logo and favicon URLs must drive the header logo, JSON-LD logo,
+// footer logo, and favicon link. The template used to hardcode the file
+// names, so changing the Gambar fields did nothing.
+const customState = { ...pageState, logo_image_url: 'https://cdn.example/logo-baja.png', favicon: 'https://cdn.example/favicon-baja.ico' }
+const htmlCustom = buildTheme(template, manifest, customState, settings)
+check('html: custom logo drives header logo', htmlCustom.includes('<img src="https://cdn.example/logo-baja.png"'))
+check('html: custom logo drives JSON-LD logo', htmlCustom.includes('"logo": "https://cdn.example/logo-baja.png"'))
+check('html: custom favicon drives favicon link', htmlCustom.includes('<link rel="icon" type="image/x-icon" href="https://cdn.example/favicon-baja.ico">'))
+check('html: custom logo leaves no hardcoded logo', !htmlCustom.includes('logo-rumahtoto.webp'))
+check('html: custom favicon leaves no hardcoded favicon', !htmlCustom.includes('favicon-rumahtoto.ico'))
 check('html: title/H1 use the brand', html.includes('<title>Brand Kamu 🏆 Univer Situs Toto Slot Gacor')
 && html.includes('>Brand Kamu 🏆 Univer Situs Toto Slot Gacor'))
 check('html: meta description uses the brand',
