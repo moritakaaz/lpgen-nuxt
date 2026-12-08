@@ -5,15 +5,20 @@
  * Array pages, identical LP/AMP copy, the related-links block in human/BOT/
  * AMP and in the ZIP, then renders the built human page in sandboxed
  * Chromium via file:// and screenshots the related block.
+ * It also covers the three follow-up fixes: the description field in both
+ * manifests (Fix 1), the {keyword} placeholder in spun copy (Fix 2), and
+ * the styled Halaman Terkait block in human/BOT/AMP (Fix 3).
  *
  * Usage: node scripts/verify-pools-links.mjs
- * Writes: .verify/pools-links/toto-4d.html, shot-related-links.png
+ * Writes: .verify/pools-links/toto-4d.html,
+ *         .verify/pools-links/keyword-toto-4d.html,
+ *         shot-related-links.png, shot-pool-keyword.png
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { parsePoolText, spinText, hasUnresolvedSpintax, spinPoolSet } from '../app/utils/copyPool.ts'
 import { injectRelatedLinks, pickRelatedPages, renderRelatedBlock, RELATED_BLOCK_MARKER } from '../app/utils/internalLinks.ts'
-import { buildTheme, resolveAmpUrl } from '../app/utils/buildTheme.ts'
+import { buildTheme, buildSharedAmp, resolveAmpUrl } from '../app/utils/buildTheme.ts'
 import { buildBot } from '../app/utils/buildBot.ts'
 import { buildOutputsZip } from '../app/utils/zipExport.ts'
 import { slugify } from '../app/utils/importExport.ts'
@@ -63,6 +68,33 @@ const spunMany = new Set(Array.from({ length: 30 }, () => spinText('Situs {Gacor
 check('spintax: repeated spins vary', spunMany.size >= 3, `${spunMany.size} distinct of 30 spins`)
 check('spintax: spun line has no unresolved group', !hasUnresolvedSpintax(spinText(pools.title[0])))
 
+// --- Fix 2: {keyword} placeholder, replaced before spintax ---
+check('keyword: plain text keeps the phrase',
+  spinText('Main {keyword} hari ini', 'toto 4d') === 'Main toto 4d hari ini')
+const kwSpun = spinText('{Situs|Bandar} {keyword} {Gacor|Maxwin}', 'slot gacor')
+check('keyword: spintax still spins around the phrase',
+  /^(Situs|Bandar) slot gacor (Gacor|Maxwin)$/.test(kwSpun), kwSpun)
+check('keyword: empty keyword drops the placeholder',
+  spinText('A {keyword} B') === 'A  B' && !spinText('A {keyword} B').includes('{keyword}'))
+const kwPools = {
+  title: ['{keyword} {Gacor|Maxwin} Terpercaya'],
+  meta: ['Main {keyword} {hari ini|sekarang} di situs resmi'],
+  description: ['Panduan {keyword} terlengkap untuk pemain baru'],
+  brand: ['ROBOPRAGMA'],
+  image: []
+}
+const kwSet = spinPoolSet(kwPools, 0, 'toto 4d')
+check('keyword: pool set puts the phrase in title, meta, and description',
+  kwSet.title.startsWith('toto 4d') && kwSet.meta.includes('toto 4d') && kwSet.description.includes('toto 4d'),
+  JSON.stringify(kwSet))
+check('keyword: no literal placeholder left in the spun set',
+  !Object.values(kwSet).some(value => value.includes('{keyword}')))
+const kwSetNoPhrase = spinPoolSet(kwPools, 0)
+check('keyword: no phrase means no placeholder left',
+  !Object.values(kwSetNoPhrase).some(value => value.includes('{keyword}')))
+check('keyword: real spun values carry no placeholder',
+  [0, 1, 2, 3, 4].every(i => !Object.values(spinPoolSet(pools, i)).some(value => value.includes('{keyword}'))))
+
 // --- Pool set: sequential index, distinct pages ---
 const spunFive = [0, 1, 2, 3, 4].map(i => spinPoolSet(pools, i))
 const distinct = key => new Set(spunFive.map(spun => spun[key])).size
@@ -82,6 +114,16 @@ const arrayPages = phrases.map((phrase, i) => {
 check('array: phrase becomes the slug', arrayPages[0].slug === 'toto-4d' && arrayPages[3].slug === 'link-alternatif')
 check('array: 5 pages get distinct titles', new Set(arrayPages.map(p => p.title)).size === 5)
 check('array: 5 pages get distinct brands', new Set(arrayPages.map(p => p.brand)).size === 5)
+
+// --- Fix 1 + Fix 2: Array pages take the phrase through spinPoolSet ---
+const arrayPagesKw = phrases.map((phrase, i) => {
+  const spun = spinPoolSet(pools, i, phrase)
+  return { slug: slugify(phrase), title: spun.title, meta: spun.meta, description: spun.description, brand: spun.brand }
+})
+check('array: keyword pages get distinct descriptions',
+  new Set(arrayPagesKw.map(p => p.description)).size === 5)
+check('array: keyword pages carry no literal placeholder',
+  arrayPagesKw.every(p => !Object.values(p).some(value => value.includes('{keyword}'))))
 
 // --- Spun copy is identical between LP and AMP ---
 const manifest = JSON.parse(readFileSync(`${root}themes/midas/manifest.json`, 'utf8'))
@@ -104,6 +146,7 @@ const pageState = defaultState({
   brand: spun0.brand,
   title: spun0.title,
   meta_description: spun0.meta,
+  description: spun0.description,
   hero_image_url: spun0.image
 })
 const settings = {
@@ -120,6 +163,51 @@ check('lp-amp: spun brand is identical in LP and AMP', html.includes(spun0.brand
 check('lp-amp: spun values carry no braces into LP and AMP',
   !hasUnresolvedSpintax(spun0.title) && !hasUnresolvedSpintax(spun0.meta)
   && !hasUnresolvedSpintax(spun0.brand) && !hasUnresolvedSpintax(spun0.description))
+
+// --- Fix 1: description field in both manifests, tokenised in both templates ---
+const descFieldOf = manifestJson => manifestJson.fields.find(field => field.key === 'description')
+const midasDesc = descFieldOf(manifest)
+const vesperManifest = JSON.parse(readFileSync(`${root}themes/vesper/manifest.json`, 'utf8'))
+const vesperTemplate = readFileSync(`${root}themes/vesper/template.html`, 'utf8')
+const vesperDesc = descFieldOf(vesperManifest)
+check('fix1: Midas declares 50 fields with a description field',
+  manifest.fields.length === 50 && midasDesc?.label === 'Deskripsi'
+  && midasDesc?.token === '{{description}}' && midasDesc?.type === 'textarea',
+  `${manifest.fields.length} fields`)
+check('fix1: Vesper declares 38 fields with a description field',
+  vesperManifest.fields.length === 38 && vesperDesc?.label === 'Deskripsi'
+  && vesperDesc?.token === '{{description}}' && vesperDesc?.type === 'textarea',
+  `${vesperManifest.fields.length} fields`)
+check('fix1: description sits right after meta_description in both manifests',
+  manifest.fields[3]?.key === 'description' && manifest.fields[2]?.key === 'meta_description'
+  && vesperManifest.fields[3]?.key === 'description' && vesperManifest.fields[2]?.key === 'meta_description')
+check('fix1: defaults use the single-brace brand form',
+  midasDesc?.default.includes('{brand}') && !midasDesc?.default.includes('{{brand}}')
+  && vesperDesc?.default.includes('{brand}') && !vesperDesc?.default.includes('{{brand}}'))
+check('fix1: both templates carry exactly one description token',
+  template.split('{{description}}').length - 1 === 1
+  && vesperTemplate.split('{{description}}').length - 1 === 1)
+check('fix1: Vesper FAQ answer is untouched by the token swap',
+  vesperTemplate.includes('{{faq_a1}}') && vesperTemplate.includes('{{description}}</p>'))
+check('fix1: spun description fills the Midas article paragraph',
+  html.includes(`<p>${spun0.description}</p>`))
+// One spin fills both themes, so the same spun description lands in each human page.
+const vesperState = {}
+for (const field of vesperManifest.fields) {
+  if (field.default !== undefined) {
+    vesperState[field.key] = JSON.parse(JSON.stringify(field.default))
+  }
+}
+Object.assign(vesperState, {
+  brand: spun0.brand, title: spun0.title, meta_description: spun0.meta, description: spun0.description
+})
+const vesperHtml = buildTheme(vesperTemplate, vesperManifest, vesperState, settings)
+check('fix1: same spun description fills the Vesper article paragraph',
+  vesperHtml.includes(spun0.description))
+// Neither AMP template has a description slot. Its article copy stays
+// meta_description, so the check guards against a leaked token instead.
+check('fix1: built AMP carries no unresolved description token',
+  !ampHtml.includes('{{description}}') && !html.includes('{{description}}'))
 
 // --- Internal links: circular neighbor pick ---
 const pageTitles = ['Toto 4D', 'Slot Gacor', 'Toto Macau', 'Link Alternatif', 'Situs Toto', 'Bandar Togel', 'Live Casino']
@@ -151,6 +239,17 @@ check('links: double inject stays single', (injectRelatedLinks(injected, humanBl
 check('links: no body tag appends at the end', injectRelatedLinks('<p>hi</p>', humanBlock).endsWith(humanBlock))
 check('links: empty block leaves HTML unchanged', injectRelatedLinks(html, '') === html)
 
+// --- Fix 3: styled related block, inline styles for human/BOT, none for AMP ---
+const styleCount = block => (block.match(/style="/g) ?? []).length
+check('fix3: human block carries inline styles on nav, heading, list, and links',
+  styleCount(humanBlock) === 8, `${styleCount(humanBlock)} style attributes`)
+check('fix3: human block uses the dark card with a gold top border',
+  humanBlock.includes('background:#111111') && humanBlock.includes('border-top:3px solid #f8ad17'))
+check('fix3: AMP block carries zero inline style attributes',
+  styleCount(ampBlock) === 0 && ampBlock.includes('class="lpgen-related"'))
+check('fix3: AMP block keeps the heading and all 5 links',
+  (ampBlock.match(/<li>/g) ?? []).length === 5 && ampBlock.includes('Halaman Terkait'))
+
 // --- Build integration: human, BOT, AMP ---
 const botHtml = buildBot(bot, manifest, pageState, settings)
 const botLinked = injectRelatedLinks(botHtml, humanBlock)
@@ -159,6 +258,17 @@ check('links: BOT page carries the block', botBlock !== '' && (botBlock.match(/<
 const ampLinked = injectRelatedLinks(ampHtml, ampBlock)
 check('links: AMP page carries the block with AMP URLs', relatedBlockOf(ampLinked).includes('/slot-gacor/amp/'))
 check('links: block absent when the feature is off', !html.includes(RELATED_BLOCK_MARKER) && !botHtml.includes(RELATED_BLOCK_MARKER))
+
+// --- Fix 3: styling holds in BOT, in the AMP stylesheets, and in the ZIP ---
+check('fix3: BOT block carries the same inline styles as the human block',
+  botBlock.includes('style=') && botBlock.includes('background:#111111'))
+check('fix3: injected AMP block carries zero inline style attributes',
+  styleCount(relatedBlockOf(ampLinked)) === 0)
+const sharedAmpHtml = buildSharedAmp(readFileSync(`${root}themes/shared/amp.html`, 'utf8'), manifest, pageState, settings)
+check('fix3: shared AMP stylesheet styles the block in cyber red',
+  sharedAmpHtml.includes('.lpgen-related') && sharedAmpHtml.includes('#ff174b'))
+check('fix3: Midas AMP stylesheet styles the block in gold',
+  ampHtml.includes('.lpgen-related') && ampHtml.includes('#f8ad17'))
 
 // --- ZIP export with internal links ---
 const zipPages = relatedPages.map(page => ({
@@ -193,6 +303,8 @@ const zipOff = await buildOutputsZip({
 const zipOffFiles = await JSZip.loadAsync(await zipOff.blob.arrayBuffer())
 const zipOffHuman = await zipOffFiles.file('outputs/toto-4d/index.html').async('string')
 check('links: ZIP without the toggle has no block', !zipOffHuman.includes(RELATED_BLOCK_MARKER))
+check('fix3: ZIP human block is styled, ZIP AMP block has no inline style',
+  styleCount(zipHumanBlock) > 0 && styleCount(relatedBlockOf(zipAmp)) === 0)
 
 // --- Editor wiring (source checks) ---
 const editorSrc = readFileSync(`${root}app/pages/index.vue`, 'utf8')
@@ -200,6 +312,10 @@ check('editor: Pool Copy card exists', editorSrc.includes('Pool copy (spintax)')
 check('editor: Array loads the 10.057 keyword file', editorSrc.includes('array-10057.txt') && editorSrc.includes('loadBigArray'))
 check('editor: internal link settings exist', editorSrc.includes('Internal link') && editorSrc.includes('internalLinksOn') && editorSrc.includes('internalLinkCount'))
 check('editor: ZIP passes the link settings', editorSrc.includes('internalLinksOn: internalLinksOn.value'))
+check('editor: Array threads the phrase into spinPoolSet',
+  editorSrc.includes('spinPoolSet(pools.value, poolIndex.value, phrase)'))
+check('editor: Array applies the spun description when the theme declares it',
+  editorSrc.includes('state[descField.key] = spun.description'))
 
 // --- Write the staged page and screenshot the related block ---
 writeFileSync(`${outDir}/toto-4d.html`, injected)
@@ -223,26 +339,68 @@ try {
   await page.setViewport({ width: 1280, height: 900 })
   await page.goto(`file://${outDir}/toto-4d.html`, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await sleep(2000)
-  const probe = await page.evaluate((expectedTitle) => {
+  const probe = await page.evaluate((expectedTitle, expectedDescription) => {
     document.querySelector('#gacorPopup')?.remove()
     const block = document.querySelector('[data-lpgen-related]')
     const links = block ? [...block.querySelectorAll('a')] : []
+    const blockStyle = block ? getComputedStyle(block) : null
+    const heading = block?.querySelector('h2')
     return {
       title: document.title,
       titleMatchesPool: document.title === expectedTitle,
+      descriptionShown: [...document.querySelectorAll('p')].some(p => p.textContent.includes(expectedDescription)),
       blockPresent: Boolean(block),
       linkCount: links.length,
       hrefs: links.map(a => a.getAttribute('href')),
-      heading: block?.querySelector('h2')?.textContent ?? ''
+      heading: block?.querySelector('h2')?.textContent ?? '',
+      blockBackground: blockStyle?.backgroundColor ?? '',
+      blockBorderTop: blockStyle?.borderTopColor ?? '',
+      headingColor: heading ? getComputedStyle(heading).color : ''
     }
-  }, spun0.title)
+  }, spun0.title, spun0.description)
   check('browser: related block renders with 5 links', probe.blockPresent && probe.linkCount === 5, JSON.stringify(probe.hrefs))
   check('browser: page title is the spun pool title', probe.titleMatchesPool, probe.title.slice(0, 80))
+  check('browser: pool description shows in the article paragraph', probe.descriptionShown)
+  check('browser: related block renders dark with a gold top border',
+    probe.blockBackground === 'rgb(17, 17, 17)' && probe.blockBorderTop === 'rgb(248, 173, 23)',
+    `${probe.blockBackground} / ${probe.blockBorderTop}`)
+  check('browser: related heading renders gold', probe.headingColor === 'rgb(248, 173, 23)', probe.headingColor)
   check('browser: no self-link in the block', !probe.hrefs.includes('/toto-4d/'), probe.hrefs.join(','))
   await page.evaluate(() => document.querySelector('[data-lpgen-related]')?.scrollIntoView({ block: 'center' }))
   await sleep(500)
   await page.screenshot({ path: `${root}shot-related-links.png`, fullPage: true })
   console.log('wrote shot-related-links.png')
+  await page.close()
+
+  // Second staged page: synthetic pools with {keyword}, so the shot shows
+  // a title and a description that keep the Array phrase.
+  const kwState = defaultState({
+    brand: kwSet.brand,
+    title: kwSet.title,
+    meta_description: kwSet.meta,
+    description: kwSet.description,
+    hero_image_url: spun0.image
+  })
+  const kwInjected = injectRelatedLinks(buildTheme(template, manifest, kwState, settings), humanBlock)
+  writeFileSync(`${outDir}/keyword-toto-4d.html`, kwInjected)
+  const kwPage = await browser.newPage()
+  await kwPage.setViewport({ width: 1280, height: 900 })
+  await kwPage.goto(`file://${outDir}/keyword-toto-4d.html`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await sleep(2000)
+  const kwProbe = await kwPage.evaluate(() => {
+    document.querySelector('#gacorPopup')?.remove()
+    return {
+      title: document.title,
+      descriptionShown: [...document.querySelectorAll('p')].some(p => p.textContent.includes('toto 4d'))
+    }
+  })
+  check('browser: keyword title keeps the Array phrase', kwProbe.title.toLowerCase().includes('toto 4d'), kwProbe.title.slice(0, 80))
+  check('browser: keyword description keeps the Array phrase', kwProbe.descriptionShown)
+  await kwPage.evaluate(() => document.querySelector('[data-lpgen-related]')?.scrollIntoView({ block: 'center' }))
+  await sleep(500)
+  await kwPage.screenshot({ path: `${root}shot-pool-keyword.png`, fullPage: true })
+  console.log('wrote shot-pool-keyword.png')
+  await kwPage.close()
 } finally {
   await browser.close()
 }
