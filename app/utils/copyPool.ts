@@ -168,3 +168,43 @@ export function spinPoolSet(pools: PoolSet, index: number, keyword = ''): SpunPo
     image: pick(pools.image, false)
   }
 }
+
+/** One previewed Array page: the phrase plus its spun pool values. */
+export interface ArrayPreviewRow {
+  phrase: string
+  title: string
+  meta: string
+  description: string
+  brand: string
+  image: string
+}
+
+/**
+ * Preview what Array pages would get: one row per phrase, spun from the
+ * pool index onward. The rows are stored, so creating the pages uses
+ * exactly the previewed values. Re-spinning the same rows re-rolls the
+ * random picks without moving the pool index. Without pools, a row just
+ * keeps the phrase as its title and the current brand.
+ */
+export function previewArrayPages(
+  pools: PoolSet,
+  phrases: string[],
+  startIndex: number,
+  usePool: boolean,
+  fallbackBrand: string
+): ArrayPreviewRow[] {
+  return phrases.map((phrase, offset) => {
+    if (!usePool) {
+      return { phrase, title: phrase, meta: '', description: '', brand: fallbackBrand, image: '' }
+    }
+    const spun = spinPoolSet(pools, startIndex + offset, phrase)
+    return {
+      phrase,
+      title: spun.title || phrase,
+      meta: spun.meta,
+      description: spun.description,
+      brand: spun.brand || fallbackBrand,
+      image: spun.image
+    }
+  })
+}

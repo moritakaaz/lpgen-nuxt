@@ -30,9 +30,10 @@ import {
   emptyPoolSet,
   fetchPoolSet,
   parsePoolText,
-  spinPoolSet,
+  previewArrayPages,
   POOL_KEYS,
   POOL_LABELS,
+  type ArrayPreviewRow,
   type PoolKey,
   type PoolSet
 } from '~/utils/copyPool'
@@ -1258,37 +1259,64 @@ function selectNoPhrases() {
   selectedPhrases.value = new Set()
 }
 
+// The Array spin preview: one row per selected phrase with its spun pool
+// values. It regenerates when the selection or the pool switch changes, so
+// it always shows what creating the pages would use right now. Re-spinning
+// re-rolls the random picks without moving the pool index.
+const arrayPreview = ref<ArrayPreviewRow[]>([])
+
+function generateArrayPreview() {
+  const selected = arrayPhrases.value.filter(phrase => selectedPhrases.value.has(phrase))
+  arrayPreview.value = previewArrayPages(
+    pools.value,
+    selected,
+    poolIndex.value,
+    usePool.value && poolsLoaded.value,
+    currentBrand.value
+  )
+}
+
+watch([selectedPhrases, usePool], () => {
+  generateArrayPreview()
+})
+
 function createPagesFromArray() {
   const selected = arrayPhrases.value.filter(phrase => selectedPhrases.value.has(phrase))
+  if (selected.length === 0) {
+    return
+  }
+  if (arrayPreview.value.length !== selected.length
+    || !arrayPreview.value.every((row, i) => row.phrase === selected[i])) {
+    generateArrayPreview()
+  }
   const manifest = activeTheme.value?.manifest
   const descField = manifest ? (fieldByKey(manifest, 'description') ?? fieldByKey(manifest, 'deskripsi')) : undefined
   const heroField = manifest ? fieldByKey(manifest, 'hero_image_url') : undefined
-  for (const phrase of selected) {
-    const state: Partial<PageState> = { title: phrase }
-    let brand = currentBrand.value
-    if (usePool.value && poolsLoaded.value) {
-      const spun = spinPoolSet(pools.value, poolIndex.value, phrase)
-      poolIndex.value++
-      if (spun.title) {
-        state.title = spun.title
-      }
-      if (spun.meta) {
-        state.meta_description = spun.meta
-      }
-      if (spun.description && descField) {
-        state[descField.key] = spun.description
-      }
-      if (spun.brand) {
-        state.brand = spun.brand
-        brand = spun.brand
-      }
-      if (spun.image && heroField) {
-        state.hero_image_url = spun.image
-      }
+  const h1Field = manifest ? fieldByKey(manifest, 'h1') : undefined
+  const poolsUsed = usePool.value && poolsLoaded.value
+  for (const row of arrayPreview.value) {
+    const state: Partial<PageState> = { title: row.title }
+    // The template uses identical title and H1 copy, so the spun title
+    // fills both. Both stay editable on their own afterwards.
+    if (h1Field) {
+      state.h1 = row.title
     }
-    addPage({ slug: slugify(phrase), brand, state })
+    if (row.meta) {
+      state.meta_description = row.meta
+    }
+    if (row.description && descField) {
+      state[descField.key] = row.description
+    }
+    if (row.image && heroField) {
+      state.hero_image_url = row.image
+    }
+    addPage({ slug: slugify(row.phrase), brand: row.brand, state })
+  }
+  if (poolsUsed) {
+    poolIndex.value += arrayPreview.value.length
   }
   selectedPhrases.value = new Set()
+  arrayPreview.value = []
 }
 
 function onLinkCountInput(value: string) {
@@ -2223,6 +2251,62 @@ const activePanel = ref('konten')
                   >
                     Belum ada frasa. Tempel daftar keyword atau unggah array.txt.
                   </p>
+                  <div v-if="arrayPreview.length">
+                    <div class="mb-1 flex items-center justify-between">
+                      <span class="text-xs font-medium">Preview spin ({{ arrayPreview.length }} halaman)</span>
+                      <button
+                        v-if="usePool && poolsLoaded"
+                        type="button"
+                        class="text-xs text-primary"
+                        @click="generateArrayPreview"
+                      >
+                        Spin ulang
+                      </button>
+                    </div>
+                    <p class="mb-1 text-xs text-muted">
+                      H1 mengikuti judul. Buat halaman memakai nilai di bawah ini.
+                    </p>
+                    <div class="max-h-64 overflow-y-auto rounded-lg border border-default">
+                      <table class="w-full text-xs">
+                        <thead>
+                          <tr class="border-b border-default text-left text-muted">
+                            <th class="px-2 py-1 font-medium">
+                              Keyword
+                            </th>
+                            <th class="px-2 py-1 font-medium">
+                              Judul
+                            </th>
+                            <th class="px-2 py-1 font-medium">
+                              Brand
+                            </th>
+                            <th class="px-2 py-1 font-medium">
+                              Gambar
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr
+                            v-for="row in arrayPreview"
+                            :key="row.phrase"
+                            class="border-b border-default align-top last:border-b-0"
+                          >
+                            <td class="px-2 py-1">
+                              {{ row.phrase }}
+                            </td>
+                            <td class="px-2 py-1">
+                              {{ row.title }}
+                            </td>
+                            <td class="whitespace-nowrap px-2 py-1">
+                              {{ row.brand }}
+                            </td>
+                            <td class="max-w-40 truncate px-2 py-1 text-muted">
+                              {{ row.image || '—' }}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                   <UButton
                     icon="i-lucide-list-plus"
                     label="Buat halaman dari yang dipilih"
