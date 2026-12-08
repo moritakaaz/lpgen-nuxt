@@ -22,7 +22,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { buildTheme, canonicalUrlFor } from '../app/utils/buildTheme.ts'
+import { buildTheme } from '../app/utils/buildTheme.ts'
 import { buildOutputsZip } from '../app/utils/zipExport.ts'
 import JSZip from 'jszip'
 
