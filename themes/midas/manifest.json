@@ -50,6 +50,13 @@
       "default": "{brand} hadir sebagai situs Slot777 resmi yang menyediakan link slot gacor paling viral gampang menang hari ini dengan akses cepat serta sistem responsif untuk pengalaman bermain slot 777 yang lancar dan praktis."
     },
     {
+      "key": "description",
+      "label": "Deskripsi",
+      "token": "{{description}}",
+      "type": "textarea",
+      "default": "<a href=\"{{canonical}}\" style=\"color: #f1cd00;\">{brand}</a> hadir sebagai situs slot777 resmi yang menawarkan kemudahan akses, performa sistem yang konsisten, serta desain responsif untuk memberikan kenyamanan saat menelusuri berbagai pilihan permainan. Dengan dukungan teknologi modern dan pengoptimalan infrastruktur server secara berkelanjutan, layanan slot777 dirancang agar dapat dijelajahi secara praktis melalui smartphone, tablet, laptop, maupun desktop dengan tampilan yang ringan dan navigasi yang mudah digunakan."
+    },
+    {
       "key": "h1",
       "label": "H1",
       "token": "{{h1}}",

@@ -27,6 +27,13 @@
       "type": "textarea"
     },
     {
+      "default": "<strong><a style=\"color: #ff69b4;\" href=\"{{canonical_url}}\">{brand}</a></strong> hadir dengan situs toto slot yang mengangkat pembahasan slot gacor hari ini dari sisi karakteristik dan mekanisme permainan. Istilah gacor saja rasanya belum cukup kalau karakter setiap permainan masih belum dipahami. Karena itu, pembahasan mengenai fitur scatter, free spin, hingga multiplier dikemas dengan informasi yang lebih terarah dan mudah dipahami. Konsep tersebut menjadi bagian dari identitas {brand} dalam menyajikan informasi seputar slot gacor dengan sudut pandang yang nggak monoton.",
+      "key": "description",
+      "label": "Deskripsi",
+      "token": "{{description}}",
+      "type": "textarea"
+    },
+    {
       "default": "{brand} 🏆 Univer Situs Toto Slot Gacor #1 Server Thailand Gampang Maxwin Hari Ini",
       "hint": "Kosongkan bila ingin memakai Judul sebagai H1.",
       "key": "h1",
