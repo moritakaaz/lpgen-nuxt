@@ -161,7 +161,7 @@
       "label": "Gambar game AMP 1 (Zeus)",
       "token": "{{amp_game1_image}}",
       "type": "image",
-      "default": "zeus.gif",
+      "default": "https://veldrive.com/A9rT5BCi/zeus.gif",
       "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
     },
     {
@@ -169,7 +169,7 @@
       "label": "Gambar game AMP 2 (Mahjong Wins)",
       "token": "{{amp_game2_image}}",
       "type": "image",
-      "default": "mahjongwins.gif",
+      "default": "https://veldrive.com/A9rT5BCi/mahjongwins.gif",
       "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
     },
     {
@@ -177,7 +177,7 @@
       "label": "Gambar game AMP 3 (Starlight Princess)",
       "token": "{{amp_game3_image}}",
       "type": "image",
-      "default": "starlight.gif",
+      "default": "https://veldrive.com/A9rT5BCi/starlight.gif",
       "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
     },
     {
@@ -185,7 +185,7 @@
       "label": "Gambar game AMP 4 (Athena)",
       "token": "{{amp_game4_image}}",
       "type": "image",
-      "default": "athena.gif",
+      "default": "https://veldrive.com/A9rT5BCi/athena.gif",
       "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
     },
     {
@@ -193,7 +193,7 @@
       "label": "Gambar game AMP 5 (Sugar Rush)",
       "token": "{{amp_game5_image}}",
       "type": "image",
-      "default": "sugarrush.gif",
+      "default": "https://veldrive.com/A9rT5BCi/sugarrush.gif",
       "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
     },
     {
@@ -201,7 +201,7 @@
       "label": "Gambar game AMP 6 (Gatotkaca)",
       "token": "{{amp_game6_image}}",
       "type": "image",
-      "default": "gatotkaca.gif",
+      "default": "https://veldrive.com/A9rT5BCi/gatotkaca.gif",
       "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
     },
     {
