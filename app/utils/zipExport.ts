@@ -11,6 +11,12 @@ import {
   type ThemeManifest
 } from './buildTheme.ts'
 import { buildHtaccess, injectHumanRedirect, type GeoMode } from './geoCloak.ts'
+import {
+  injectRelatedLinks,
+  pickRelatedPages,
+  renderRelatedBlock,
+  type RelatedPage
+} from './internalLinks.ts'
 
 export interface ZipPage {
   slug: string
@@ -32,6 +38,8 @@ export interface BuildOutputsZipInput {
   cloakOn: boolean
   cloakUrl: string
   mobileAmpOn: boolean
+  internalLinksOn?: boolean
+  internalLinkCount?: number
   assetFiles: string[]
   fetchAsset: (relPath: string) => Promise<ArrayBuffer | null>
 }
@@ -142,7 +150,22 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
     pages: htaccessPages
   })
 
-  for (const { page, ampPath, placement } of placements) {
+  // Internal links: one related block per page, built from the full page
+  // list. Human links are relative; AMP links point to the AMP URLs.
+  const relatedPages: RelatedPage[] = input.pages.map((page) => {
+    const settings: BuildSettings = {
+      domainDasar: input.domainBase,
+      domainTujuan: '',
+      slug: page.slug,
+      assetBase: '',
+      ampPath: ampPathFor(page.state)
+    }
+    const title = typeof page.state.title === 'string' && page.state.title ? page.state.title : page.slug
+    return { slug: page.slug, title, ampUrl: resolveAmpUrl(page.state, settings) }
+  })
+  const linkCount = input.internalLinkCount ?? 5
+
+  for (const [pageIndex, { page, ampPath, placement }] of placements.entries()) {
     const htmlSettings: BuildSettings = {
       domainDasar: input.domainBase,
       domainTujuan: input.domainTujuan,
@@ -154,13 +177,19 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
     if (input.cloakOn) {
       html = injectHumanRedirect(html, input.cloakUrl)
     }
+    if (input.internalLinksOn) {
+      html = injectRelatedLinks(html, renderRelatedBlock(pickRelatedPages(relatedPages, pageIndex, linkCount), false))
+    }
     addFile(`outputs/${page.slug}/index.html`, html)
     if (input.ampHtml) {
       const depth = placement.dir.split('/').length
       const ampSettings: BuildSettings = { ...htmlSettings, assetBase: `${'../'.repeat(depth)}assets/` }
-      const ampDoc = input.ampShared
+      let ampDoc = input.ampShared
         ? buildSharedAmp(input.ampHtml, input.manifest, page.state, ampSettings)
         : buildTheme(input.ampHtml, input.manifest, page.state, ampSettings)
+      if (input.internalLinksOn) {
+        ampDoc = injectRelatedLinks(ampDoc, renderRelatedBlock(pickRelatedPages(relatedPages, pageIndex, linkCount), true))
+      }
       addFile(`outputs/${placement.dir}/index.html`, ampDoc)
     }
     const settings: BuildSettings = {

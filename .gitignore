@@ -28,3 +28,6 @@ public/themes
 
 # User keyword data (uploaded/pasted in the Array tab, never committed)
 array.txt
+
+# User copy pools (title/meta/description/brand/image variants + keyword lists, never committed)
+public/pools

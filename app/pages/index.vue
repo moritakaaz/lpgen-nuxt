@@ -9,6 +9,7 @@ import {
   defaultPageState,
   fieldByKey,
   findUnresolvedManifestTokens,
+  resolveAmpUrl,
   resolveImageValue,
   type BuildSettings,
   type PageState,
@@ -23,6 +24,22 @@ import {
   slugify
 } from '~/utils/importExport'
 import { buildBot } from '~/utils/buildBot'
+import {
+  emptyPoolSet,
+  fetchPoolSet,
+  parsePoolText,
+  spinPoolSet,
+  POOL_KEYS,
+  POOL_LABELS,
+  type PoolKey,
+  type PoolSet
+} from '~/utils/copyPool'
+import {
+  injectRelatedLinks,
+  pickRelatedPages,
+  renderRelatedBlock,
+  type RelatedPage
+} from '~/utils/internalLinks'
 import {
   geoActive,
   geoHtaccessLines,
@@ -66,6 +83,21 @@ const geoMode = ref<GeoMode>('off')
 const geoCountriesText = ref('')
 const cloakOn = ref(false)
 const cloakUrl = ref(domainTarget.value)
+
+// Copy pools (spintax) + internal links. Pools load from /pools/*.txt at
+// runtime; internal links default off. Both persist in the draft.
+const pools = ref<PoolSet>(emptyPoolSet())
+const poolsReady = ref(false)
+const usePool = ref(true)
+const poolIndex = ref(0)
+const poolNote = ref('')
+const poolPasteText = ref('')
+const poolPasteKey = ref<PoolKey>('title')
+const internalLinksOn = ref(false)
+const internalLinkCount = ref(5)
+
+const CUSTOM_POOLS_KEY = 'lpgen-nuxt-pools-v1'
+const customPools = ref<Partial<PoolSet>>({})
 
 interface PageEntry {
   slug: string
@@ -265,6 +297,10 @@ interface DraftData {
   cloakOn?: boolean
   cloakUrl?: string
   mobileAmpOn?: boolean
+  poolIndex?: number
+  usePool?: boolean
+  internalLinksOn?: boolean
+  internalLinkCount?: number
 }
 
 function serializeDraft(): DraftData {
@@ -280,6 +316,10 @@ function serializeDraft(): DraftData {
     cloakOn: cloakOn.value,
     cloakUrl: cloakUrl.value,
     mobileAmpOn: mobileAmpOn.value,
+    poolIndex: poolIndex.value,
+    usePool: usePool.value,
+    internalLinksOn: internalLinksOn.value,
+    internalLinkCount: internalLinkCount.value,
     pages: pages.value.map(page => ({ slug: page.slug, brand: page.brand, state: cloneState(page.state) }))
   }
 }
@@ -356,6 +396,18 @@ function applySavedState(data: unknown): boolean {
   if (typeof saved.mobileAmpOn === 'boolean') {
     mobileAmpOn.value = saved.mobileAmpOn
   }
+  if (typeof saved.poolIndex === 'number' && saved.poolIndex >= 0) {
+    poolIndex.value = Math.floor(saved.poolIndex)
+  }
+  if (typeof saved.usePool === 'boolean') {
+    usePool.value = saved.usePool
+  }
+  if (typeof saved.internalLinksOn === 'boolean') {
+    internalLinksOn.value = saved.internalLinksOn
+  }
+  if (typeof saved.internalLinkCount === 'number' && saved.internalLinkCount >= 1 && saved.internalLinkCount <= 20) {
+    internalLinkCount.value = Math.floor(saved.internalLinkCount)
+  }
   if (saved.geoMode === 'off' || saved.geoMode === 'block' || saved.geoMode === 'allow') {
     geoMode.value = saved.geoMode
   }
@@ -417,6 +469,10 @@ function resetDraft() {
   cloakOn.value = false
   cloakUrl.value = DEFAULT_DOMAIN_TARGET
   mobileAmpOn.value = false
+  poolIndex.value = 0
+  usePool.value = true
+  internalLinksOn.value = false
+  internalLinkCount.value = 5
   pages.value = defaultPages()
   activePage.value = 0
   const entry = pages.value[0]
@@ -435,6 +491,8 @@ function resetSettings() {
   cloakOn.value = false
   cloakUrl.value = DEFAULT_DOMAIN_TARGET
   mobileAmpOn.value = false
+  internalLinksOn.value = false
+  internalLinkCount.value = 5
   restoreNote.value = ''
 }
 
@@ -462,7 +520,7 @@ function restoreBackup() {
 }
 
 watch(
-  [domainBase, domainTarget, slug, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn],
+  [domainBase, domainTarget, slug, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn, usePool, poolIndex, internalLinksOn, internalLinkCount],
   () => scheduleDraftSave(),
   { deep: true }
 )
@@ -476,6 +534,7 @@ onMounted(() => {
   } catch {
     hasBackup.value = false
   }
+  loadCustomPools()
   loadDraft()
 })
 
@@ -520,6 +579,7 @@ async function loadThemeContent() {
 onMounted(async () => {
   loadThemeContent()
   sharedAmpHtml.value = await fetchSharedAmp()
+  await loadPools()
 })
 
 watch(activeThemeSlug, () => {
@@ -530,6 +590,141 @@ watch(activeThemeSlug, () => {
   }
   loadThemeContent()
 })
+
+// ---------------------------------------------------------------------------
+// Copy pools (spintax). The built-in pools load from /pools/*.txt; a pool
+// replaced by upload or paste is kept in localStorage and wins over the
+// built-in file until it is reset.
+// ---------------------------------------------------------------------------
+const poolsLoaded = computed(() => POOL_KEYS.some(key => pools.value[key].length > 0))
+const poolSummary = computed(() => POOL_KEYS.map(key => `${POOL_LABELS[key]} ${pools.value[key].length}`).join(' · '))
+
+function loadCustomPools() {
+  if (!import.meta.client) {
+    return
+  }
+  try {
+    const raw = localStorage.getItem(CUSTOM_POOLS_KEY)
+    if (!raw) {
+      return
+    }
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') {
+      return
+    }
+    const next: Partial<PoolSet> = {}
+    for (const key of POOL_KEYS) {
+      const lines = (parsed as Record<string, unknown>)[key]
+      if (Array.isArray(lines)) {
+        next[key] = lines.filter((line): line is string => typeof line === 'string')
+      }
+    }
+    customPools.value = next
+  } catch {
+    // A corrupt override is ignored; the built-in pools still load.
+  }
+}
+
+function saveCustomPools() {
+  if (!import.meta.client) {
+    return
+  }
+  try {
+    localStorage.setItem(CUSTOM_POOLS_KEY, JSON.stringify(customPools.value))
+  } catch {
+    // Storage errors must not block the editor.
+  }
+}
+
+async function loadPools() {
+  const defaults = await fetchPoolSet()
+  const merged: PoolSet = { ...defaults }
+  for (const key of POOL_KEYS) {
+    const custom = customPools.value[key]
+    if (custom && custom.length > 0) {
+      merged[key] = custom
+    }
+  }
+  pools.value = merged
+  poolsReady.value = true
+  if (!poolsLoaded.value) {
+    poolNote.value = 'Pool tidak ditemukan di /pools/.'
+  }
+}
+
+function isPoolCustom(key: PoolKey): boolean {
+  return (customPools.value[key]?.length ?? 0) > 0
+}
+
+function replacePool(key: PoolKey, lines: string[]) {
+  customPools.value = { ...customPools.value, [key]: lines }
+  pools.value = { ...pools.value, [key]: lines }
+  saveCustomPools()
+}
+
+function onPoolFile(key: PoolKey, event: Event) {
+  const file = (event.target as HTMLInputElement | null)?.files?.[0]
+  if (!file) {
+    return
+  }
+  file.text().then((text) => {
+    const lines = parsePoolText(text)
+    if (lines.length === 0) {
+      poolNote.value = `${POOL_LABELS[key]}: file kosong, pool tidak diganti.`
+      return
+    }
+    replacePool(key, lines)
+    poolNote.value = `${POOL_LABELS[key]} diganti dari file (${lines.length} variasi).`
+  })
+}
+
+function onPoolPaste() {
+  const lines = parsePoolText(poolPasteText.value)
+  if (lines.length === 0) {
+    poolNote.value = 'Tempelan kosong, pool tidak diganti.'
+    return
+  }
+  const key = poolPasteKey.value
+  replacePool(key, lines)
+  poolPasteText.value = ''
+  poolNote.value = `${POOL_LABELS[key]} diganti dari tempelan (${lines.length} variasi).`
+}
+
+function resetPoolToDefault(key: PoolKey) {
+  const next: Partial<PoolSet> = {}
+  for (const poolKey of POOL_KEYS) {
+    if (poolKey !== key) {
+      const lines = customPools.value[poolKey]
+      if (lines) {
+        next[poolKey] = lines
+      }
+    }
+  }
+  customPools.value = next
+  saveCustomPools()
+  loadPools()
+  poolNote.value = `${POOL_LABELS[key]} dikembalikan ke bawaan.`
+}
+
+const bigArrayNote = ref('')
+
+async function loadBigArray() {
+  try {
+    const res = await fetch('/pools/array-10057.txt')
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`)
+    }
+    const text = await res.text()
+    const lines = text.split(/\r?\n/)
+      .map(line => line.trim().replace(/,$/, '').replace(/^"|"$/g, '').trim())
+      .filter(line => line !== '')
+    arrayText.value = [...new Set(lines)].join('\n')
+    arrayFileName.value = 'array-10057.txt (bawaan, 10.057 keyword)'
+    bigArrayNote.value = ''
+  } catch {
+    bigArrayNote.value = 'Gagal memuat array-10057.txt.'
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Build (generic builder; preview resolves assets to the served public
@@ -550,18 +745,43 @@ const downloadSettings = computed<BuildSettings>(() => ({
   assetBase: 'assets/'
 }))
 
+// Internal links: the block is built from the current page list, so the
+// active page contributes its live editor state for its title and AMP URL.
+const relatedPages = computed<RelatedPage[]>(() => pages.value.map((page, i) => {
+  const state = i === activePage.value ? pageState.value : page.state
+  const title = typeof state.title === 'string' && state.title ? state.title : page.slug
+  const ampSettings: BuildSettings = {
+    domainDasar: domainBase.value,
+    domainTujuan: domainTarget.value,
+    slug: page.slug,
+    assetBase: previewAssetBase.value,
+    ampPath: ampPathFor(state)
+  }
+  return { slug: page.slug, title, ampUrl: resolveAmpUrl(state, ampSettings) }
+}))
+
+function withRelatedLinks(html: string, amp: boolean): string {
+  if (!internalLinksOn.value || pages.value.length <= 1) {
+    return html
+  }
+  const targets = pickRelatedPages(relatedPages.value, activePage.value, internalLinkCount.value)
+  return injectRelatedLinks(html, renderRelatedBlock(targets, amp))
+}
+
 const builtHtml = computed(() => {
   const theme = activeTheme.value
-  return theme && templateHtml.value ? buildTheme(templateHtml.value, theme.manifest, pageState.value, buildSettings.value) : ''
+  const html = theme && templateHtml.value ? buildTheme(templateHtml.value, theme.manifest, pageState.value, buildSettings.value) : ''
+  return withRelatedLinks(html, false)
 })
 const builtAmp = computed(() => {
   const theme = activeTheme.value
   if (!theme || !ampHtmlResolved.value) {
     return ''
   }
-  return ampSource.value === 'shared'
+  const html = ampSource.value === 'shared'
     ? buildSharedAmp(ampHtmlResolved.value, theme.manifest, pageState.value, buildSettings.value)
     : buildTheme(ampHtmlResolved.value, theme.manifest, pageState.value, buildSettings.value)
+  return withRelatedLinks(html, true)
 })
 const builtHtmlDownload = computed(() => {
   const theme = activeTheme.value
@@ -571,24 +791,28 @@ const builtHtmlDownload = computed(() => {
   const html = buildTheme(templateHtml.value, theme.manifest, pageState.value, downloadSettings.value)
   // Cloaking goes into the DOWNLOADED human HTML only: never the preview
   // (builtHtml), never AMP, never the bot page.
-  return cloakOn.value ? injectHumanRedirect(html, cloakUrl.value) : html
+  const cloaked = cloakOn.value ? injectHumanRedirect(html, cloakUrl.value) : html
+  return withRelatedLinks(cloaked, false)
 })
 const builtAmpDownload = computed(() => {
   const theme = activeTheme.value
   if (!theme || !ampHtmlResolved.value) {
     return ''
   }
-  return ampSource.value === 'shared'
+  const html = ampSource.value === 'shared'
     ? buildSharedAmp(ampHtmlResolved.value, theme.manifest, pageState.value, downloadSettings.value)
     : buildTheme(ampHtmlResolved.value, theme.manifest, pageState.value, downloadSettings.value)
+  return withRelatedLinks(html, true)
 })
 const builtBot = computed(() => {
   const theme = activeTheme.value
-  return theme && botHtml.value ? buildBot(botHtml.value, theme.manifest, pageState.value, downloadSettings.value) : ''
+  const html = theme && botHtml.value ? buildBot(botHtml.value, theme.manifest, pageState.value, downloadSettings.value) : ''
+  return withRelatedLinks(html, false)
 })
 const builtBotPreview = computed(() => {
   const theme = activeTheme.value
-  return theme && botHtml.value ? buildBot(botHtml.value, theme.manifest, pageState.value, buildSettings.value) : ''
+  const html = theme && botHtml.value ? buildBot(botHtml.value, theme.manifest, pageState.value, buildSettings.value) : ''
+  return withRelatedLinks(html, false)
 })
 
 const geoCountries = computed(() => parseCountryList(geoCountriesText.value))
@@ -855,6 +1079,8 @@ async function downloadZip() {
       cloakOn: cloakOn.value,
       cloakUrl: cloakUrl.value,
       mobileAmpOn: mobileAmpOn.value,
+      internalLinksOn: internalLinksOn.value,
+      internalLinkCount: internalLinkCount.value,
       assetFiles: assetFiles.value,
       fetchAsset: async (relPath) => {
         const res = await fetch(`/themes/${theme.manifest.slug}/assets/${relPath}`)
@@ -1014,10 +1240,40 @@ function selectNoPhrases() {
 
 function createPagesFromArray() {
   const selected = arrayPhrases.value.filter(phrase => selectedPhrases.value.has(phrase))
+  const manifest = activeTheme.value?.manifest
+  const descField = manifest ? (fieldByKey(manifest, 'description') ?? fieldByKey(manifest, 'deskripsi')) : undefined
+  const heroField = manifest ? fieldByKey(manifest, 'hero_image_url') : undefined
   for (const phrase of selected) {
-    addPage({ slug: slugify(phrase), brand: currentBrand.value, state: { title: phrase } })
+    const state: Partial<PageState> = { title: phrase }
+    let brand = currentBrand.value
+    if (usePool.value && poolsLoaded.value) {
+      const spun = spinPoolSet(pools.value, poolIndex.value)
+      poolIndex.value++
+      if (spun.title) {
+        state.title = spun.title
+      }
+      if (spun.meta) {
+        state.meta_description = spun.meta
+      }
+      if (spun.description && descField) {
+        state[descField.key] = spun.description
+      }
+      if (spun.brand) {
+        state.brand = spun.brand
+        brand = spun.brand
+      }
+      if (spun.image && heroField) {
+        state.hero_image_url = spun.image
+      }
+    }
+    addPage({ slug: slugify(phrase), brand, state })
   }
   selectedPhrases.value = new Set()
+}
+
+function onLinkCountInput(value: string) {
+  const n = Math.round(Number(value))
+  internalLinkCount.value = Number.isFinite(n) ? Math.min(20, Math.max(1, n)) : 5
 }
 
 // --- Right panel: tabs ---
@@ -1787,6 +2043,34 @@ const activePanel = ref('konten')
                   </p>
                 </div>
               </UCard>
+
+              <UCard>
+                <template #header>
+                  <h3 class="text-sm font-semibold">
+                    Internal link
+                  </h3>
+                </template>
+                <div class="space-y-3">
+                  <USwitch
+                    v-model="internalLinksOn"
+                    label="Tautkan halaman satu sama lain (Halaman Terkait)"
+                  />
+                  <div>
+                    <label class="mb-1 block text-xs font-medium">Jumlah link per halaman</label>
+                    <UInput
+                      :model-value="String(internalLinkCount)"
+                      type="number"
+                      min="1"
+                      max="20"
+                      class="w-full"
+                      @update:model-value="onLinkCountInput(String($event ?? ''))"
+                    />
+                    <p class="mt-1 text-xs text-muted">
+                      {{ internalLinksOn ? `Aktif: tiap halaman menautkan ke ${internalLinkCount} halaman berikut (melingkar). Blok disisipkan sebelum tag penutup body di HTML, BOT, dan AMP.` : 'Nonaktif: tidak ada blok link antar halaman.' }}
+                    </p>
+                  </div>
+                </div>
+              </UCard>
             </div>
           </div>
 
@@ -1826,6 +2110,20 @@ const activePanel = ref('konten')
                       {{ arrayFileName }} dimuat ke kolom di atas.
                     </p>
                   </div>
+                  <UButton
+                    icon="i-lucide-database"
+                    label="Muat array 10.057 keyword (bawaan)"
+                    color="neutral"
+                    variant="outline"
+                    block
+                    @click="loadBigArray"
+                  />
+                  <p
+                    v-if="bigArrayNote"
+                    class="text-xs text-muted"
+                  >
+                    {{ bigArrayNote }}
+                  </p>
                   <div v-if="arrayPhrases.length">
                     <div class="mb-1 flex items-center justify-between">
                       <span class="text-xs font-medium">{{ arrayPhrases.length }} frasa · {{ selectedPhrases.size }} dipilih</span>
@@ -1873,6 +2171,79 @@ const activePanel = ref('konten')
                     block
                     @click="createPagesFromArray"
                   />
+                </div>
+              </UCard>
+
+              <UCard>
+                <template #header>
+                  <h3 class="text-sm font-semibold">
+                    Pool copy (spintax)
+                  </h3>
+                  <p class="mt-0.5 text-xs text-muted">
+                    Satu variasi per baris. Tiap halaman dari Array mengambil variasi berikutnya lalu di-spin {a|b|c} satu kali. Hasil spin dipakai sama untuk LP dan AMP.
+                  </p>
+                </template>
+                <div class="space-y-3">
+                  <p class="text-xs text-muted">
+                    {{ poolsReady ? poolSummary : 'Memuat pool…' }}
+                  </p>
+                  <div
+                    v-for="key in POOL_KEYS"
+                    :key="key"
+                    class="flex items-center gap-2"
+                  >
+                    <span class="w-28 shrink-0 text-xs font-medium">{{ POOL_LABELS[key] }}</span>
+                    <span class="w-20 shrink-0 text-xs text-muted">{{ pools[key].length }} variasi</span>
+                    <input
+                      type="file"
+                      accept=".txt,text/plain"
+                      class="min-w-0 flex-1 text-xs"
+                      @change="onPoolFile(key, $event)"
+                    >
+                    <button
+                      v-if="isPoolCustom(key)"
+                      type="button"
+                      class="shrink-0 text-xs text-primary"
+                      @click="resetPoolToDefault(key)"
+                    >
+                      Bawaan
+                    </button>
+                  </div>
+                  <div>
+                    <label class="mb-1 block text-xs font-medium">Tempel pool (satu variasi per baris)</label>
+                    <UTextarea
+                      v-model="poolPasteText"
+                      :rows="3"
+                      class="w-full"
+                    />
+                    <div class="mt-2 flex gap-2">
+                      <USelect
+                        v-model="poolPasteKey"
+                        :items="POOL_KEYS.map(key => ({ label: POOL_LABELS[key], value: key }))"
+                        class="w-40"
+                      />
+                      <UButton
+                        label="Ganti pool dari tempelan"
+                        color="primary"
+                        variant="soft"
+                        :disabled="!poolPasteText.trim()"
+                        @click="onPoolPaste"
+                      />
+                    </div>
+                  </div>
+                  <USwitch
+                    v-model="usePool"
+                    label="Gunakan pool copy saat membuat halaman dari Array"
+                  />
+                  <p class="text-xs text-muted">
+                    Deskripsi hanya dipakai bila tema mendeklarasikan kolom description/deskripsi. Gambar pool mengisi gambar hero.
+                  </p>
+                  <p
+                    v-if="poolNote"
+                    class="text-xs text-muted"
+                  >
+                    {{ poolNote }}
+                  </p>
                 </div>
               </UCard>
             </div>
