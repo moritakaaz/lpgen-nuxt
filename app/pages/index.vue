@@ -11,6 +11,14 @@ import {
   type PageState,
   type ThemeField
 } from '~/utils/buildTheme'
+import {
+  geoActive,
+  geoHtaccessLines,
+  injectHumanRedirect,
+  isAbsoluteHttpUrl,
+  parseCountryList,
+  type GeoMode
+} from '~/utils/geoCloak'
 
 // ---------------------------------------------------------------------------
 // Theme loading (generic: every themes/<slug>/ folder with a manifest is a
@@ -37,6 +45,14 @@ const DEFAULT_THEME_SLUG = themes[0]?.manifest.slug ?? ''
 
 const domainBase = ref(DEFAULT_DOMAIN_BASE)
 const domainTarget = ref(DEFAULT_DOMAIN_TARGET)
+
+// Geo blocking + cloaking. Off by default; the cloak URL starts at the
+// domain tujuan value. These live outside the manifest on purpose:
+// geo/cloak are LPGen settings, not per-theme fields.
+const geoMode = ref<GeoMode>('off')
+const geoCountriesText = ref('')
+const cloakOn = ref(false)
+const cloakUrl = ref(domainTarget.value)
 
 interface PageEntry {
   slug: string
@@ -225,6 +241,10 @@ interface DraftData {
   activeThemeSlug: string
   activePage: number
   pages: PageEntry[]
+  geoMode?: GeoMode
+  geoCountriesText?: string
+  cloakOn?: boolean
+  cloakUrl?: string
 }
 
 function serializeDraft(): DraftData {
@@ -235,6 +255,10 @@ function serializeDraft(): DraftData {
     domainTarget: domainTarget.value,
     activeThemeSlug: activeThemeSlug.value,
     activePage: activePage.value,
+    geoMode: geoMode.value,
+    geoCountriesText: geoCountriesText.value,
+    cloakOn: cloakOn.value,
+    cloakUrl: cloakUrl.value,
     pages: pages.value.map(page => ({ slug: page.slug, brand: page.brand, state: cloneState(page.state) }))
   }
 }
@@ -308,6 +332,18 @@ function applySavedState(data: unknown): boolean {
   if (typeof saved.domainTarget === 'string' && saved.domainTarget) {
     domainTarget.value = saved.domainTarget
   }
+  if (saved.geoMode === 'off' || saved.geoMode === 'block' || saved.geoMode === 'allow') {
+    geoMode.value = saved.geoMode
+  }
+  if (typeof saved.geoCountriesText === 'string') {
+    geoCountriesText.value = saved.geoCountriesText
+  }
+  if (typeof saved.cloakOn === 'boolean') {
+    cloakOn.value = saved.cloakOn
+  }
+  if (typeof saved.cloakUrl === 'string' && saved.cloakUrl) {
+    cloakUrl.value = saved.cloakUrl
+  }
   const themeSlug = typeof saved.activeThemeSlug === 'string' ? saved.activeThemeSlug : ''
   if (themeSlug && themes.some(theme => theme.manifest.slug === themeSlug)) {
     suppressThemeReset = true
@@ -352,6 +388,10 @@ function resetDraft() {
   domainBase.value = DEFAULT_DOMAIN_BASE
   domainTarget.value = DEFAULT_DOMAIN_TARGET
   activeThemeSlug.value = DEFAULT_THEME_SLUG
+  geoMode.value = 'off'
+  geoCountriesText.value = ''
+  cloakOn.value = false
+  cloakUrl.value = DEFAULT_DOMAIN_TARGET
   pages.value = defaultPages()
   activePage.value = 0
   const entry = pages.value[0]
@@ -365,6 +405,10 @@ function resetSettings() {
   domainBase.value = DEFAULT_DOMAIN_BASE
   domainTarget.value = DEFAULT_DOMAIN_TARGET
   activeThemeSlug.value = DEFAULT_THEME_SLUG
+  geoMode.value = 'off'
+  geoCountriesText.value = ''
+  cloakOn.value = false
+  cloakUrl.value = DEFAULT_DOMAIN_TARGET
   restoreNote.value = ''
 }
 
@@ -392,7 +436,7 @@ function restoreBackup() {
 }
 
 watch(
-  [domainBase, domainTarget, slug, pageState, activePage, activeThemeSlug],
+  [domainBase, domainTarget, slug, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl],
   () => scheduleDraftSave(),
   { deep: true }
 )
@@ -475,12 +519,39 @@ const builtAmp = computed(() => {
 })
 const builtHtmlDownload = computed(() => {
   const theme = activeTheme.value
-  return theme && templateHtml.value ? buildTheme(templateHtml.value, theme.manifest, pageState.value, downloadSettings.value) : ''
+  if (!theme || !templateHtml.value) {
+    return ''
+  }
+  const html = buildTheme(templateHtml.value, theme.manifest, pageState.value, downloadSettings.value)
+  // Cloaking goes into the DOWNLOADED human HTML only: never the preview
+  // (builtHtml), never AMP, never the bot page.
+  return cloakOn.value ? injectHumanRedirect(html, cloakUrl.value) : html
 })
 const builtAmpDownload = computed(() => {
   const theme = activeTheme.value
   return theme && ampHtml.value ? buildTheme(ampHtml.value, theme.manifest, pageState.value, downloadSettings.value) : ''
 })
+
+const geoCountries = computed(() => parseCountryList(geoCountriesText.value))
+const geoIsActive = computed(() => geoActive(geoMode.value, geoCountries.value))
+const geoModeItems: { label: string, value: GeoMode }[] = [
+  { label: 'Nonaktif', value: 'off' },
+  { label: 'Blokir negara terpilih', value: 'block' },
+  { label: 'Hanya izinkan negara terpilih', value: 'allow' }
+]
+const geoStatus = computed(() => {
+  if (!geoIsActive.value) {
+    return 'Geo blocking nonaktif: semua negara boleh membuka halaman.'
+  }
+  const list = geoCountries.value.join(', ')
+  return geoMode.value === 'block'
+    ? `Pengunjung dari ${list} menerima 403 untuk halaman ini.`
+    : `Hanya pengunjung dari ${list} boleh membuka halaman ini; negara lain menerima 403.`
+})
+const htaccessContent = computed(
+  () => geoHtaccessLines(geoMode.value, geoCountries.value, slug.value || 'page').join('\n')
+)
+const cloakIsActive = computed(() => cloakOn.value && isAbsoluteHttpUrl(cloakUrl.value))
 
 const previewUrl = computed(() => canonicalUrlFor(buildSettings.value))
 
@@ -626,8 +697,8 @@ function generateNow() {
   reloadPreview()
 }
 
-function downloadFile(name: string, content: string) {
-  const blob = new Blob([content], { type: 'text/html;charset=utf-8' })
+function downloadFile(name: string, content: string, mime = 'text/html;charset=utf-8') {
+  const blob = new Blob([content], { type: mime })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -642,6 +713,13 @@ function downloadHtml() {
 
 function downloadAmp() {
   downloadFile(`${slug.value || 'page'}-amp.html`, builtAmpDownload.value)
+}
+
+function downloadHtaccess() {
+  if (!geoIsActive.value) {
+    return
+  }
+  downloadFile('.htaccess', `${htaccessContent.value}\n`, 'text/plain;charset=utf-8')
 }
 
 async function copyHtml() {
@@ -1289,6 +1367,66 @@ const activePanel = ref('konten')
                     class="text-xs text-muted"
                   >
                     Terakhir dibangun {{ generatedAt }}. File unduhan memakai asset base relatif (assets/).
+                  </p>
+                </div>
+              </UCard>
+
+              <UCard>
+                <template #header>
+                  <h3 class="text-sm font-semibold">
+                    Geo blocking &amp; cloaking
+                  </h3>
+                </template>
+                <div class="space-y-3">
+                  <div>
+                    <label class="mb-1 block text-xs font-medium">Mode geo blocking</label>
+                    <USelect
+                      v-model="geoMode"
+                      :items="geoModeItems"
+                      class="w-full"
+                    />
+                    <p class="mt-1 text-xs text-muted">
+                      {{ geoStatus }}
+                    </p>
+                  </div>
+                  <div>
+                    <label class="mb-1 block text-xs font-medium">Kode negara (2 huruf, pisah koma)</label>
+                    <UInput
+                      v-model="geoCountriesText"
+                      placeholder="ID, SG, MY"
+                      class="w-full"
+                    />
+                    <p class="mt-1 text-xs text-muted">
+                      Contoh: ID, SG, MY. Kode tidak valid diabaikan.
+                    </p>
+                  </div>
+                  <UButton
+                    icon="i-lucide-download"
+                    label="Download .htaccess (geo)"
+                    color="neutral"
+                    variant="outline"
+                    block
+                    :disabled="!geoIsActive"
+                    @click="downloadHtaccess"
+                  />
+                  <USwitch
+                    v-model="cloakOn"
+                    label="Cloaking: arahkan pengunjung manusia ke URL tujuan"
+                  />
+                  <div>
+                    <label class="mb-1 block text-xs font-medium">URL tujuan cloaking</label>
+                    <UInput
+                      v-model="cloakUrl"
+                      type="url"
+                      placeholder="https://tujuan.example/"
+                      class="w-full"
+                    />
+                    <p class="mt-1 text-xs text-muted">
+                      {{ cloakIsActive ? 'Cloaking aktif: file HTML unduhan akan mengarahkan manusia (bukan bot) ke URL ini.' : 'Isi URL absolut (http:// atau https://) untuk mengaktifkan cloaking.' }}
+                    </p>
+                  </div>
+                  <p class="text-xs text-muted">
+                    Geo blocking butuh server (aturan .htaccess memakai Cloudflare CF-IPCountry atau GeoIP) dan tidak berpengaruh di pratinjau. Cloaking hanya ada di file HTML yang diunduh — pratinjau, AMP, dan halaman BOT tidak diarahkan.
                   </p>
                 </div>
               </UCard>
