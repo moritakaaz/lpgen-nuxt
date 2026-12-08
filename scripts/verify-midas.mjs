@@ -189,6 +189,13 @@ check('zip: downloaded HTML carries the cloak redirect', zipHtml.includes('data-
 check('zip: page HTML uses shared ../assets/', zipHtml.includes('../assets/placeholder-phone.jpg'))
 check('zip: AMP HTML uses shared ../../assets/', (await zip.file('outputs/toto-4d/amp/index.html').async('string')).includes('../../assets/placeholder-phone.jpg'))
 
+// --- Toast feedback on Generate / download actions ---
+const editorSrc = readFileSync(`${root}app/pages/index.vue`, 'utf8')
+check('toast: editor uses useToast', editorSrc.includes('const toast = useToast()'))
+const toastTitles = ['Halaman berhasil di-generate', 'HTML diunduh', 'AMP diunduh', 'BOT diunduh', 'Sitemap diunduh', 'ZIP diunduh', 'HTML disalin']
+check('toast: all Generate/export actions notify', toastTitles.every(t => editorSrc.includes(`'${t}'`)), `${toastTitles.length} titles`)
+check('toast: Generate toast names slug and time', editorSrc.includes("notify('Halaman berhasil di-generate', `${slug.value || 'page'} · Dibangun ${generatedAt.value}`"))
+
 // --- Write built files for the browser checks ---
 writeFileSync(`${outDir}/toto-4d.html`, html)
 writeFileSync(`${outDir}/toto-4d-amp.html`, ampHtml)

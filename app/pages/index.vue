@@ -711,6 +711,12 @@ if (import.meta.client) {
 // ---------------------------------------------------------------------------
 // Generate / download (Blob — no server needed).
 // ---------------------------------------------------------------------------
+const toast = useToast()
+
+function notify(title: string, description: string, icon = 'i-lucide-circle-check-big', color: 'success' | 'error' = 'success') {
+  toast.add({ title, description, icon, color })
+}
+
 const generatedAt = ref('')
 const copiedAt = ref('')
 const buildChecks = computed(() => {
@@ -734,6 +740,7 @@ const buildChecks = computed(() => {
 function generateNow() {
   generatedAt.value = new Date().toLocaleTimeString('id-ID')
   reloadPreview()
+  notify('Halaman berhasil di-generate', `${slug.value || 'page'} · Dibangun ${generatedAt.value}`, 'i-lucide-zap')
 }
 
 function downloadFile(name: string, content: string, mime = 'text/html;charset=utf-8') {
@@ -747,15 +754,21 @@ function downloadFile(name: string, content: string, mime = 'text/html;charset=u
 }
 
 function downloadHtml() {
-  downloadFile(`${slug.value || 'page'}.html`, builtHtmlDownload.value)
+  const name = `${slug.value || 'page'}.html`
+  downloadFile(name, builtHtmlDownload.value)
+  notify('HTML diunduh', name, 'i-lucide-download')
 }
 
 function downloadAmp() {
-  downloadFile(`${slug.value || 'page'}-amp.html`, builtAmpDownload.value)
+  const name = `${slug.value || 'page'}-amp.html`
+  downloadFile(name, builtAmpDownload.value)
+  notify('AMP diunduh', name, 'i-lucide-download')
 }
 
 function downloadBot() {
-  downloadFile(`${slug.value || 'page'}-bot.html`, builtBot.value)
+  const name = `${slug.value || 'page'}-bot.html`
+  downloadFile(name, builtBot.value)
+  notify('BOT diunduh', name, 'i-lucide-bot')
 }
 
 function downloadHtaccess() {
@@ -763,14 +776,17 @@ function downloadHtaccess() {
     return
   }
   downloadFile('.htaccess', `${htaccessContent.value}\n`, 'text/plain;charset=utf-8')
+  notify('.htaccess diunduh', 'Aturan geo & cloaking aktif', 'i-lucide-download')
 }
 
 async function copyHtml() {
   try {
     await navigator.clipboard.writeText(builtHtml.value)
     copiedAt.value = new Date().toLocaleTimeString('id-ID')
+    notify('HTML disalin', `${slug.value || 'page'}.html · ${copiedAt.value}`, 'i-lucide-copy')
   } catch {
     copiedAt.value = 'gagal'
+    notify('Gagal menyalin HTML', 'Izin clipboard ditolak browser', 'i-lucide-circle-x', 'error')
   }
 }
 
@@ -786,6 +802,7 @@ function zipPages(): ZipPage[] {
 
 function downloadSitemap() {
   downloadFile('sitemap.xml', globalSitemapXml(zipPages(), domainBase.value), 'application/xml;charset=utf-8')
+  notify('Sitemap diunduh', 'sitemap.xml', 'i-lucide-map')
 }
 
 function downloadBlob(name: string, blob: Blob) {
@@ -825,8 +842,10 @@ async function downloadZip() {
     })
     downloadBlob('lpgen-outputs.zip', result.blob)
     zipNote.value = `ZIP dibuat: ${result.pageCount} halaman, ${result.assetCount} aset, ${result.fileCount} file.`
+    notify('ZIP diunduh', `lpgen-outputs.zip · ${result.pageCount} halaman, ${result.fileCount} file`, 'i-lucide-archive')
   } catch {
     zipNote.value = 'Gagal membuat ZIP.'
+    notify('Gagal membuat ZIP', 'Coba lagi atau periksa aset tema', 'i-lucide-circle-x', 'error')
   } finally {
     zipBusy.value = false
   }
