@@ -49,5 +49,6 @@ Add one row per spec. Write the file name in the File column. Doctor checks the 
 | 33 | TBD | Midas og:image matches twitter:image | Done |
 | 34 | TBD | Array spin preview | Done |
 | 35 | TBD | Vesper logo and favicon use manifest fields | Done |
+| 36 | TBD | Image compression at ZIP generation | Done |
 
-Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-midas.mjs` passes 115 of 115 checks. `scripts/verify-vesper.mjs` passes 58 of 58 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 48 of 48 checks.
+Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 88 of 88 checks. `scripts/verify-midas.mjs` passes 115 of 115 checks. `scripts/verify-vesper.mjs` passes 58 of 58 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 48 of 48 checks.

@@ -22,7 +22,8 @@ Do not read when. You need one feature detail. Open its spec instead.
 - app/utils/buildTheme.ts. Substitutes only manifest declared tokens in the template and AMP. It also builds the shared AMP, places the AMP file, and resolves AMP URLs. It spins text and textarea fields with a seeded spin, substitutes the generic {{keyword}} token, drops an empty AMP description paragraph, and builds the shared AMP game grid with keyword and brand alts.
 - app/utils/buildBot.ts. Builds the BOT page from the theme bot.html. It discovers info, offers, article, games, reviews, and FAQ sections from the manifest. It applies the same seeded spin as buildTheme, so BOT copy matches LP and AMP. Its game alts use the same keyword and brand format.
 - app/utils/geoCloak.ts. Geo blocking, cloaking, and generated .htaccess.
-- app/utils/zipExport.ts. Full outputs ZIP export with per page sitemap, shared assets, and robots.txt.
+- app/utils/zipExport.ts. Full outputs ZIP export with per page sitemap, shared assets, and robots.txt. It takes an optional compressImages flag, default true, and reports saved bytes.
+- app/utils/imageCompress.ts. Compresses images at ZIP time. JPEG, PNG, and WebP re-encode on canvas at quality 0.8. Animated GIFs decode with gifuct-js and re-encode with omggif, keeping every frame, delay, and loop count. A result ships only when it is smaller than the original.
 - app/utils/importExport.ts. Array tab plus CSV and sitemap import and export. It also normalises page folders and builds full page paths.
 - app/utils/copyPool.ts. Spintax engine, pool loading from /pools/*.txt, and the sequential pool index. It also builds the Array spin preview rows.
 - app/utils/internalLinks.ts. Circular neighbor pick, the Halaman Terkait block, and injection before the body close. Its anchor labels spin a target title with the target page seed, so the anchor matches the target page title.
@@ -34,12 +35,13 @@ Do not read when. You need one feature detail. Open its spec instead.
 - public/themes/<slug>. Synced copy of each theme folder. The app fetches template documents from here at runtime.
 - scripts/sync-theme-assets.mjs. Copies each theme folder into public/themes/<slug> before dev and build.
 - scripts/verify-midas.mjs. Checks the built Midas HTML, AMP, and BOT. It passes 115 of 115 checks.
-- scripts/verify-vesper.mjs. Checks the built Vesper HTML, AMP fallback, and BOT. It passes 53 of 53 checks.
+- scripts/verify-vesper.mjs. Checks the built Vesper HTML, AMP fallback, and BOT. It passes 58 of 58 checks.
 - scripts/verify-pools-links.mjs. Checks pool loading, spintax, distinct Array pages, identical LP and AMP copy, the related block, the description field, the {keyword} placeholder, the styled related block, and the related anchor brand fix. It also checks the H1 from pool title, field spintax, FAQ variation, alt text, the 300 line pools, the AMP description slot, the og:image match, and the Array spin preview. It passes 151 of 151 checks.
 - scripts/verify-folder-robots.mjs. Checks folder normalisation and guards, nested ZIP placement with depth correct asset paths, foldered canonical and sitemap URLs, .htaccess rules on the full path, root level AMP for a foldered page, robots.txt in the ZIP, and the Folder input plus robots.txt card in the editor. It passes 48 of 48 checks.
+- scripts/verify-images.mjs. Checks image compression at ZIP generation. It passes 88 of 88 checks.
 - scripts/shot-array-preview.mjs. Renders the Array spin preview table from the real helper and real pools and writes shot-array-preview.png.
 - public/pools. Copy pool files and the 10.057 keyword list. Gitignored, never committed. The title, meta, and description pools hold 300 lines each. The brand pool holds 210 lines.
-- Tests. No test folder exists yet. Verification runs through the four verify scripts.
+- Tests. No test folder exists yet. Verification runs through the five verify scripts.
 
 ## Flow
 
@@ -83,4 +85,5 @@ Do not read when. You need one feature detail. Open its spec instead.
 - Custom folder placement. normalizeFolder strips leading and trailing slashes, drops dot segments, and falls back to root on bad input. pagePath joins folder and slug. The full path flows through the build as the page slug, so canonical, AMP placement, sitemap, and related links pick it up with no change to the theme builder. The .htaccess page list carries the full path per page.
 - robots.txt is merge only. The ZIP writes a minimal robots.txt with one Sitemap line. The editor shows the same file with a Copy button and a warning. It never overwrites a domain robots.txt silently. A domain with its own robots.txt takes the Sitemap line merged in.
 - Pools are never committed. Pool files live in public/pools, which is gitignored, because they hold the owner keyword and brand lists.
+- Image compression at ZIP generation. Compression runs in the browser at ZIP time, not in the preview. JPEG, PNG, and WebP re-encode on canvas at quality 0.8 with the same format and dimensions, and EXIF orientation is applied. Animated WebP and APNG are skipped, because canvas only sees the first frame. Animated GIFs decode with gifuct-js, keep every frame at its original offset with its original palette, delays, disposal, transparency, and Netscape loop count, then re-encode with omggif LZW, so the result is pixel perfect by construction. A result ships only when it is smaller than the original, so filenames and template references never change. The six game GIFs do not shrink. Their re-encodes came out 0.1 to 2.6 percent larger, so the originals are kept. The GIFs are already optimally encoded with delta frames and 256 colors or fewer. The pipeline still costs about 0.4 to 1.1 seconds per GIF at ZIP time, and the Generate tab toggle lets the owner turn it off. ZIP level stays 6. No gzip rules, no HTML minification, and no dead asset cleanup were added.
 - SSH push. The GitHub connector returns 403 on writes, so pushes go over SSH with a deploy key.

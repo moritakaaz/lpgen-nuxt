@@ -57,3 +57,4 @@ Do not read when. You only need one spec. Open that spec directly instead.
 - AMP description slot. Both AMP templates carry a {{description}} slot as the article opening paragraph. An empty slot is dropped. Status. Done.
 - Midas og:image matches twitter:image. The Midas og:image uses the hero image URL. Status. Done.
 - Array spin preview. The Array tab previews keyword, spun title, brand, and image per phrase with a Spin ulang button before pages are created. Status. Done.
+- Image compression at ZIP generation. JPEG, PNG, and WebP re-encode on canvas at quality 0.8. Animated GIFs re-encode losslessly and keep every frame, delay, and loop count. A result ships only when it is smaller. The six game GIFs do not shrink, so the originals are kept. A toggle in the Generate tab defaults on. Status. Done.
