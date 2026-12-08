@@ -11,6 +11,7 @@ import {
   type PageState,
   type ThemeField
 } from '~/utils/buildTheme'
+import { buildBot } from '~/utils/buildBot'
 import {
   geoActive,
   geoHtaccessLines,
@@ -457,6 +458,7 @@ onMounted(() => {
 // themeLoader.ts). `themeLoading` is true until the first fetch resolves.
 const templateHtml = ref('')
 const ampHtml = ref<string | null>(null)
+const botHtml = ref<string | null>(null)
 const themeLoading = ref(true)
 
 async function loadThemeContent() {
@@ -467,6 +469,7 @@ async function loadThemeContent() {
   themeLoading.value = true
   templateHtml.value = ''
   ampHtml.value = null
+  botHtml.value = null
   try {
     const content = await fetchThemeContent(slug)
     // Ignore a stale response if the user switched themes mid-fetch.
@@ -475,6 +478,7 @@ async function loadThemeContent() {
     }
     templateHtml.value = content.templateHtml
     ampHtml.value = content.ampHtml
+    botHtml.value = content.botHtml
   } finally {
     themeLoading.value = false
   }
@@ -530,6 +534,14 @@ const builtHtmlDownload = computed(() => {
 const builtAmpDownload = computed(() => {
   const theme = activeTheme.value
   return theme && ampHtml.value ? buildTheme(ampHtml.value, theme.manifest, pageState.value, downloadSettings.value) : ''
+})
+const builtBot = computed(() => {
+  const theme = activeTheme.value
+  return theme && botHtml.value ? buildBot(botHtml.value, theme.manifest, pageState.value, downloadSettings.value) : ''
+})
+const builtBotPreview = computed(() => {
+  const theme = activeTheme.value
+  return theme && botHtml.value ? buildBot(botHtml.value, theme.manifest, pageState.value, buildSettings.value) : ''
 })
 
 const geoCountries = computed(() => parseCountryList(geoCountriesText.value))
@@ -623,10 +635,10 @@ const viewTabs: TabsItem[] = [
 const previewHtml = ref('')
 
 let previewTimer: ReturnType<typeof setTimeout> | undefined
-watch([builtHtml, builtAmp, view], () => {
+watch([builtHtml, builtAmp, builtBotPreview, view], () => {
   clearTimeout(previewTimer)
   previewTimer = setTimeout(() => {
-    previewHtml.value = view.value === 'amp' ? builtAmp.value : builtHtml.value
+    previewHtml.value = view.value === 'amp' ? builtAmp.value : view.value === 'bot' ? builtBotPreview.value : builtHtml.value
   }, 350)
 })
 
@@ -713,6 +725,10 @@ function downloadHtml() {
 
 function downloadAmp() {
   downloadFile(`${slug.value || 'page'}-amp.html`, builtAmpDownload.value)
+}
+
+function downloadBot() {
+  downloadFile(`${slug.value || 'page'}-bot.html`, builtBot.value)
 }
 
 function downloadHtaccess() {
@@ -811,6 +827,13 @@ const activePanel = ref('konten')
             color="neutral"
             variant="outline"
             @click="downloadAmp"
+          />
+          <UButton
+            icon="i-lucide-bot"
+            label="Download BOT"
+            color="neutral"
+            variant="outline"
+            @click="downloadBot"
           />
           <UButton
             icon="i-lucide-copy"
@@ -1053,7 +1076,7 @@ const activePanel = ref('konten')
           :class="device === 'mobile' ? 'mx-auto w-[390px] max-w-full' : 'w-full'"
         >
           <iframe
-            v-if="view !== 'bot' && templateHtml"
+            v-if="(view !== 'bot' && templateHtml) || (view === 'bot' && botHtml)"
             :key="`${view}-${previewKey}`"
             ref="previewFrame"
             title="Pratinjau tema"
@@ -1353,6 +1376,14 @@ const activePanel = ref('konten')
                     variant="outline"
                     block
                     @click="downloadAmp"
+                  />
+                  <UButton
+                    icon="i-lucide-bot"
+                    label="Download BOT"
+                    color="neutral"
+                    variant="outline"
+                    block
+                    @click="downloadBot"
                   />
                   <UButton
                     icon="i-lucide-copy"

@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { buildTheme, findRemainingBindings, findUnresolvedManifestTokens } from '../app/utils/buildTheme.ts'
+import { buildBot } from '../app/utils/buildBot.ts'
 
 const root = new URL('..', import.meta.url).pathname
 // NOTE: must live under ~/workspace — the sandboxed Chromium cannot see /tmp.
@@ -21,6 +22,7 @@ mkdirSync(outDir, { recursive: true })
 const manifest = JSON.parse(readFileSync(`${root}themes/midas/manifest.json`, 'utf8'))
 const template = readFileSync(`${root}themes/midas/template.html`, 'utf8')
 const amp = readFileSync(`${root}themes/midas/amp.html`, 'utf8')
+const bot = readFileSync(`${root}themes/midas/bot.html`, 'utf8')
 
 // Default preview values (same as the app).
 const pageState = {}
@@ -40,6 +42,7 @@ const settings = {
 
 const html = buildTheme(template, manifest, pageState, settings)
 const ampHtml = buildTheme(amp, manifest, pageState, settings)
+const botHtml = buildBot(bot, manifest, pageState, settings)
 
 const results = {}
 const check = (name, ok, detail = '') => {
@@ -84,14 +87,31 @@ const missingAmpAssets = [...new Set(ampAssets)].filter(f => !existsSync(`${root
 // never downloaded into the theme's assets folder (see report).
 console.log(`INFO  amp: referenced assets missing from themes/midas/assets (${missingAmpAssets.length}): ${missingAmpAssets.join(', ') || 'none'}`)
 
+// --- Static checks on the built BOT ---
+check('bot: title/H1/brand present',
+  botHtml.includes('<title>Brand Kamu: Link Situs Slot777 Resmi') && botHtml.includes('<h1>Brand Kamu:') && botHtml.includes('Brand Kamu'))
+check('bot: 0 popup markers', !/gacorPopup|popupOverlay|closeGacorPopup/i.test(botHtml))
+check('bot: no scripts or redirects', !/<script/i.test(botHtml) && !/location\.href|window\.location|http-equiv="refresh"/i.test(botHtml))
+check('bot: no gtag', !/gtag|googletagmanager/i.test(botHtml))
+check('bot: has rel="amphtml"', botHtml.includes('rel="amphtml"') && botHtml.includes('https://brandkamu.id/toto-4d/amp/'))
+check('bot: meta lpgen-variant="bot"', botHtml.includes('name="lpgen-variant" content="bot"'))
+check('bot: 0 unresolved manifest tokens', findUnresolvedManifestTokens(botHtml, manifest).length === 0)
+check('bot: no {{bot_sections}} left', !botHtml.includes('{{bot_sections}}'))
+check('bot: info section renders', botHtml.includes('id="info"') && botHtml.includes('INFORMASI SITUS SLOT GACOR') && botHtml.includes('777+ JUTA PENGGUNA'))
+check('bot: offers section renders', botHtml.includes('id="pilihan"') && botHtml.includes('BONUS NEW MEMBER 100%'))
+check('bot: article section renders', botHtml.includes('id="artikel"') && botHtml.includes('Informasi Slot Gacor Viral Hari Ini'))
+check('bot: games section renders (6 games)', (botHtml.match(/<figure>/g) ?? []).length === 6 && botHtml.includes('Zeus') && botHtml.includes('Gatotkaca'))
+check('bot: reviews section renders', botHtml.includes('id="ulasan"') && botHtml.includes('Valko') && botHtml.includes('Sato'))
+
 // --- Write built files for the browser checks ---
 writeFileSync(`${outDir}/toto-4d.html`, html)
 writeFileSync(`${outDir}/toto-4d-amp.html`, ampHtml)
+writeFileSync(`${outDir}/toto-4d-bot.html`, botHtml)
 const assetsLink = `${outDir}/assets`
 if (!existsSync(assetsLink)) {
   symlinkSync(`${root}themes/midas/assets`, assetsLink, 'dir')
 }
-console.log(`\nBuilt files: ${outDir}/toto-4d.html (${html.length} bytes), ${outDir}/toto-4d-amp.html (${ampHtml.length} bytes)`)
+console.log(`\nBuilt files: ${outDir}/toto-4d.html (${html.length} bytes), ${outDir}/toto-4d-amp.html (${ampHtml.length} bytes), ${outDir}/toto-4d-bot.html (${botHtml.length} bytes)`)
 
 // --- Browser checks (Puppeteer, sandboxed Chromium, file://) ---
 const require = createRequire(import.meta.url)

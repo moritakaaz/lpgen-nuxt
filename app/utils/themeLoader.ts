@@ -38,6 +38,7 @@ export function loadThemes(): LoadedTheme[] {
 export interface ThemeContent {
   templateHtml: string
   ampHtml: string | null
+  botHtml: string | null
 }
 
 async function fetchText(url: string): Promise<string | null> {
@@ -49,5 +50,6 @@ async function fetchText(url: string): Promise<string | null> {
 export async function fetchThemeContent(slug: string): Promise<ThemeContent> {
   const templateHtml = await fetchText(`/themes/${slug}/template.html`)
   const ampHtml = await fetchText(`/themes/${slug}/amp.html`)
-  return { templateHtml: templateHtml ?? '', ampHtml }
+  const botHtml = await fetchText(`/themes/${slug}/bot.html`)
+  return { templateHtml: templateHtml ?? '', ampHtml, botHtml }
 }

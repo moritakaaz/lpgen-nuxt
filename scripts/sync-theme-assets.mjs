@@ -4,7 +4,7 @@
  * `public/themes/<slug>/` is a generated copy — do not edit it by hand.
  * Run via the `predev` / `prebuild` npm hooks.
  *
- * Copied per theme: template.html + amp.html (fetched at runtime by the
+ * Copied per theme: template.html + amp.html + bot.html (fetched at runtime by the
  * theme loader) and the whole assets/ folder (served to the preview).
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
@@ -22,7 +22,7 @@ for (const slug of readdirSync(themesDir, { withFileTypes: true })) {
   const themeDir = join(themesDir, slug.name)
   const destDir = join(publicThemesDir, slug.name)
   mkdirSync(destDir, { recursive: true })
-  for (const file of ['template.html', 'amp.html', 'manifest.json']) {
+  for (const file of ['template.html', 'amp.html', 'bot.html', 'manifest.json']) {
     const src = join(themeDir, file)
     if (existsSync(src)) {
       cpSync(src, join(destDir, file))
