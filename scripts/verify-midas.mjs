@@ -73,6 +73,10 @@ check('html: exactly one gacorPopup, no popupOverlay',
 
 // --- Static checks on the built AMP ---
 check('amp: 0 popup markers', !/gacorPopup|popupOverlay|closeGacorPopup/i.test(ampHtml))
+check('amp: game-card images use object-fit cover (no squish)',
+  /\.game-card amp-img \{[^}]*object-fit: cover/.test(ampHtml))
+check('amp: game-card amp-img carry object-fit=cover attribute',
+  (ampHtml.match(/<amp-img[^>]*width="472"[^>]*object-fit="cover"/g) ?? []).length === 6)
 const ampAnchors = [...ampHtml.matchAll(/<a[^>]+href="([^"]+)"/g)].map(m => m[1])
 const ampToTujuan = ampAnchors.filter(h => h === 'https://tujuan.example').length
 check('amp: all 16 {{domain_tujuan}} substituted', ampToTujuan === 16, `${ampToTujuan}/16 anchors to tujuan.example`)
@@ -106,6 +110,7 @@ check('bot: offers section renders', botHtml.includes('id="pilihan"') && botHtml
 check('bot: article section renders', botHtml.includes('id="artikel"') && botHtml.includes('Informasi Slot Gacor Viral Hari Ini'))
 check('bot: games section renders (6 games)', (botHtml.match(/<figure>/g) ?? []).length === 6 && botHtml.includes('Zeus') && botHtml.includes('Gatotkaca'))
 check('bot: reviews section renders', botHtml.includes('id="ulasan"') && botHtml.includes('Valko') && botHtml.includes('Sato'))
+check('bot: no FAQ section', !botHtml.includes('id="faq"'))
 
 // --- Unit checks on the geo/cloak + import/export utils ---
 check('geo: bot UA detected, normal UA not',
@@ -291,6 +296,19 @@ check('shared-amp: game grid renders 3 games from the manifest',
 check('shared-amp: accent follows the manifest', sharedAmpHtml.includes('#22d3ee') && !sharedAmpHtml.includes('#f8ad17'))
 check('shared-amp: no amp-analytics element when gtag is empty', !/<amp-analytics[\s>]/.test(sharedAmpHtml))
 check('shared-amp: 0 popup markers', !/gacorPopup|popupOverlay|closeGacorPopup/i.test(sharedAmpHtml))
+check('shared-amp: hero + game images use object-fit cover (no squish)',
+  /\.hero amp-img \{[^}]*object-fit: cover/.test(sharedAmpHtml)
+  && /\.game-card amp-img \{[^}]*object-fit: cover/.test(sharedAmpHtml))
+check('shared-amp: hero + game amp-img carry object-fit=cover attribute (what AMP actually applies)',
+  /width="900" height="486"[^>]*object-fit="cover"/.test(sharedAmpHtml)
+  && (sharedAmpHtml.match(/class="game-card"><amp-img[^>]*object-fit="cover"/g) ?? []).length === 3)
+check('shared-amp: bottom nav has Font Awesome icons (Midas set)',
+  sharedAmpHtml.includes('cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css')
+  && sharedAmpHtml.includes('fa-home') && sharedAmpHtml.includes('fa-user-plus')
+  && sharedAmpHtml.includes('fa-user') && sharedAmpHtml.includes('fa-gift')
+  && sharedAmpHtml.includes('fa-headset'))
+check('shared-amp: hero box unchanged (900x486 responsive, cropped by object-fit)',
+  sharedAmpHtml.includes('width="900" height="486" layout="responsive"'))
 check('shared-amp: canonical URL + amphtml link', sharedAmpHtml.includes('https://brandkamu.id/toto-4d/'))
 const sharedAmpMidas = buildSharedAmp(sharedAmp, manifest, pageState, settings)
 check('shared-amp: renders Midas content too (6 games, gold accent fallback)',

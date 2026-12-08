@@ -57,7 +57,7 @@ const leakHits = leaks.filter(w => html.toLowerCase().includes(w.toLowerCase()))
 check('html: 0 brand leaks', leakHits.length === 0, leakHits.join(', ') || 'none found')
 check('html: 0 unresolved manifest tokens', findUnresolvedManifestTokens(html, manifest).length === 0)
 check('html: canonical URL', html.includes('https://brandkamu.id/toto-4d/'))
-check('html: hero resolves to asset', html.includes('assets/slotgacorharini-univer.png'))
+check('html: hero resolves to asset', html.includes('assets/placeholder-phone.jpg'))
 check('html: logo resolves to asset', html.includes('assets/logo-rumahtoto.webp'))
 check('html: favicon resolves to asset', html.includes('assets/favicon-rumahtoto.ico'))
 check('html: title/H1 use the brand', html.includes('<title>Brand Kamu 🏆 Univer Situs Toto Slot Gacor')
@@ -68,13 +68,16 @@ check('html: FAQ title + questions use the brand',
   html.includes('FAQ Brand Kamu (Pertanyaan Umum)')
   && html.includes('1. Apa sih Brand Kamu itu?')
   && html.includes('7. Bisa akses Brand Kamu pake HP?'))
+check('html: FAQ answers render (tokenised, unchanged text)',
+  html.includes('merupakan platform toto slot yang menghadirkan berbagai pilihan permainan')
+  && html.includes('Bisa, bro. Brand Kamu dirancang supaya bisa dijelajahi lewat HP'))
 check('html: exactly one popupOverlay, no gacorPopup',
   (html.match(/id="popupOverlay"/g) ?? []).length === 1 && !html.includes('id="gacorPopup"'))
 check('html: popup wiring present (lpgen-popup + Escape + closed report)',
   html.includes('window.addEventListener(\'message\'') && html.includes('event.data.type !== \'lpgen-popup\'')
   && html.includes('event.key === \'Escape\'') && html.includes('action: \'closed\''))
 check('html: popup banner is the hero image',
-  html.includes('alt="Popup Banner" class="popup-image"') || html.includes('class="popup-image"'))
+  html.includes('src="assets/placeholder-phone.jpg" alt="Popup Banner" class="popup-image"'))
 check('html: popup buttons use the placeholder URLs',
   html.includes('https://example.com/login') && html.includes('https://example.com/daftar'))
 check('html: gtag id is empty (original ID gone)', !html.includes('G-404GXE7LR3')
@@ -100,6 +103,14 @@ check('bot: has rel="amphtml"', botHtml.includes('rel="amphtml"') && botHtml.inc
 check('bot: meta lpgen-variant="bot"', botHtml.includes('name="lpgen-variant" content="bot"'))
 check('bot: 0 unresolved manifest tokens', findUnresolvedManifestTokens(botHtml, manifest).length === 0)
 check('bot: pink accent (not Midas gold)', botHtml.includes('#e75480') && !botHtml.includes('#b8860b'))
+const faqSection = botHtml.match(/<section id="faq">([\s\S]*?)<\/section>/)?.[1] ?? ''
+check('bot: FAQ section renders (title + 7 Q&A)',
+  botHtml.includes('id="faq"') && botHtml.includes('FAQ Brand Kamu (Pertanyaan Umum)')
+  && (faqSection.match(/<h3>/g) ?? []).length === 7
+  && faqSection.includes('1. Apa sih Brand Kamu itu?')
+  && faqSection.includes('7. Bisa akses Brand Kamu pake HP?')
+  && faqSection.includes('merupakan platform toto slot yang menghadirkan berbagai pilihan permainan')
+  && faqSection.includes('Bisa, bro. Brand Kamu dirancang supaya bisa dijelajahi lewat HP'))
 
 // --- Shared AMP fallback for this no-AMP theme ---
 check('shared-amp: 0 unresolved manifest tokens', findUnresolvedManifestTokens(sharedAmpHtml, manifest).length === 0)
@@ -205,12 +216,12 @@ try {
   const afterEsc = await popupState()
   check('browser: popup closes via Escape', afterEsc.display === 'none', JSON.stringify(afterEsc))
 
-  // Hero image renders (the gallery main image is the slot banner).
+  // Hero image renders (the gallery main image is the hero image).
   const hero = await page.evaluate(() => {
     const img = document.querySelector('img.main-image')
     return img ? { src: img.getAttribute('src'), w: img.naturalWidth, h: img.naturalHeight } : null
   })
-  check('browser: hero image loads', !!hero && hero.w > 0 && hero.src.includes('slotgacorharini-univer.png'), JSON.stringify(hero))
+  check('browser: hero image loads', !!hero && hero.w > 0 && hero.src.includes('placeholder-phone.jpg'), JSON.stringify(hero))
   await page.evaluate(() => document.querySelector('img.main-image')?.scrollIntoView({ block: 'center' }))
   await sleep(500)
   await page.screenshot({ path: `${outDir}/shot-built-page.png` })

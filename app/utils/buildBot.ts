@@ -5,7 +5,7 @@
  * The template itself is substituted with the generic buildTheme builder,
  * so every manifest token in it (title, canonical, images, buttons) is
  * resolved exactly like the human HTML. The {{bot_sections}} placeholder
- * is then filled from manifest field values: info, offers, article,
+ * is then filled from manifest field values: info, offers, article, faq,
  * games and reviews. Sections are discovered from the manifest's field
  * keys and labels, never from hardcoded theme copy, and a section whose
  * values are all empty is skipped.
@@ -191,12 +191,29 @@ function renderReviews(manifest: ThemeManifest, pageState: PageState, settings: 
     + `${note !== '' ? `<p>${escapeHtml(note)}</p>` : ''}${score}${cards}</section>`
 }
 
+function renderFaq(manifest: ThemeManifest, pageState: PageState, settings: BuildSettings, brand: string): string {
+  const title = fieldText(manifest, pageState, 'faq_title', settings, brand)
+  const items = numberedKeys(manifest, /^faq_q\d+$/).map((key) => {
+    const question = fieldText(manifest, pageState, key, settings, brand)
+    const answer = fieldText(manifest, pageState, key.replace(/^faq_q/, 'faq_a'), settings, brand)
+    return { question, answer }
+  }).filter(item => item.question !== '' || item.answer !== '')
+  if (items.length === 0) {
+    return ''
+  }
+  const body = items.map(item =>
+    `${item.question !== '' ? `<h3>${escapeHtml(item.question)}</h3>` : ''}`
+    + `${item.answer !== '' ? `<p>${escapeHtml(item.answer)}</p>` : ''}`).join('')
+  return `<section id="faq">${title !== '' ? `<h2>${escapeHtml(title)}</h2>` : ''}${body}</section>`
+}
+
 function renderBotSections(manifest: ThemeManifest, pageState: PageState, settings: BuildSettings): string {
   const brand = brandOf(manifest, pageState)
   return [
     renderInfo(manifest, pageState, settings, brand),
     renderOffers(manifest, pageState, settings, brand),
     renderArticle(manifest, pageState, settings, brand),
+    renderFaq(manifest, pageState, settings, brand),
     renderGames(manifest, pageState, settings, brand),
     renderReviews(manifest, pageState, settings, brand)
   ].filter(section => section !== '').join('\n')

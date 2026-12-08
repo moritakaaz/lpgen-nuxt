@@ -391,7 +391,7 @@ function renderAmpGameGrid(manifest: ThemeManifest, pageState: PageState, settin
     }
     const src = resolveImageValue(applyBrand(value, brand), settings.assetBase)
     const alt = escapeHtml(gameNameFromLabel(game.label, game.index))
-    cards.push(`<a href="${tujuan}" rel="nofollow" class="game-card"><amp-img src="${src}" width="472" height="400" layout="responsive" alt="${alt}"></amp-img></a>`)
+    cards.push(`<a href="${tujuan}" rel="nofollow" class="game-card"><amp-img src="${src}" width="472" height="400" layout="responsive" object-fit="cover" object-position="center" alt="${alt}"></amp-img></a>`)
   }
   if (cards.length === 0) {
     return ''

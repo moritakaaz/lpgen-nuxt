@@ -23,6 +23,7 @@
     <link rel="icon" type="image/png" href="{{favicon}}" sizes="16x16">
     <link rel="preconnect" href="https://cdn.ampproject.org">
     <link rel="preload" as="script" href="https://cdn.ampproject.org/v0.js">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <script async custom-element="amp-analytics" src="https://cdn.ampproject.org/v0/amp-analytics-0.1.js"></script>
     <script async custom-element="amp-position-observer" src="https://cdn.ampproject.org/v0/amp-position-observer-0.1.js"></script>
     <script async custom-element="amp-animation" src="https://cdn.ampproject.org/v0/amp-animation-0.1.js"></script>
@@ -178,7 +179,9 @@
       }
       .hero amp-img {
         display: block;
-        width: 100%
+        width: 100%;
+        object-fit: cover;
+        object-position: center
       }
       .hero-auth {
         display: flex;
@@ -246,7 +249,9 @@
       }
       .game-card amp-img {
         display: block;
-        width: 100%
+        width: 100%;
+        object-fit: cover;
+        object-position: center
       }
       .article {
         margin: 1.35rem 0.75rem 0;
@@ -380,7 +385,7 @@
         </div>
       </div>
       <div class="hero">
-        <amp-img src="{{hero_image_url}}" alt="Banner {{brand}} Slot Gacor" width="900" height="486" layout="responsive"></amp-img>
+        <amp-img src="{{hero_image_url}}" alt="Banner {{brand}} Slot Gacor" width="900" height="486" layout="responsive" object-fit="cover" object-position="center"></amp-img>
       </div>
       <div class="hero-auth">
         <a href="{{button1_url}}" rel="noreferrer noopener nofollow" target="_blank" class="hero-btn hero-login">{{button1_text}}</a>
@@ -402,11 +407,11 @@
     </div>
     <div class="nav-bottom">
       <ul>
-        <li><a href="{{domain_tujuan}}" target="_blank" rel="nofollow">Beranda</a></li>
-        <li><a href="{{button2_url}}" target="_blank" rel="nofollow">Daftar</a></li>
-        <li><a href="{{button1_url}}" target="_blank" rel="nofollow">Masuk</a></li>
-        <li><a href="{{domain_tujuan}}" target="_blank" rel="nofollow">Promo</a></li>
-        <li><a href="{{domain_tujuan}}" target="_blank" rel="nofollow">Live Chat</a></li>
+        <li><a href="{{domain_tujuan}}" target="_blank" rel="nofollow"><i class="fas text-lg fa-home"></i>Beranda</a></li>
+        <li><a href="{{button2_url}}" target="_blank" rel="nofollow"><i class="fas text-lg fa-user-plus"></i>Daftar</a></li>
+        <li><a href="{{button1_url}}" target="_blank" rel="nofollow"><i class="fas text-lg fa-user"></i>Masuk</a></li>
+        <li><a href="{{domain_tujuan}}" target="_blank" rel="nofollow"><i class="fa-solid text-lg fa-gift"></i>Promo</a></li>
+        <li><a href="{{domain_tujuan}}" target="_blank" rel="nofollow"><i class="fas text-lg fa-headset"></i>Live Chat</a></li>
       </ul>
     </div>
     <amp-animation id="showBottomNav" layout="nodisplay">

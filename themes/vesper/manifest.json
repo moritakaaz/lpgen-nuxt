@@ -110,7 +110,7 @@
       "type": "image"
     },
     {
-      "default": "slotgacorharini-univer.png",
+      "default": "placeholder-phone.jpg",
       "hint": "Gambar utama (banner popup dan galeri produk).",
       "key": "hero_image_url",
       "label": "Gambar hero / banner",
@@ -132,11 +132,25 @@
       "type": "text"
     },
     {
+      "default": "{brand} merupakan platform toto slot yang menghadirkan berbagai pilihan permainan dengan dukungan server Thailand. Nggak cuma mengandalkan koleksi game yang beragam, platform ini juga mengusung akses praktis dan tampilan yang gampang dipahami. Ada berbagai permainan dengan fitur scatter, free spin, sampai mekanisme maxwin yang bisa dijelajahi sesuai selera.",
+      "key": "faq_a1",
+      "label": "Jawaban FAQ 1",
+      "token": "{{faq_a1}}",
+      "type": "textarea"
+    },
+    {
       "default": "2. Apa itu fitur scatter di {brand}?",
       "key": "faq_q2",
       "label": "FAQ 2",
       "token": "{{faq_q2}}",
       "type": "text"
+    },
+    {
+      "default": "Scatter merupakan simbol khusus yang punya peran penting dalam mekanisme bonus permainan. Kalau simbolnya muncul sesuai ketentuan game, fitur seperti free spin atau bonus tambahan bisa aktif. Tapi jangan asal mengira semua scatter punya fungsi sama, bro. Setiap permainan punya aturan dan jumlah simbol yang berbeda.",
+      "key": "faq_a2",
+      "label": "Jawaban FAQ 2",
+      "token": "{{faq_a2}}",
+      "type": "textarea"
     },
     {
       "default": "3. Apa maksud fitur maxwin di {brand}?",
@@ -146,11 +160,25 @@
       "type": "text"
     },
     {
+      "default": "Maxwin adalah istilah buat batas kemenangan maksimum yang ditetapkan dalam sebuah permainan. Besarannya nggak selalu sama karena setiap game punya mekanisme, fitur bonus, dan batas pembayaran tersendiri. Jadi, jangan cuma terpaku sama tulisan maxwin yang kelihatan gede, pahami juga karakteristik permainan yang mau dijelajahi.",
+      "key": "faq_a3",
+      "label": "Jawaban FAQ 3",
+      "token": "{{faq_a3}}",
+      "type": "textarea"
+    },
+    {
       "default": "4. Apa keunggulan server Thailand di {brand}?",
       "key": "faq_q4",
       "label": "FAQ 4",
       "token": "{{faq_q4}}",
       "type": "text"
+    },
+    {
+      "default": "{brand} mengusung dukungan server Thailand untuk menghadirkan akses halaman dan navigasi permainan yang responsif. Mulai dari membuka katalog, berpindah menu, sampai menjelajahi fitur game bisa dilakukan dengan praktis pada koneksi yang memadai. Soalnya, siapa juga yang betah kalau baru buka halaman aja udah bikin emosi gara-gara loading kelamaan?",
+      "key": "faq_a4",
+      "label": "Jawaban FAQ 4",
+      "token": "{{faq_a4}}",
+      "type": "textarea"
     },
     {
       "default": "5. Apa aja koleksi toto slot yang tersedia di {brand}?",
@@ -160,6 +188,13 @@
       "type": "text"
     },
     {
+      "default": "Koleksi toto slot di {brand} hadir dengan berbagai tema visual dan mekanisme permainan yang nggak itu-itu aja. Ada game dengan fitur scatter, free spin, multiplier, sampai bonus maxwin sesuai aturan masing-masing permainan. Jadi, pengguna punya banyak alternatif buat mengenali karakteristik game tanpa harus terpaku pada satu pilihan.",
+      "key": "faq_a5",
+      "label": "Jawaban FAQ 5",
+      "token": "{{faq_a5}}",
+      "type": "textarea"
+    },
+    {
       "default": "6. Apakah slot gacor di {brand} bisa dapet maxwin?",
       "key": "faq_q6",
       "label": "FAQ 6",
@@ -167,11 +202,25 @@
       "type": "text"
     },
     {
+      "default": "Istilah slot gacor sering dipakai buat menyebut permainan yang dianggap menarik dari sisi fitur dan potensi kemenangan. Beberapa game memang punya mekanisme scatter, free spin, dan batas maxwin tertentu. Namun, adanya fitur tersebut nggak otomatis bikin kemenangan maksimum selalu muncul. Setiap permainan tetap berjalan mengikuti mekanisme dan aturan yang berlaku.",
+      "key": "faq_a6",
+      "label": "Jawaban FAQ 6",
+      "token": "{{faq_a6}}",
+      "type": "textarea"
+    },
+    {
       "default": "7. Bisa akses {brand} pake HP?",
       "key": "faq_q7",
       "label": "FAQ 7",
       "token": "{{faq_q7}}",
       "type": "text"
+    },
+    {
+      "default": "Bisa, bro. {brand} dirancang supaya bisa dijelajahi lewat HP, tablet, maupun desktop yang kompatibel. Pengguna dapat membuka katalog toto slot, mengenali fitur scatter, sampai mencari informasi maxwin tanpa harus bergantung pada satu jenis perangkat. Praktis, jadi nggak perlu ribet pindah perangkat cuma buat melihat pilihan game.",
+      "key": "faq_a7",
+      "label": "Jawaban FAQ 7",
+      "token": "{{faq_a7}}",
+      "type": "textarea"
     },
     {
       "default": "assets/",
