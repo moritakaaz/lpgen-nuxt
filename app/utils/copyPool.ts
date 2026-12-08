@@ -9,9 +9,9 @@ export type PoolKey = 'title' | 'meta' | 'description' | 'brand' | 'image'
 export const POOL_KEYS: PoolKey[] = ['title', 'meta', 'description', 'brand', 'image']
 
 export const POOL_FILES: Record<PoolKey, string> = {
-  title: '/pools/210-title.txt',
-  meta: '/pools/210-meta-description.txt',
-  description: '/pools/210-deskripsi.txt',
+  title: '/pools/300-title.txt',
+  meta: '/pools/300-meta-description.txt',
+  description: '/pools/300-deskripsi.txt',
   brand: '/pools/210-brand.txt',
   image: '/pools/gambar.txt'
 }
