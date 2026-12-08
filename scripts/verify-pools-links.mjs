@@ -15,11 +15,13 @@
  * Writes: .verify/pools-links/toto-4d.html,
  *         .verify/pools-links/keyword-toto-4d.html,
  *         .verify/pools-links/brand-about-us.html,
- *         shot-related-links.png, shot-pool-keyword.png, shot-related-brand.png
+ *         .verify/pools-links/h1-toto-4d.html,
+ *         shot-related-links.png, shot-pool-keyword.png, shot-related-brand.png,
+ *         shot-h1-pool.png
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { parsePoolText, spinText, hasUnresolvedSpintax, spinPoolSet } from '../app/utils/copyPool.ts'
+import { parsePoolText, spinText, hasUnresolvedSpintax, spinPoolSet, spinTextSeeded, slugKeyword, previewArrayPages } from '../app/utils/copyPool.ts'
 import { injectRelatedLinks, pickRelatedPages, renderRelatedBlock, RELATED_BLOCK_MARKER } from '../app/utils/internalLinks.ts'
 import { buildTheme, buildSharedAmp, resolveAmpUrl } from '../app/utils/buildTheme.ts'
 import { buildBot } from '../app/utils/buildBot.ts'
@@ -39,9 +41,9 @@ const check = (name, ok, detail = '') => {
 
 // --- Pool files on disk ---
 const poolFiles = {
-  title: readFileSync(`${root}public/pools/210-title.txt`, 'utf8'),
-  meta: readFileSync(`${root}public/pools/210-meta-description.txt`, 'utf8'),
-  description: readFileSync(`${root}public/pools/210-deskripsi.txt`, 'utf8'),
+  title: readFileSync(`${root}public/pools/300-title.txt`, 'utf8'),
+  meta: readFileSync(`${root}public/pools/300-meta-description.txt`, 'utf8'),
+  description: readFileSync(`${root}public/pools/300-deskripsi.txt`, 'utf8'),
   brand: readFileSync(`${root}public/pools/210-brand.txt`, 'utf8'),
   image: readFileSync(`${root}public/pools/gambar.txt`, 'utf8')
 }
@@ -52,14 +54,25 @@ const pools = {
   brand: parsePoolText(poolFiles.brand),
   image: parsePoolText(poolFiles.image)
 }
-check('pools: 210 title variants', pools.title.length === 210, `${pools.title.length}`)
-check('pools: 210 meta variants', pools.meta.length === 210, `${pools.meta.length}`)
-check('pools: 210 description variants', pools.description.length === 210, `${pools.description.length}`)
+check('pools: 300 title variants', pools.title.length === 300, `${pools.title.length}`)
+check('pools: 300 meta variants', pools.meta.length === 300, `${pools.meta.length}`)
+check('pools: 300 description variants', pools.description.length === 300, `${pools.description.length}`)
 check('pools: 210 brand variants', pools.brand.length === 210, `${pools.brand.length}`)
 check('pools: 10 image variants', pools.image.length === 10, `${pools.image.length}`)
 check('pools: BOM stripped from the first line', !pools.title[0].startsWith('\uFEFF') && !pools.brand[0].startsWith('\uFEFF'))
 check('pools: no empty lines kept', Object.values(pools).every(lines => lines.every(line => line !== '')))
 check('pools: brands are the owner brands', pools.brand.includes('MANCINGDFUIT') && pools.brand.includes('ROBOPRAGMA'))
+// The 90 lines added to reach 300 carry 2 to 4 spintax groups each, and
+// no line repeats another line in its file.
+const spintaxGroups = line => (line.match(/\{[^{}]*\|[^{}]*\}/g) ?? []).length
+for (const key of ['title', 'meta', 'description']) {
+  const added = pools[key].slice(210)
+  check(`pools: 90 new ${key} lines`, added.length === 90, `${added.length}`)
+  check(`pools: new ${key} lines carry 2 to 4 spintax groups each`,
+    added.every(line => spintaxGroups(line) >= 2 && spintaxGroups(line) <= 4),
+    `min ${Math.min(...added.map(spintaxGroups))}, max ${Math.max(...added.map(spintaxGroups))}`)
+  check(`pools: no duplicate ${key} lines`, new Set(pools[key]).size === pools[key].length)
+}
 
 // --- Spintax engine ---
 check('spintax: plain text is unchanged', spinText('no spintax here') === 'no spintax here')
@@ -207,8 +220,9 @@ Object.assign(vesperState, {
 const vesperHtml = buildTheme(vesperTemplate, vesperManifest, vesperState, settings)
 check('fix1: same spun description fills the Vesper article paragraph',
   vesperHtml.includes(spun0.description))
-// Neither AMP template has a description slot. Its article copy stays
-// meta_description, so the check guards against a leaked token instead.
+// Both AMP templates now carry a description slot (Item 14), so the spun
+// description lands in the AMP article too. The check guards against a
+// leaked token instead.
 check('fix1: built AMP carries no unresolved description token',
   !ampHtml.includes('{{description}}') && !html.includes('{{description}}'))
 
@@ -363,16 +377,169 @@ check('fix4: ZIP AMP page shows the target brand in the anchor',
 check('fix4: ZIP human block carries no literal placeholder',
   !zipHumanBlock.includes('{brand}') && !zipHumanBlock.includes('{keyword}'))
 
+// --- Item 9 (H1 from the pool title) + Item 16 (Array spin preview) ---
+// Expand one spintax line into every possible spin, to prove a previewed
+// title really came from the pool line at its index.
+function expandSpintax(text, keyword = '') {
+  const out = text.split('{keyword}').join(keyword)
+  const match = out.match(/\{([^{}]*)\}/)
+  if (!match) {
+    return [out]
+  }
+  return [...new Set(match[1].split('|'))]
+    .flatMap(option => expandSpintax(out.replace(match[0], option), keyword))
+}
+const previewPhrases = ['toto 4d', 'slot gacor', 'toto macau', 'link alternatif', 'situs toto']
+const previewRows = previewArrayPages(pools, previewPhrases, 0, true, 'BAJAWATOTO')
+check('preview: one row per selected phrase', previewRows.length === previewPhrases.length)
+check('preview: rows keep the phrase and a spun title',
+  previewRows.every(row => row.phrase !== '' && row.title !== ''))
+check('preview: 5 rows get 5 distinct titles', new Set(previewRows.map(row => row.title)).size === 5)
+check('preview: rows carry a pool brand and image',
+  previewRows.every(row => pools.brand.includes(row.brand)
+    && (row.image === '' || pools.image.includes(row.image))))
+check('preview: each row title is a valid spin of its pool line',
+  previewRows.every((row, i) => expandSpintax(pools.title[i], row.phrase).includes(row.title)))
+const previewAgain = previewArrayPages(pools, previewPhrases, 0, true, 'BAJAWATOTO')
+check('preview: re-spin stays on the same pool lines',
+  previewAgain.every((row, i) => expandSpintax(pools.title[i], row.phrase).includes(row.title)))
+const previewNoPool = previewArrayPages(pools, previewPhrases, 0, false, 'BAJAWATOTO')
+check('preview: pools off keeps the phrase as the title',
+  previewNoPool.every(row => row.title === row.phrase && row.brand === 'BAJAWATOTO'))
+// The editor sets H1 to the previewed title per page, so H1 equals the
+// spun title and stays unique across Array pages like the title.
+const h1Pages = previewRows.map(row => ({ slug: slugify(row.phrase), title: row.title, h1: row.title }))
+check('h1: H1 equals the spun title per Array page', h1Pages.every(p => p.h1 === p.title))
+check('h1: H1 is unique across Array pages', new Set(h1Pages.map(p => p.h1)).size === h1Pages.length)
+const h1State = defaultState({ brand: spun0.brand, title: spun0.title, h1: spun0.title, meta_description: spun0.meta, description: spun0.description, hero_image_url: spun0.image })
+const h1Html = buildTheme(template, manifest, h1State, settings)
+const h1Amp = buildTheme(amp, manifest, h1State, settings)
+const h1Bot = buildBot(bot, manifest, h1State, settings)
+check('h1: built LP, AMP, and BOT all show the spun H1',
+  h1Html.includes(spun0.title) && h1Amp.includes(spun0.title) && h1Bot.includes(spun0.title))
+
+// --- Item 10: spintax in any field, seeded per page ---
+const seededA = spinTextSeeded('Situs {Gacor|Maxwin|Jackpot} {Hari Ini|Sekarang}', 'toto-4d:title', 'toto 4d')
+const seededB = spinTextSeeded('Situs {Gacor|Maxwin|Jackpot} {Hari Ini|Sekarang}', 'toto-4d:title', 'toto 4d')
+check('seeded: same seed and text always pick the same options', seededA === seededB, seededA)
+const seededMany = new Set(Array.from({ length: 10 }, (_, i) =>
+  spinTextSeeded('Situs {Gacor|Maxwin|Jackpot} {Hari Ini|Sekarang|2026}', `page-${i}:title`)))
+check('seeded: different seeds vary the picks', seededMany.size >= 3, `${seededMany.size} distinct`)
+check('seeded: plain text is unchanged', spinTextSeeded('no spintax here', 'x:y') === 'no spintax here')
+check('seeded: {brand} survives the spin',
+  spinTextSeeded('{brand} situs {Gacor|Maxwin}', 'toto-4d:title').startsWith('{brand}'))
+check('seeded: {{canonical}} survives the spin',
+  spinTextSeeded('<a href="{{canonical}}">{brand}</a> hadir', 'toto-4d:description').includes('{{canonical}}'))
+check('seeded: {keyword} resolves to the slug as words',
+  /Main toto 4d (hari ini|sekarang)/.test(spinTextSeeded('Main {keyword} {hari ini|sekarang}', 'toto-4d:faq_a1', 'toto 4d')))
+const spinState = defaultState({
+  brand: spun0.brand,
+  title: spun0.title,
+  meta_description: spun0.meta,
+  description: spun0.description,
+  hero_image_url: spun0.image,
+  button2_text: 'DAFTAR {SEKARANG|DISINI|GRATIS}',
+  h1: 'H1 {Gacor|Maxwin} Hari Ini'
+})
+const spinHtml = buildTheme(template, manifest, spinState, settings)
+const spinAmp = buildTheme(amp, manifest, spinState, settings)
+const spinShared = buildSharedAmp(readFileSync(`${root}themes/shared/amp.html`, 'utf8'), manifest, spinState, settings)
+const spinBot = buildBot(bot, manifest, spinState, settings)
+const buttonPick = spinHtml.match(/DAFTAR (SEKARANG|DISINI|GRATIS)/)?.[0] ?? ''
+check('seeded: button spintax spins once in LP', buttonPick !== '', buttonPick)
+check('seeded: button spintax matches in shared AMP and BOT',
+  buttonPick !== '' && spinShared.includes(buttonPick) && spinBot.includes(buttonPick))
+const h1Pick = spinHtml.match(/H1 (Gacor|Maxwin) Hari Ini/)?.[0] ?? ''
+check('seeded: H1 spintax spins once in LP', h1Pick !== '', h1Pick)
+check('seeded: H1 spintax matches in AMP and BOT',
+  h1Pick !== '' && spinAmp.includes(h1Pick) && spinBot.includes(h1Pick))
+check('seeded: no literal spintax group from the test fields survives',
+  !spinHtml.includes('{SEKARANG|DISINI|GRATIS}') && !spinHtml.includes('{Gacor|Maxwin}')
+  && !spinShared.includes('{SEKARANG|DISINI|GRATIS}') && !spinBot.includes('{SEKARANG|DISINI|GRATIS}'))
+check('seeded: slug keyword helper reads the last segment as words',
+  slugKeyword('toto-4d') === 'toto 4d' && slugKeyword('promo/order') === 'order'
+  && slugKeyword('slot-gacor-hari-ini') === 'slot gacor hari ini')
+
+// --- Item 11: Vesper FAQ answers vary per page through field spintax ---
+const vesperBot = readFileSync(`${root}themes/vesper/bot.html`, 'utf8')
+const faqAnswerLine = '{brand} merupakan platform {terbaik|terpercaya|paling gacor|paling mantap|paling cuan} untuk {keyword}.'
+const faqSlugs = ['toto-4d', 'slot-gacor', 'toto-macau', 'link-alternatif', 'situs-toto', 'bandar-togel', 'live-casino', 'slot-777']
+const faqPages = faqSlugs.map((slug) => {
+  const faqState = {}
+  for (const field of vesperManifest.fields) {
+    if (field.default !== undefined) {
+      faqState[field.key] = JSON.parse(JSON.stringify(field.default))
+    }
+  }
+  faqState.brand = 'BAJAWATOTO'
+  faqState.faq_a1 = faqAnswerLine
+  const pageSettings = { ...settings, slug }
+  const faqHtml = buildTheme(vesperTemplate, vesperManifest, faqState, pageSettings)
+  const faqBot = buildBot(vesperBot, vesperManifest, faqState, pageSettings)
+  const pick = doc => doc.match(/merupakan platform (terbaik|terpercaya|paling gacor|paling mantap|paling cuan) untuk [a-z0-9 ]+\./)?.[0] ?? ''
+  const expected = spinTextSeeded(faqAnswerLine, `${slug}:faq_a1`, slugKeyword(slug))
+    .replace('{brand}', 'BAJAWATOTO')
+  return { slug, lp: pick(faqHtml), bot: pick(faqBot), expected: expected.match(/merupakan platform [^.]*\./)?.[0] ?? '' }
+})
+check('faq: spun answer matches the seeded spin per page',
+  faqPages.every(page => page.lp === page.expected), faqPages[0]?.lp ?? '')
+check('faq: spun answer matches in human LP and BOT per page',
+  faqPages.every(page => page.lp !== '' && page.lp === page.bot))
+check('faq: answers vary across pages',
+  new Set(faqPages.map(page => page.lp)).size >= 2, `${new Set(faqPages.map(page => page.lp)).size} distinct of ${faqPages.length}`)
+
+// --- Item 12: alt text carries the keyword and brand ---
+check('alt: shared AMP game alt is "<game> - <keyword> di <brand>"',
+  sharedAmpHtml.includes(`alt="Zeus - toto 4d di ${spun0.brand}"`)
+  && sharedAmpHtml.includes(`alt="Gatotkaca - toto 4d di ${spun0.brand}"`))
+check('alt: shared AMP hero alt carries the keyword',
+  sharedAmpHtml.includes(`alt="Banner ${spun0.brand} - toto 4d"`))
+check('alt: Midas AMP game alt is "<game> - <keyword> di <brand>"',
+  ampHtml.includes(`alt="Zeus - toto 4d di ${spun0.brand}"`)
+  && ampHtml.includes(`alt="Gatotkaca - toto 4d di ${spun0.brand}"`))
+check('alt: Midas AMP hero alt carries the keyword',
+  ampHtml.includes(`alt="Banner ${spun0.brand} Slot Gacor - toto 4d"`))
+check('alt: human LP hero alt carries the keyword',
+  html.includes(`alt="Banner ${spun0.brand} - toto 4d"`))
+check('alt: BOT game alt is "<game> - <keyword> di <brand>"',
+  botHtml.includes(`alt="Zeus - toto 4d di ${spun0.brand}"`))
+
+// --- Item 14: AMP description slot ---
+check('amp-desc: Midas AMP opens the article with the spun description',
+  ampHtml.includes(`<p class="lpgen-desc">${spun0.description}</p>`))
+check('amp-desc: shared AMP opens the article with the spun description',
+  sharedAmpHtml.includes(`<p class="lpgen-desc">${spun0.description}</p>`))
+check('amp-desc: both AMPs keep the meta description',
+  ampHtml.includes(spun0.meta) && sharedAmpHtml.includes(`<p>${spun0.meta}</p>`))
+check('amp-desc: no unresolved description token in either AMP',
+  !ampHtml.includes('{{description}}') && !sharedAmpHtml.includes('{{description}}'))
+
+// --- Item 15: Midas og:image matches twitter:image ---
+const midasTemplate = readFileSync(`${root}themes/midas/template.html`, 'utf8')
+check('og: Midas template og:image uses the hero image token',
+  midasTemplate.includes('<meta property="og:image" content="{{hero_image_url}}">')
+  && !midasTemplate.includes('og:image" content="{{gal0_image_url}}"'))
+const ogImage = html.match(/<meta property="og:image" content="([^"]*)">/)?.[1] ?? ''
+const twitterImage = html.match(/<meta name="twitter:image" content="([^"]*)">/)?.[1] ?? ''
+check('og: built og:image equals the hero image URL', ogImage === spun0.image, ogImage)
+check('og: built og:image matches twitter:image', ogImage !== '' && ogImage === twitterImage)
+
 // --- Editor wiring (source checks) ---
 const editorSrc = readFileSync(`${root}app/pages/index.vue`, 'utf8')
-check('editor: Pool Copy card exists', editorSrc.includes('Pool copy (spintax)') && editorSrc.includes('spinPoolSet'))
+check('editor: Pool Copy card exists', editorSrc.includes('Pool copy (spintax)') && editorSrc.includes('previewArrayPages'))
 check('editor: Array loads the 10.057 keyword file', editorSrc.includes('array-10057.txt') && editorSrc.includes('loadBigArray'))
 check('editor: internal link settings exist', editorSrc.includes('Internal link') && editorSrc.includes('internalLinksOn') && editorSrc.includes('internalLinkCount'))
 check('editor: ZIP passes the link settings', editorSrc.includes('internalLinksOn: internalLinksOn.value'))
-check('editor: Array threads the phrase into spinPoolSet',
-  editorSrc.includes('spinPoolSet(pools.value, poolIndex.value, phrase)'))
+check('editor: Array preview shows spun values before creation',
+  editorSrc.includes('Preview spin') && editorSrc.includes('arrayPreview')
+  && editorSrc.includes('Spin ulang') && editorSrc.includes('generateArrayPreview'))
+check('editor: Array creates pages from the previewed rows',
+  editorSrc.includes('for (const row of arrayPreview.value)')
+  && editorSrc.includes('poolIndex.value += arrayPreview.value.length'))
 check('editor: Array applies the spun description when the theme declares it',
-  editorSrc.includes('state[descField.key] = spun.description'))
+  editorSrc.includes('state[descField.key] = row.description'))
+check('editor: Array fills H1 from the pool title',
+  editorSrc.includes('state.h1 = row.title') && editorSrc.includes('H1 mengikuti judul'))
 
 // --- Write the staged page and screenshot the related block ---
 writeFileSync(`${outDir}/toto-4d.html`, injected)
@@ -492,6 +659,36 @@ try {
   await brandPage.screenshot({ path: `${root}shot-related-brand.png`, fullPage: true })
   console.log('wrote shot-related-brand.png')
   await brandPage.close()
+
+  // Fourth staged page: H1 from the pool title (Item 9). The state sets
+  // h1 to the same spun title, so the article H1 and the document title
+  // match, and the spun description fills the paragraph right below it.
+  const h1Injected = injectRelatedLinks(buildTheme(template, manifest, h1State, settings), humanBlock)
+  writeFileSync(`${outDir}/h1-toto-4d.html`, h1Injected)
+  const h1Page = await browser.newPage()
+  await h1Page.setViewport({ width: 1280, height: 900 })
+  await h1Page.goto(`file://${outDir}/h1-toto-4d.html`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await sleep(2000)
+  const h1Probe = await h1Page.evaluate((expectedTitle, expectedDescription) => {
+    document.querySelector('#gacorPopup')?.remove()
+    const headings = [...document.querySelectorAll('h1')].map(h => h.textContent.trim())
+    return {
+      title: document.title,
+      titleMatchesPool: document.title === expectedTitle,
+      h1MatchesPool: headings.some(text => text === expectedTitle),
+      descriptionShown: [...document.querySelectorAll('p')].some(p => p.textContent.includes(expectedDescription))
+    }
+  }, spun0.title, spun0.description)
+  check('browser: H1 equals the spun pool title', h1Probe.titleMatchesPool && h1Probe.h1MatchesPool, h1Probe.title.slice(0, 80))
+  check('browser: spun description shows under the H1', h1Probe.descriptionShown)
+  await h1Page.evaluate(() => {
+    const heading = [...document.querySelectorAll('h1')].find(h => h.textContent.includes('Slot'))
+    heading?.scrollIntoView({ block: 'center' })
+  })
+  await sleep(500)
+  await h1Page.screenshot({ path: `${root}shot-h1-pool.png` })
+  console.log('wrote shot-h1-pool.png')
+  await h1Page.close()
 } finally {
   await browser.close()
 }

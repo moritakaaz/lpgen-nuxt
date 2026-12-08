@@ -66,6 +66,9 @@ check('html: 0 unresolved simple {{tokens}} (Samsung bindings preserved)', simpl
 check('html: Samsung bindings preserved', Object.keys(remaining).length > 100, `${Object.keys(remaining).length} distinct`)
 check('html: canonical URL', html.includes('https://brandkamu.id/toto-4d/'))
 check('html: hero resolves to asset', html.includes('assets/placeholder-phone.jpg'))
+check('html: og:image uses the hero image and matches twitter:image',
+  html.includes('<meta property="og:image" content="assets/placeholder-phone.jpg">')
+  && html.includes('<meta name="twitter:image" content="assets/placeholder-phone.jpg">'))
 check('html: reviews rendered (6 cards x2 for marquee)', (html.match(/class="dwtm-b"/g) ?? []).length === 12,
   `${(html.match(/class="dwtm-b"/g) ?? []).length} cards`)
 check('html: exactly one gacorPopup, no popupOverlay',
@@ -77,12 +80,25 @@ check('amp: game-card images use object-fit cover (no squish)',
   /\.game-card amp-img \{[^}]*object-fit: cover/.test(ampHtml))
 check('amp: game-card amp-img carry object-fit=cover attribute',
   (ampHtml.match(/<amp-img[^>]*width="472"[^>]*object-fit="cover"/g) ?? []).length === 6)
+check('amp: game alt is "<game> - <keyword> di <brand>"',
+  ampHtml.includes('alt="Zeus - toto 4d di Brand Kamu"')
+  && ampHtml.includes('alt="Gatotkaca - toto 4d di Brand Kamu"'))
+check('amp: hero alt carries the keyword',
+  ampHtml.includes('alt="Banner Brand Kamu Slot Gacor - toto 4d"'))
+check('amp: article opens with the description paragraph',
+  ampHtml.includes('<p class="lpgen-desc">') && ampHtml.includes('hadir sebagai situs slot777 resmi'))
+check('amp: description paragraph keeps the meta description',
+  ampHtml.includes('content="Brand Kamu hadir sebagai situs Slot777 resmi yang menyediakan link slot gacor paling viral'))
 check('amp: logo amp-img carries object-fit=contain attribute (logo shows whole, not squished)',
   /class="site-logo"[^>]*object-fit="contain"/.test(ampHtml)
   && /\.site-logo \{[^}]*object-fit: contain/.test(ampHtml))
 const ampAnchors = [...ampHtml.matchAll(/<a[^>]+href="([^"]+)"/g)].map(m => m[1])
 const ampToTujuan = ampAnchors.filter(h => h === 'https://tujuan.example').length
-check('amp: all 16 {{domain_tujuan}} substituted', ampToTujuan === 16, `${ampToTujuan}/16 anchors to tujuan.example`)
+// The article opening paragraph is the {{description}} slot, and the
+// description default links its brand to the canonical URL instead of
+// the destination, so the template holds one fewer {{domain_tujuan}}.
+const ampTujuanExpected = (amp.match(/\{\{domain_tujuan\}\}/g) ?? []).length
+check('amp: all {{domain_tujuan}} substituted', ampToTujuan === ampTujuanExpected, `${ampToTujuan}/${ampTujuanExpected} anchors to tujuan.example`)
 // The remaining anchors are NOT builder misses: 5 use the manifest's
 // button-URL placeholder defaults (example.com/login, example.com/daftar)
 // and 1 is a "#" footer link. Flagged for DIAN, not fixed here.
@@ -112,6 +128,9 @@ check('bot: info section renders', botHtml.includes('id="info"') && botHtml.incl
 check('bot: offers section renders', botHtml.includes('id="pilihan"') && botHtml.includes('BONUS NEW MEMBER 100%'))
 check('bot: article section renders', botHtml.includes('id="artikel"') && botHtml.includes('Informasi Slot Gacor Viral Hari Ini'))
 check('bot: games section renders (6 games)', (botHtml.match(/<figure>/g) ?? []).length === 6 && botHtml.includes('Zeus') && botHtml.includes('Gatotkaca'))
+check('bot: game alt is "<game> - <keyword> di <brand>"',
+  botHtml.includes('alt="Zeus - toto 4d di Brand Kamu"')
+  && botHtml.includes('alt="Gatotkaca - toto 4d di Brand Kamu"'))
 check('bot: reviews section renders', botHtml.includes('id="ulasan"') && botHtml.includes('Valko') && botHtml.includes('Sato'))
 check('bot: no FAQ section', !botHtml.includes('id="faq"'))
 
@@ -298,7 +317,11 @@ check('shared-amp: brand + H1 + title + meta description from the theme',
   && sharedAmpHtml.includes('Brand Kamu adalah situs slot gacor test dengan koleksi permainan populer.'))
 check('shared-amp: game grid renders 3 games from the manifest',
   (sharedAmpHtml.match(/class="game-card"/g) ?? []).length === 3
-  && sharedAmpHtml.includes('alt="Zeus"') && sharedAmpHtml.includes('alt="Mahjong Wins"') && sharedAmpHtml.includes('alt="Starlight Princess"'))
+  && sharedAmpHtml.includes('alt="Zeus - toto 4d di Brand Kamu"')
+  && sharedAmpHtml.includes('alt="Mahjong Wins - toto 4d di Brand Kamu"')
+  && sharedAmpHtml.includes('alt="Starlight Princess - toto 4d di Brand Kamu"'))
+check('shared-amp: description paragraph is dropped when the theme declares no description field',
+  !sharedAmpHtml.includes('lpgen-desc') && !sharedAmpHtml.includes('{{description}}'))
 check('shared-amp: accent follows the manifest', sharedAmpHtml.includes('#22d3ee') && !sharedAmpHtml.includes('#f8ad17'))
 check('shared-amp: no amp-analytics element when gtag is empty', !/<amp-analytics[\s>]/.test(sharedAmpHtml))
 check('shared-amp: 0 popup markers', !/gacorPopup|popupOverlay|closeGacorPopup/i.test(sharedAmpHtml))
@@ -474,7 +497,7 @@ try {
     anchorsTotal: document.querySelectorAll('a[href]').length,
     popup: document.querySelectorAll('#gacorPopup, #popupOverlay').length
   }))
-  check('browser: AMP has 16 anchors to tujuan.example in DOM', ampDom.anchorsToTujuan === 16, JSON.stringify(ampDom))
+  check('browser: AMP has every {{domain_tujuan}} anchor in DOM', ampDom.anchorsToTujuan === ampTujuanExpected, JSON.stringify(ampDom))
   check('browser: AMP has no popup in DOM', ampDom.popup === 0)
   await ampPage.screenshot({ path: `${outDir}/shot-built-amp.png` })
 

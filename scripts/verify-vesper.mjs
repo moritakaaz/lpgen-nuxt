@@ -77,7 +77,7 @@ check('html: popup wiring present (lpgen-popup + Escape + closed report)',
   html.includes('window.addEventListener(\'message\'') && html.includes('event.data.type !== \'lpgen-popup\'')
   && html.includes('event.key === \'Escape\'') && html.includes('action: \'closed\''))
 check('html: popup banner is the hero image',
-  html.includes('src="assets/placeholder-phone.jpg" alt="Popup Banner" class="popup-image"'))
+  html.includes('src="assets/placeholder-phone.jpg" alt="Banner Brand Kamu - toto 4d" class="popup-image"'))
 check('html: popup buttons use the placeholder URLs',
   html.includes('https://example.com/login') && html.includes('https://example.com/daftar'))
 check('html: gtag id is empty (original ID gone)', !html.includes('G-404GXE7LR3')
@@ -132,9 +132,20 @@ check('manifest: six amp_game fields with .gif defaults',
   }))
 check('assets: six game .gifs exist in themes/vesper/assets',
   gameGifs.every(f => existsSync(`${root}themes/vesper/assets/${f}`)))
+check('html: hero image alt carries the keyword',
+  html.includes('alt="Banner Brand Kamu - toto 4d" class="main-image"'))
 check('shared-amp: game grid renders six cards (Vesper)',
   (sharedAmpHtml.match(/class="game-card"/g) ?? []).length === 6
   && gameGifs.every(f => sharedAmpHtml.includes(`assets/${f}`)))
+check('shared-amp: game alt is "<game> - <keyword> di <brand>"',
+  sharedAmpHtml.includes('alt="Zeus - toto 4d di Brand Kamu"')
+  && sharedAmpHtml.includes('alt="Gatotkaca - toto 4d di Brand Kamu"'))
+check('shared-amp: hero alt carries the keyword',
+  sharedAmpHtml.includes('alt="Banner Brand Kamu - toto 4d"'))
+check('shared-amp: article opens with the description paragraph',
+  sharedAmpHtml.includes('<p class="lpgen-desc">') && sharedAmpHtml.includes('hadir dengan situs toto slot'))
+check('shared-amp: description paragraph keeps the meta description',
+  sharedAmpHtml.includes('<p>Brand Kamu adalah situs toto slot yang menyediakan link slot gacor hari ini'))
 check('shared-amp: game-card hover lift + shine sweep',
   /\.game-card:focus,\s*\.game-card:hover \{[^}]*translateY\(-4px\) scale\(1\.015\)/.test(sharedAmp)
   && /\.game-card::after \{[^}]*linear-gradient\(to right, rgba\(255,255,255,0\)/.test(sharedAmp)
