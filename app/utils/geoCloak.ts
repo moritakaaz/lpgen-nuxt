@@ -108,7 +108,7 @@ export function botAgentsPattern(): string {
 }
 
 // Mobile user agents for the AMP redirect (standard list).
-const MOBILE_PATTERN = 'android|bb10|blackberry|iemobile|iphone|ipad|ipod|opera mini|mobile|silk|fennec'
+const MOBILE_PATTERN = 'android|bb10|blackberry|iemobile|iphone|ipad|ipod|opera.mini|mobile|silk|fennec'
 
 // Cloaking as server rules: humans on the page itself are sent to `url`,
 // bots keep seeing the page. The AMP subpath is NOT cloaked, mirroring

@@ -57,6 +57,10 @@ check('sitemap: per-page foldered', ps.includes('<loc>https://brandkamu.id/promo
 const ht = buildHtaccess({ geoMode: 'block', geoCountries: ['ID'], cloakOn: true, cloakUrl: 'https://tujuan.example/', mobileAmpOn: true, pages: [{ slug: 'order', path: 'promo/order', ampPath: 'amp' }, { slug: 'toto-4d', ampPath: 'amp' }] })
 check('htaccess: geo group has full path', ht.includes('(promo/order|toto-4d)') && ht.includes('RewriteRule ^(promo/order|toto-4d)(/.*)?$ - [F,L]'))
 check('htaccess: mobile rule matches full path', ht.includes('RewriteRule ^promo/order/?$ /promo/order/amp/ [R=302,L]'))
+const mobileCond = ht.split('\n').find(l => l.startsWith('RewriteCond %{HTTP_USER_AGENT} (android'))
+const mobilePattern = mobileCond ? mobileCond.slice(mobileCond.indexOf('(') + 1, mobileCond.indexOf(')')) : ''
+check('htaccess: mobile pattern has no literal space', mobilePattern !== '' && !mobilePattern.includes(' '))
+check('htaccess: mobile pattern uses opera.mini', ht.includes('opera.mini') && !ht.includes('opera mini'))
 check('htaccess: cloak rule matches full path', ht.includes('RewriteRule ^promo/order/?$ https://tujuan.example/ [R=302,L]'))
 const htOld = buildHtaccess({ geoMode: 'block', geoCountries: ['ID'], cloakOn: false, cloakUrl: '', mobileAmpOn: true, pages: [{ slug: 'toto-4d', ampPath: 'amp' }] })
 check('htaccess: no-path pages still work', htOld.includes('RewriteRule ^toto-4d/?$ /toto-4d/amp/ [R=302,L]'))
