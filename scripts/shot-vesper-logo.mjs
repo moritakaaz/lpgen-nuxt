@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, symlinkSync, existsSync } from 'node:fs'
 import { buildTheme } from '../app/utils/buildTheme.ts'
 import { createRequire } from 'node:module'
+
 const require = createRequire(import.meta.url)
 const puppeteer = require('/home/hatch/workspace/.shot/node_modules/puppeteer-core')
 
