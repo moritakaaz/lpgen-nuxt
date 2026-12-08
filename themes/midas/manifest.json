@@ -154,7 +154,7 @@
       "label": "Gambar game AMP 1 (Zeus)",
       "token": "{{amp_game1_image}}",
       "type": "image",
-      "default": "placeholder-phone.jpg",
+      "default": "zeus.gif",
       "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
     },
     {
@@ -162,7 +162,7 @@
       "label": "Gambar game AMP 2 (Mahjong Wins)",
       "token": "{{amp_game2_image}}",
       "type": "image",
-      "default": "placeholder-phone.jpg",
+      "default": "mahjongwins.gif",
       "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
     },
     {
@@ -170,7 +170,7 @@
       "label": "Gambar game AMP 3 (Starlight Princess)",
       "token": "{{amp_game3_image}}",
       "type": "image",
-      "default": "placeholder-phone.jpg",
+      "default": "starlight.gif",
       "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
     },
     {
@@ -178,7 +178,7 @@
       "label": "Gambar game AMP 4 (Athena)",
       "token": "{{amp_game4_image}}",
       "type": "image",
-      "default": "placeholder-phone.jpg",
+      "default": "athena.gif",
       "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
     },
     {
@@ -186,7 +186,7 @@
       "label": "Gambar game AMP 5 (Sugar Rush)",
       "token": "{{amp_game5_image}}",
       "type": "image",
-      "default": "placeholder-phone.jpg",
+      "default": "sugarrush.gif",
       "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
     },
     {
@@ -194,7 +194,7 @@
       "label": "Gambar game AMP 6 (Gatotkaca)",
       "token": "{{amp_game6_image}}",
       "type": "image",
-      "default": "placeholder-phone.jpg",
+      "default": "gatotkaca.gif",
       "hint": "Placeholder sementara (gambar HP Samsung); ganti dengan gambar game."
     },
     {

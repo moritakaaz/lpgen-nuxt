@@ -306,7 +306,7 @@ check('shared-amp: hero + game images use object-fit cover (no squish)',
   /\.hero amp-img \{[^}]*object-fit: cover/.test(sharedAmpHtml)
   && /\.game-card amp-img \{[^}]*object-fit: cover/.test(sharedAmpHtml))
 check('shared-amp: hero + game amp-img carry object-fit=cover attribute (what AMP actually applies)',
-  /width="900" height="486"[^>]*object-fit="cover"/.test(sharedAmpHtml)
+  /width="1000" height="1000"[^>]*object-fit="cover"/.test(sharedAmpHtml)
   && (sharedAmpHtml.match(/class="game-card"><amp-img[^>]*object-fit="cover"/g) ?? []).length === 3)
 check('shared-amp: header uses a text logo from {{brand}} (no logo amp-img, no invented split)',
   sharedAmpHtml.includes('class="site-logo-text">Brand Kamu</a>')
@@ -321,14 +321,20 @@ check('shared-amp: megaphone icon sits fixed at the left of the marquee (outside
 check('shared-amp: JSON-LD present (WebSite/Game, tokenised)',
   sharedAmpHtml.includes('application/ld+json') && sharedAmpHtml.includes('"@type": "Game"')
   && sharedAmpHtml.includes('"name": "Brand Kamu"'))
-check('shared-amp: hero box unchanged (900x486 responsive, cropped by object-fit)',
-  sharedAmpHtml.includes('width="900" height="486" layout="responsive"'))
+check('shared-amp: hero box is square 1:1 (1000x1000 responsive, banner shows fully)',
+  sharedAmpHtml.includes('width="1000" height="1000" layout="responsive"'))
+check('shared-amp: game cards are 472x400 (real .gif ratio)',
+  (sharedAmpHtml.match(/class="game-card"><amp-img[^>]*width="472" height="400"/g) ?? []).length === 3
+  && /\.game-card amp-img \{[^}]*aspect-ratio: 472 \/ 400/.test(sharedAmpHtml))
 check('shared-amp: canonical URL + amphtml link', sharedAmpHtml.includes('https://brandkamu.id/toto-4d/'))
 const sharedAmpMidas = buildSharedAmp(sharedAmp, manifest, pageState, settings)
 check('shared-amp: renders Midas content too (6 games, red accent fallback)',
   (sharedAmpMidas.match(/class="game-card"/g) ?? []).length === 6
   && sharedAmpMidas.includes('Brand Kamu') && sharedAmpMidas.includes('#ff174b')
   && findUnresolvedManifestTokens(sharedAmpMidas, manifest).length === 0)
+check('shared-amp: Midas game cards use the real .gif assets',
+  ['zeus.gif', 'mahjongwins.gif', 'starlight.gif', 'athena.gif', 'sugarrush.gif', 'gatotkaca.gif']
+    .every(gif => sharedAmpMidas.includes(`assets/${gif}`)))
 const sharedAmpNoGames = buildSharedAmp(sharedAmp, { ...testManifest, fields: testManifest.fields.filter(f => !f.key.startsWith('amp_game')) }, testState, settings)
 check('shared-amp: game section omitted when the theme declares no games',
   !sharedAmpNoGames.includes('class="game-section"') && !sharedAmpNoGames.includes('{{amp_game_grid}}'))
