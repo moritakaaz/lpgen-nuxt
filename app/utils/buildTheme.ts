@@ -357,6 +357,7 @@ export function buildTheme(
   const canonicalUrl = canonicalUrlFor(settings)
   out = out.split('{{domain_tujuan}}').join(trimTrailingSlash(settings.domainTujuan))
   out = out.split('{{canonical_url}}').join(canonicalUrl)
+  out = out.split('{{keyword}}').join(keyword)
   return out
 }
 
@@ -394,6 +395,7 @@ function renderAmpGameGrid(manifest: ThemeManifest, pageState: PageState, settin
     ? brandRaw
     : (typeof brandField?.default === 'string' ? brandField.default : '')
   const tujuan = trimTrailingSlash(settings.domainTujuan)
+  const keyword = slugKeyword(settings.slug)
   const cards: string[] = []
   for (const game of ampGameFields(manifest)) {
     const field = fieldByKey(manifest, game.key)
@@ -403,7 +405,10 @@ function renderAmpGameGrid(manifest: ThemeManifest, pageState: PageState, settin
       continue
     }
     const src = resolveImageValue(applyBrand(value, brand), settings.assetBase)
-    const alt = escapeHtml(gameNameFromLabel(game.label, game.index))
+    const name = gameNameFromLabel(game.label, game.index)
+    const alt = keyword && brand
+      ? escapeHtml(`${name} - ${keyword} di ${brand}`)
+      : escapeHtml(name)
     cards.push(`<a href="${tujuan}" rel="nofollow" class="game-card"><amp-img src="${src}" width="472" height="400" layout="responsive" object-fit="cover" object-position="center" alt="${alt}"></amp-img></a>`)
   }
   if (cards.length === 0) {

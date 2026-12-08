@@ -134,17 +134,19 @@ function gameName(field: ThemeField, fallback: string): string {
 }
 
 function renderGames(manifest: ThemeManifest, pageState: PageState, settings: BuildSettings, brand: string): string {
+  const keyword = slugKeyword(settings.slug)
   const games = numberedKeys(manifest, /^amp_game\d+_image$/).map((key, index) => {
     const field = fieldByKey(manifest, key)
     const src = fieldText(manifest, pageState, key, settings, brand)
     const name = field ? gameName(field, `Game ${index + 1}`) : `Game ${index + 1}`
-    return { src, name }
+    const alt = keyword && brand ? `${name} - ${keyword} di ${brand}` : name
+    return { src, name, alt }
   }).filter(game => game.src !== '')
   if (games.length === 0) {
     return ''
   }
   const cards = games.map(game =>
-    `<figure><img src="${escapeHtml(game.src)}" alt="${escapeHtml(game.name)}"><figcaption>${escapeHtml(game.name)}</figcaption></figure>`).join('')
+    `<figure><img src="${escapeHtml(game.src)}" alt="${escapeHtml(game.alt)}"><figcaption>${escapeHtml(game.name)}</figcaption></figure>`).join('')
   return `<section id="permainan"><h2>Permainan Populer</h2><div class="games">${cards}</div></section>`
 }
 
