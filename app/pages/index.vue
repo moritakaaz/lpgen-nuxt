@@ -5,12 +5,21 @@ import {
   buildTheme,
   canonicalUrlFor,
   defaultPageState,
+  fieldByKey,
   findUnresolvedManifestTokens,
   resolveImageValue,
   type BuildSettings,
   type PageState,
   type ThemeField
 } from '~/utils/buildTheme'
+import {
+  extractLocs,
+  pagesToCsv,
+  parseArrayText,
+  parseCsv,
+  slugFromUrl,
+  slugify
+} from '~/utils/importExport'
 import { buildBot } from '~/utils/buildBot'
 import {
   geoActive,
@@ -753,6 +762,148 @@ async function copyHtml() {
 const csvImport = ref('slug,brand,judul,meta,deskripsi,tombol,url')
 const sitemapImport = ref('<urlset>...\n<loc>https://contoh.id/halaman</loc>\n</urlset>')
 
+// Import / export (sidebar) + Array tab. CSV columns map onto manifest
+// field keys where they exist.
+const csvNote = ref('')
+const sitemapUrl = ref('https://contoh.id/sitemap.xml')
+const sitemapNote = ref('')
+const arrayText = ref('')
+const arrayFileName = ref('')
+const selectedPhrases = ref<Set<string>>(new Set())
+
+const arrayPhrases = computed(() => parseArrayText(arrayText.value))
+
+const currentBrand = computed(() => {
+  const page = pages.value?.[activePage.value]
+  const brand = page?.brand ?? pageState.value.brand
+  return typeof brand === 'string' ? brand : ''
+})
+
+function stateFromCsvRow(row: Record<string, string>): Partial<PageState> {
+  const state: Partial<PageState> = {}
+  if (row.judul) {
+    state.title = row.judul
+  }
+  if (row.meta) {
+    state.meta_description = row.meta
+  }
+  if (row.tombol) {
+    state.button1_text = row.tombol
+  }
+  if (row.url) {
+    state.button1_url = row.url
+  }
+  const manifest = activeTheme.value?.manifest
+  const descField = manifest && (fieldByKey(manifest, 'description') ?? fieldByKey(manifest, 'deskripsi'))
+  if (descField && row.deskripsi) {
+    state[descField.key] = row.deskripsi
+  }
+  return state
+}
+
+function importCsv() {
+  const rows = parseCsv(csvImport.value)
+  let added = 0
+  for (const row of rows) {
+    addPage({
+      slug: slugify(row.slug ?? ''),
+      brand: row.brand || currentBrand.value,
+      state: stateFromCsvRow(row)
+    })
+    added++
+  }
+  csvNote.value = added ? `${added} halaman ditambahkan.` : 'Tidak ada baris CSV yang valid.'
+}
+
+function downloadCsvFile(name: string, content: string) {
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function exportCsv() {
+  // The active page exports its live editor state; other pages export
+  // their stored state. (Assumes the Page API worker syncs the editor
+  // state back into pages on select; if it does not, export will use the
+  // last stored state for the active page — see integration notes.)
+  const rows = (pages.value ?? []).map((page, i) => ({
+    slug: page.slug,
+    brand: page.brand,
+    state: (i === activePage.value ? pageState.value : page.state) as Record<string, unknown>
+  }))
+  downloadCsvFile('lpgen-pages.csv', pagesToCsv(rows))
+}
+
+function importSitemapText() {
+  const locs = extractLocs(sitemapImport.value)
+  let added = 0
+  for (const url of locs) {
+    addPage({ slug: slugFromUrl(url), brand: currentBrand.value, state: {} })
+    added++
+  }
+  sitemapNote.value = added ? `${added} halaman ditambahkan.` : 'Tidak ada <loc> yang ditemukan.'
+}
+
+async function fetchSitemap() {
+  sitemapNote.value = ''
+  try {
+    const res = await fetch(sitemapUrl.value)
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`)
+    }
+    const locs = extractLocs(await res.text())
+    let added = 0
+    for (const url of locs) {
+      addPage({ slug: slugFromUrl(url), brand: currentBrand.value, state: {} })
+      added++
+    }
+    sitemapNote.value = added ? `${added} halaman ditambahkan.` : 'Tidak ada <loc> yang ditemukan di sitemap.'
+  } catch {
+    sitemapNote.value = 'Gagal mengambil URL (CORS / jaringan). Tempel isi sitemap ke kolom teks di atas.'
+  }
+}
+
+function onArrayFile(event: Event) {
+  const file = (event.target as HTMLInputElement | null)?.files?.[0]
+  if (!file) {
+    return
+  }
+  arrayFileName.value = file.name
+  file.text().then((text) => {
+    arrayText.value = text
+  })
+}
+
+function togglePhrase(phrase: string, checked: boolean) {
+  const next = new Set(selectedPhrases.value)
+  if (checked) {
+    next.add(phrase)
+  } else {
+    next.delete(phrase)
+  }
+  selectedPhrases.value = next
+}
+
+function selectAllPhrases() {
+  selectedPhrases.value = new Set(arrayPhrases.value)
+}
+
+function selectNoPhrases() {
+  selectedPhrases.value = new Set()
+}
+
+function createPagesFromArray() {
+  const selected = arrayPhrases.value.filter(phrase => selectedPhrases.value.has(phrase))
+  for (const phrase of selected) {
+    addPage({ slug: slugify(phrase), brand: currentBrand.value, state: { title: phrase } })
+  }
+  selectedPhrases.value = new Set()
+}
+
 // --- Right panel: tabs ---
 const panelTabs = [
   { label: 'Konten', value: 'konten', icon: 'i-lucide-file-text' },
@@ -959,7 +1110,14 @@ const activePanel = ref('konten')
             variant="soft"
             block
             class="mt-2"
+            @click="importCsv"
           />
+          <p
+            v-if="csvNote"
+            class="mt-1 text-xs text-muted"
+          >
+            {{ csvNote }}
+          </p>
         </div>
 
         <div class="rounded-lg border border-default bg-white p-3">
@@ -967,7 +1125,7 @@ const activePanel = ref('konten')
             Ekspor CSV
           </h2>
           <p class="mt-1 text-xs text-muted">
-            Ekspor mengunduh data halaman saat ini sebagai 4 file CSV.
+            Ekspor mengunduh semua halaman saat ini sebagai satu file CSV (lpgen-pages.csv).
           </p>
           <UButton
             icon="i-lucide-download"
@@ -976,6 +1134,7 @@ const activePanel = ref('konten')
             variant="outline"
             block
             class="mt-2"
+            @click="exportCsv"
           />
         </div>
 
@@ -998,12 +1157,28 @@ const activePanel = ref('konten')
             variant="soft"
             block
             class="mt-2"
+            @click="importSitemapText"
           />
           <UInput
-            model-value="https://contoh.id/sitemap.xml"
+            v-model="sitemapUrl"
             placeholder="https://contoh.id/sitemap.xml"
             class="mt-2 w-full"
           />
+          <UButton
+            icon="i-lucide-globe"
+            label="Ambil dari URL"
+            color="neutral"
+            variant="outline"
+            block
+            class="mt-2"
+            @click="fetchSitemap"
+          />
+          <p
+            v-if="sitemapNote"
+            class="mt-1 text-xs text-muted"
+          >
+            {{ sitemapNote }}
+          </p>
         </div>
       </aside>
 
@@ -1465,9 +1640,91 @@ const activePanel = ref('konten')
           </div>
 
           <div v-if="activePanel === 'array'">
-            <p class="mt-3 text-sm text-muted">
-              Array keyword (sebar keyword dari array.txt) akan ada di sini.
-            </p>
+            <div class="mt-3 space-y-3">
+              <UCard>
+                <template #header>
+                  <h3 class="text-sm font-semibold">
+                    Array keyword
+                  </h3>
+                  <p class="mt-0.5 text-xs text-muted">
+                    Sebar keyword dari array.txt: tempel frasa (satu per baris) atau unggah file array.txt. File tidak disimpan di repo.
+                  </p>
+                </template>
+                <div class="space-y-3">
+                  <div>
+                    <label class="mb-1 block text-xs font-medium">Frasa keyword (satu per baris)</label>
+                    <UTextarea
+                      v-model="arrayText"
+                      :rows="6"
+                      placeholder="toto 4d&#10;slot gacor hari ini"
+                      class="w-full"
+                    />
+                  </div>
+                  <div>
+                    <label class="mb-1 block text-xs font-medium">Unggah array.txt</label>
+                    <input
+                      type="file"
+                      accept=".txt,text/plain"
+                      class="block w-full text-xs"
+                      @change="onArrayFile"
+                    >
+                    <p
+                      v-if="arrayFileName"
+                      class="mt-1 text-xs text-muted"
+                    >
+                      {{ arrayFileName }} dimuat ke kolom di atas.
+                    </p>
+                  </div>
+                  <div v-if="arrayPhrases.length">
+                    <div class="mb-1 flex items-center justify-between">
+                      <span class="text-xs font-medium">{{ arrayPhrases.length }} frasa · {{ selectedPhrases.size }} dipilih</span>
+                      <span class="flex gap-2">
+                        <button
+                          type="button"
+                          class="text-xs text-primary"
+                          @click="selectAllPhrases"
+                        >
+                          Pilih semua
+                        </button>
+                        <button
+                          type="button"
+                          class="text-xs text-muted"
+                          @click="selectNoPhrases"
+                        >
+                          Batalkan
+                        </button>
+                      </span>
+                    </div>
+                    <div class="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-default p-2">
+                      <label
+                        v-for="phrase in arrayPhrases"
+                        :key="phrase"
+                        class="flex cursor-pointer items-center gap-2 text-sm"
+                      >
+                        <UCheckbox
+                          :model-value="selectedPhrases.has(phrase)"
+                          @update:model-value="togglePhrase(phrase, Boolean($event))"
+                        />
+                        <span class="min-w-0 truncate">{{ phrase }}</span>
+                      </label>
+                    </div>
+                  </div>
+                  <p
+                    v-else
+                    class="text-sm text-muted"
+                  >
+                    Belum ada frasa. Tempel daftar keyword atau unggah array.txt.
+                  </p>
+                  <UButton
+                    icon="i-lucide-list-plus"
+                    label="Buat halaman dari yang dipilih"
+                    :disabled="!selectedPhrases.size"
+                    block
+                    @click="createPagesFromArray"
+                  />
+                </div>
+              </UCard>
+            </div>
           </div>
         </div>
       </aside>

@@ -25,3 +25,6 @@ logs
 
 # Generated theme output (synced from themes/ by scripts/sync-theme-assets.mjs)
 public/themes
+
+# User keyword data (uploaded/pasted in the Array tab, never committed)
+array.txt
