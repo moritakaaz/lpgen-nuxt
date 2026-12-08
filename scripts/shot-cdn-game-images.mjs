@@ -19,7 +19,7 @@ const root = new URL('..', import.meta.url).pathname
 const stage = `${root}.verify/shot-cdn-game-images`
 mkdirSync(stage, { recursive: true })
 
-const stateOf = manifest => {
+const stateOf = (manifest) => {
   const state = {}
   for (const field of manifest.fields) {
     if (field.default !== undefined) state[field.key] = JSON.parse(JSON.stringify(field.default))
@@ -48,7 +48,7 @@ async function fullZip(theme, manifest, ampHtml, ampShared) {
     domainBase: 'https://brandkamu.id', domainTujuan: 'https://tujuan.example',
     geoMode: 'off', geoCountries: [], cloakOn: false, cloakUrl: '',
     mobileAmpOn: true, internalLinksOn: false, assetFiles,
-    fetchAsset: async relPath => {
+    fetchAsset: async (relPath) => {
       try {
         const b = readFileSync(`${root}themes/${theme}/assets/${relPath}`)
         return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)
@@ -87,6 +87,7 @@ writeFileSync(`${stage}/proof.html`, html)
 
 const require = createRequire(import.meta.url)
 const puppeteer = require('/home/hatch/workspace/.shot/node_modules/puppeteer-core')
+
 const browser = await puppeteer.launch({
   executablePath: '/opt/hatch/bin/hatch-chromium-sandbox',
   headless: 'new',

@@ -1,10 +1,12 @@
 /**
  * Verify the corrected Folder semantics (Feature 4, fixed) and robots.txt
  * (Feature 5). The slug alone denotes the page: the URL, the ZIP placement,
- * canonical, sitemap, related links, and assetBase all use the slug only.
- * The Folder is a deployment path on the server and only feeds the
- * .htaccess rewrite rules, which map the clean slug URL to the deployed
- * file location and come after the redirect rules. Imports the REAL utils
+ * canonical, sitemap, and related links all use the slug only. The Folder
+ * is a deployment path on the server: the page and its assets live in the
+ * folder, the .htaccess rewrite rules map the clean slug URL (and its
+ * subpaths) to the deployed file location and come after the redirect
+ * rules, and the built assetBase points into the folder so the deployed
+ * page finds its CSS, JS, and images. Imports the REAL utils
  * (app/utils/importExport.ts, app/utils/zipExport.ts, app/utils/geoCloak.ts,
  * app/utils/buildTheme.ts) via Node type-stripping.
  *
@@ -12,9 +14,9 @@
  */
 import { readFileSync } from 'node:fs'
 import { normalizeFolder } from '../app/utils/importExport.ts'
-import { buildRobotsTxt, buildOutputsZip, globalSitemapXml, pageSitemapXml } from '../app/utils/zipExport.ts'
+import { buildRobotsTxt, buildOutputsZip, collectAssetRefs, globalSitemapXml, pageSitemapXml } from '../app/utils/zipExport.ts'
 import { buildHtaccess } from '../app/utils/geoCloak.ts'
-import { canonicalUrlFor, ampPlacementFor } from '../app/utils/buildTheme.ts'
+import { assetBaseFor, canonicalUrlFor, ampPlacementFor } from '../app/utils/buildTheme.ts'
 import JSZip from 'jszip'
 
 const root = new URL('..', import.meta.url).pathname
@@ -37,6 +39,18 @@ check('folder: only .. falls back to root', normalizeFolder('../..') === '')
 check('folder: only dots falls back to root', normalizeFolder('./.') === '')
 check('folder: spaces trimmed', normalizeFolder('  promo / order  ') === 'promo/order')
 
+// assetBaseFor: climbs out of the clean URL, then into the folder assets
+check('assetBaseFor: no folder depth 1', assetBaseFor(1, '') === '../assets/')
+check('assetBaseFor: folder depth 1', assetBaseFor(1, 'wp-content/directions') === '../wp-content/directions/assets/')
+check('assetBaseFor: no folder depth 2', assetBaseFor(2, '') === '../../assets/')
+check('assetBaseFor: folder depth 2', assetBaseFor(2, 'wp-content/directions') === '../../wp-content/directions/assets/')
+check('assetBaseFor: nested folder depth 1', assetBaseFor(1, 'a/b') === '../a/b/assets/')
+
+// collectAssetRefs: folder-aware srcs resolve to the asset file name
+check('collectAssetRefs: folder-aware src', JSON.stringify(collectAssetRefs('<img src="../wp-content/directions/assets/a.png">', '')) === '["a.png"]')
+check('collectAssetRefs: root src', JSON.stringify(collectAssetRefs('<img src="../assets/a.png">', '')) === '["a.png"]')
+check('collectAssetRefs: ignores remote URL with assets/', collectAssetRefs('<img src="https://cdn.example.com/assets/a.png">', '').length === 0)
+
 // canonical + sitemap: slug only, folder never enters the URL
 check('canonical: slug only', canonicalUrlFor({ domainDasar: 'https://brandkamu.id', domainTujuan: '', slug: 'order', assetBase: '' }) === 'https://brandkamu.id/order/')
 const pages = [
@@ -52,7 +66,7 @@ const ps = pageSitemapXml(pages[0], 'https://brandkamu.id/')
 check('sitemap: per-page slug only', ps.includes('<loc>https://brandkamu.id/order/</loc>') && ps.includes('<loc>https://brandkamu.id/order/amp/</loc>') && !ps.includes('promo'))
 
 // htaccess: redirects match the slug, rewrite rules map slug to folder
-const ht = buildHtaccess({ geoMode: 'block', geoCountries: ['ID'], cloakOn: true, cloakUrl: 'https://tujuan.example/', mobileAmpOn: true, pages: [{ slug: 'order', folder: 'promo', ampPath: 'amp', ampUnderSlug: true }, { slug: 'toto-4d', ampPath: 'amp' }] })
+const ht = buildHtaccess({ geoMode: 'block', geoCountries: ['ID'], cloakOn: true, cloakUrl: 'https://tujuan.example/', mobileAmpOn: true, pages: [{ slug: 'order', folder: 'promo', ampPath: 'amp' }, { slug: 'toto-4d', ampPath: 'amp' }] })
 check('htaccess: geo group slug only', ht.includes('(order|toto-4d)') && ht.includes('RewriteRule ^(order|toto-4d)(/.*)?$ - [F,L]'))
 const mobileCond = ht.split('\n').find(l => l.startsWith('RewriteCond %{HTTP_USER_AGENT} (android'))
 const mobilePattern = mobileCond ? mobileCond.slice(mobileCond.indexOf('(') + 1, mobileCond.indexOf(')')) : ''
@@ -60,16 +74,32 @@ check('htaccess: mobile pattern has no literal space', mobilePattern !== '' && !
 check('htaccess: mobile pattern uses opera.mini', ht.includes('opera.mini') && !ht.includes('opera mini'))
 check('htaccess: mobile rule slug only', ht.includes('RewriteRule ^order/?$ /order/amp/ [R=302,L]'))
 check('htaccess: cloak rule slug only', ht.includes('RewriteRule ^order/?$ https://tujuan.example/ [R=302,L]'))
-check('htaccess: human rewrite to folder', ht.includes('RewriteRule ^order/?$ /promo/order/ [L]'))
-check('htaccess: AMP rewrite to folder', ht.includes('RewriteRule ^order/amp/?$ /promo/order/amp/ [L]'))
-const totoRewrite = ht.split('\n').some(l => /^RewriteRule \^toto-4d\/\?\$ \/[^ ]+ \[L\]$/.test(l))
+check('htaccess: human rewrite is a prefix rule', ht.includes('RewriteRule ^order(/.*)?$ /promo/order$1 [L]'))
+check('htaccess: no separate AMP rewrite rule', !ht.includes('RewriteRule ^order/amp/'))
+// The prefix rule must cover subpaths but never match another slug that
+// shares the prefix, e.g. /order123. Test the generated rule's own pattern.
+const orderRule = ht.split('\n').find(l => l.startsWith('RewriteRule ^order('))
+const orderPattern = orderRule ? orderRule.split(/\s+/)[1] ?? '' : ''
+const orderRe = orderPattern ? new RegExp(orderPattern) : null
+check('htaccess: prefix rule covers the page itself', orderRe !== null && orderRe.test('order') && orderRe.test('order/'))
+check('htaccess: prefix rule covers sitemap subpath', orderRe !== null && orderRe.test('order/sitemap.xml'))
+check('htaccess: prefix rule covers AMP subpath', orderRe !== null && orderRe.test('order/amp/') && orderRe.test('order/amp/index.html'))
+check('htaccess: prefix rule rejects a slug sharing the prefix', orderRe !== null && !orderRe.test('order123') && !orderRe.test('order-2'))
+const totoRewrite = ht.split('\n').some(l => /^RewriteRule \^toto-4d\(\/\.\*\)\?\$ \/[^ ]+ \[L\]$/.test(l))
 check('htaccess: no rewrite for folder-less page', !totoRewrite)
 const lastRedirect = Math.max(ht.indexOf('[R=302,L]'), ht.indexOf('[F,L]'))
-const firstRewrite = ht.indexOf('RewriteRule ^order/?$ /promo/order/ [L]')
+const firstRewrite = ht.indexOf('RewriteRule ^order(/.*)?$ /promo/order$1 [L]')
 check('htaccess: rewrite rules come after redirects', lastRedirect !== -1 && firstRewrite !== -1 && firstRewrite > lastRedirect)
-const htRoot = buildHtaccess({ geoMode: 'block', geoCountries: ['ID'], cloakOn: true, cloakUrl: 'https://tujuan.example/', mobileAmpOn: true, pages: [{ slug: 'rootamp', folder: 'promo', ampPath: 'amp', ampTarget: '/memek/', ampUnderSlug: false }] })
-check('htaccess: root-level AMP page keeps human rewrite', htRoot.includes('RewriteRule ^rootamp/?$ /promo/rootamp/ [L]'))
-check('htaccess: root-level AMP page has no AMP rewrite', !htRoot.includes('RewriteRule ^rootamp/amp/'))
+const htRoot = buildHtaccess({ geoMode: 'block', geoCountries: ['ID'], cloakOn: true, cloakUrl: 'https://tujuan.example/', mobileAmpOn: true, pages: [{ slug: 'rootamp', folder: 'promo', ampPath: 'amp', ampTarget: '/memek/', ampDir: 'memek' }] })
+check('htaccess: root-level AMP page keeps human prefix rewrite', htRoot.includes('RewriteRule ^rootamp(/.*)?$ /promo/rootamp$1 [L]'))
+check('htaccess: root-level AMP page has AMP rewrite into folder', htRoot.includes('RewriteRule ^memek(/.*)?$ /promo/memek$1 [L]'))
+// The mobile redirect for rootamp points at /memek/, and the folder rewrite
+// for memek must serve it from the folder. Test the generated rule's own
+// pattern against the redirect target.
+const memekRule = htRoot.split('\n').find(l => l.startsWith('RewriteRule ^memek('))
+const memekPattern = memekRule ? memekRule.split(/\s+/)[1] ?? '' : ''
+const memekRe = memekPattern ? new RegExp(memekPattern) : null
+check('htaccess: mobile redirect target resolves through AMP rewrite', htRoot.includes('RewriteRule ^rootamp/?$ /memek/ [R=302,L]') && memekRe !== null && memekRe.test('memek') && memekRe.test('memek/') && !memekRe.test('memek123'))
 const htNoFolder = buildHtaccess({ geoMode: 'off', geoCountries: [], cloakOn: false, cloakUrl: '', mobileAmpOn: false, pages: [{ slug: 'toto-4d', ampPath: 'amp' }] })
 check('htaccess: no folder means no rewrite rules', htNoFolder.includes('# No custom deployment folders') && !htNoFolder.includes('RewriteRule'))
 const htOld = buildHtaccess({ geoMode: 'block', geoCountries: ['ID'], cloakOn: false, cloakUrl: '', mobileAmpOn: true, pages: [{ slug: 'toto-4d', ampPath: 'amp' }] })
@@ -122,14 +152,14 @@ const expect = [
 check('zip: all expected files present', expect.every(f => files.includes(f)), files.join(', '))
 check('zip: no folder nesting in ZIP', !files.some(f => f.startsWith('outputs/promo/') || f.startsWith('outputs/a/b/') || f.startsWith('outputs/wp-content/')), files.filter(f => f.includes('promo') || f.includes('a/b')).join(', '))
 const html1 = await zip.file('outputs/order/index.html').async('string')
-check('zip: foldered page assetBase ../assets/', html1.includes('../assets/placeholder-phone.jpg') && !html1.includes('../../assets/placeholder-phone.jpg'), 'slug depth is 1, folder is not part of the URL')
+check('zip: foldered page assetBase into folder', html1.includes('../promo/assets/placeholder-phone.jpg') && !html1.includes('../assets/placeholder-phone.jpg'), 'assets live in the folder with the page')
 check('zip: foldered page canonical slug only', html1.includes('https://brandkamu.id/order/') && !html1.includes('https://brandkamu.id/promo/order/'))
 const html2 = await zip.file('outputs/deep/index.html').async('string')
-check('zip: nested-folder page assetBase still ../assets/', html2.includes('../assets/placeholder-phone.jpg') && !html2.includes('../../assets/placeholder-phone.jpg'))
+check('zip: nested-folder page assetBase into folder', html2.includes('../a/b/assets/placeholder-phone.jpg') && !html2.includes('../assets/placeholder-phone.jpg'))
 const amp1 = await zip.file('outputs/order/amp/index.html').async('string')
-check('zip: foldered AMP assetBase ../../assets/', amp1.includes('../../assets/placeholder-phone.jpg'))
+check('zip: foldered AMP assetBase into folder', amp1.includes('../../promo/assets/placeholder-phone.jpg'))
 const ampRoot = await zip.file('outputs/memek/index.html').async('string')
-check('zip: root AMP for foldered page uses ../assets/', ampRoot.includes('../assets/placeholder-phone.jpg') && !ampRoot.includes('../../assets/'))
+check('zip: root AMP for foldered page uses folder assets', ampRoot.includes('../promo/assets/placeholder-phone.jpg') && !ampRoot.includes('../assets/placeholder-phone.jpg'))
 const htmlRoot = await zip.file('outputs/toto-4d/index.html').async('string')
 check('zip: root page assetBase unchanged ../assets/', htmlRoot.includes('../assets/placeholder-phone.jpg') && !htmlRoot.includes('../../assets/placeholder-phone.jpg'))
 check('zip: related links use slug-only hrefs', html1.includes('href="/deep/"') || html1.includes('href="/toto-4d/"'), 'related block present')
@@ -142,16 +172,28 @@ check('zip: robots.txt in ZIP matches builder', zipRobots === buildRobotsTxt('ht
 const zipHt = await zip.file('outputs/.htaccess').async('string')
 check('zip: htaccess redirect rules slug only', zipHt.includes('RewriteRule ^order/?$ /order/amp/ [R=302,L]') && zipHt.includes('RewriteRule ^rootamp/?$ /memek/ [R=302,L]') && zipHt.includes('RewriteRule ^deep/?$ /deep/amp/ [R=302,L]'))
 check('zip: htaccess geo group slug only', zipHt.includes('(order|deep|toto-4d|rootamp)'))
-check('zip: htaccess rewrite rules to folders', zipHt.includes('RewriteRule ^order/?$ /promo/order/ [L]') && zipHt.includes('RewriteRule ^order/amp/?$ /promo/order/amp/ [L]') && zipHt.includes('RewriteRule ^deep/?$ /a/b/deep/ [L]') && zipHt.includes('RewriteRule ^deep/amp/?$ /a/b/deep/amp/ [L]') && zipHt.includes('RewriteRule ^rootamp/?$ /promo/rootamp/ [L]'))
-check('zip: htaccess no AMP rewrite for root-level AMP', !zipHt.includes('RewriteRule ^rootamp/amp/'))
+check('zip: htaccess rewrite rules are prefix rules to folders', zipHt.includes('RewriteRule ^order(/.*)?$ /promo/order$1 [L]') && zipHt.includes('RewriteRule ^deep(/.*)?$ /a/b/deep$1 [L]') && zipHt.includes('RewriteRule ^rootamp(/.*)?$ /promo/rootamp$1 [L]'))
+check('zip: htaccess has no separate AMP rewrite rules', !zipHt.includes('RewriteRule ^order/amp/') && !zipHt.includes('RewriteRule ^deep/amp/'))
+check('zip: htaccess has AMP rewrite for root-level AMP', zipHt.includes('RewriteRule ^memek(/.*)?$ /promo/memek$1 [L]'))
+// Every page with a Folder set gets exactly one rewrite rule; the
+// folder-less page gets none. That is the whole of problem 2: a page
+// with no Folder set has no rule until its Folder is set and the file
+// is regenerated. The root-level AMP adds one more rule (memek), which
+// belongs to the rootamp page, so the count is foldered pages plus the
+// custom AMP paths.
+const folderedSlugs = zipPages.filter(p => p.folder).map(p => p.slug)
+const rewriteLines = zipHt.split('\n').filter(l => l.startsWith('RewriteRule ^') && l.endsWith(' [L]'))
+const rewriteSlugs = rewriteLines.map(l => l.match(/\^([\w-]+)\(/)?.[1]).filter(Boolean)
+check('zip: every foldered page has a rewrite rule', folderedSlugs.every(s => rewriteSlugs.includes(s)) && !rewriteSlugs.includes('toto-4d'), rewriteSlugs.join(', '))
 const zipLastRedirect = Math.max(zipHt.indexOf('[R=302,L]'), zipHt.indexOf('[F,L]'))
-const zipFirstRewrite = zipHt.indexOf('RewriteRule ^order/?$ /promo/order/ [L]')
+const zipFirstRewrite = zipHt.indexOf('RewriteRule ^order(/.*)?$ /promo/order$1 [L]')
 check('zip: htaccess rewrite rules after redirects', zipLastRedirect !== -1 && zipFirstRewrite !== -1 && zipFirstRewrite > zipLastRedirect)
 
 // editor wiring (grep)
 const editor = readFileSync(`${root}app/pages/index.vue`, 'utf8')
 check('editor: Folder input next to Slug', editor.includes('v-model="folder"'))
-check('editor: Folder hint states htaccess-only semantics', editor.includes('Hanya memengaruhi .htaccess'))
+check('editor: folder field label is Folder Deploy', editor.includes('>Folder Deploy</label>') && !editor.includes('>Folder</label>'))
+check('editor: Folder hint states deploy folder with assets', editor.includes('Halaman dan folder aset ditaruh di folder ini'))
 check('editor: preview URL uses slug only', editor.includes('slug: slug.value'))
 check('editor: robots card + copy action', editor.includes('robotsTxtContent') && editor.includes('copyRobotsTxt') && editor.includes('jangan timpa file itu'))
 check('editor: draft saves folder', editor.includes('folder: page.folder') && editor.includes('entry.folder = normalizeFolder(folder.value)'))
