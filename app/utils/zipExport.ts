@@ -111,6 +111,14 @@ export function globalSitemapXml(pages: ZipPage[], domainBase: string): string {
   return buildSitemapXml(entries)
 }
 
+// Minimal robots.txt for the exported site. It points crawlers at the
+// global sitemap. The file in the ZIP is for the owner to merge: when the
+// domain already has a robots.txt, add this Sitemap line to that file
+// instead of overwriting it.
+export function buildRobotsTxt(domainBase: string): string {
+  const base = String(domainBase ?? '').trim().replace(/\/+$/, '')
+  return `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`
+}
 
 // Asset paths referenced by built HTML/AMP (src/href="assets/...").
 // Fallback when no asset list is available; the list from assets.json
@@ -215,7 +223,7 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
   }
 
   addFile('outputs/sitemap.xml', globalSitemapXml(input.pages, input.domainBase))
-
+  addFile('outputs/robots.txt', buildRobotsTxt(input.domainBase))
   addFile('outputs/.htaccess', htaccess)
 
   let assetFiles = input.assetFiles

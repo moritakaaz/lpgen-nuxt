@@ -50,7 +50,7 @@ import {
   parseCountryList,
   type GeoMode
 } from '~/utils/geoCloak'
-import { buildOutputsZip, globalSitemapXml, type ZipPage } from '~/utils/zipExport'
+import { buildOutputsZip, buildRobotsTxt, globalSitemapXml, type ZipPage } from '~/utils/zipExport'
 
 // ---------------------------------------------------------------------------
 // Theme loading (generic: every themes/<slug>/ folder with a manifest is a
@@ -842,7 +842,7 @@ const geoStatus = computed(() => {
 const htaccessContent = computed(
   () => geoHtaccessLines(geoMode.value, geoCountries.value, pagePath(slug.value, folder.value) || 'page').join('\n')
 )
-
+const robotsTxtContent = computed(() => buildRobotsTxt(domainBase.value))
 const cloakIsActive = computed(() => cloakOn.value && isAbsoluteHttpUrl(cloakUrl.value))
 
 const previewUrl = computed(() => canonicalUrlFor(buildSettings.value))
@@ -1043,6 +1043,14 @@ async function copyHtml() {
   }
 }
 
+async function copyRobotsTxt() {
+  try {
+    await navigator.clipboard.writeText(robotsTxtContent.value)
+    notify('robots.txt disalin', 'Tempel baris Sitemap ke robots.txt domain', 'i-lucide-copy')
+  } catch {
+    notify('Gagal menyalin robots.txt', 'Izin clipboard ditolak browser', 'i-lucide-circle-x', 'error')
+  }
+}
 
 // Full outputs/ ZIP export (Generate tab): every page as HTML + AMP +
 // per-page sitemap, shared assets, global sitemap, generated .htaccess.
@@ -2000,6 +2008,32 @@ const activePanel = ref('konten')
                 </div>
               </UCard>
 
+              <UCard>
+                <template #header>
+                  <h3 class="text-sm font-semibold">
+                    robots.txt
+                  </h3>
+                </template>
+                <div class="space-y-3">
+                  <UTextarea
+                    :model-value="robotsTxtContent"
+                    :rows="4"
+                    readonly
+                    class="w-full font-mono text-xs"
+                  />
+                  <UButton
+                    icon="i-lucide-copy"
+                    label="Copy robots.txt"
+                    color="neutral"
+                    variant="outline"
+                    block
+                    @click="copyRobotsTxt"
+                  />
+                  <p class="text-xs text-muted">
+                    Perhatian. Kalau domain sudah punya robots.txt, misalnya dari WordPress, jangan timpa file itu. Salin baris Sitemap di atas ke robots.txt yang sudah ada. Satu robots.txt boleh berisi beberapa baris Sitemap, satu baris untuk tiap sitemap. File robots.txt di ZIP ini hanya untuk digabung, bukan untuk menimpa.
+                  </p>
+                </div>
+              </UCard>
 
               <UCard>
                 <template #header>
