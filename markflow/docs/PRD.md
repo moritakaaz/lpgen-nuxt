@@ -79,4 +79,4 @@ LPGen Nuxt is a browser based landing page generator. It turns a downloaded web 
 - A new theme works by dropping a folder with template, AMP, assets, and manifest into themes. No core code changes are needed.
 - The editor shows only fields that exist in the template. No invented fields appear.
 - The built HTML, AMP, and BOT pages have no unresolved tokens and no brand leaks.
-- The verify scripts pass. `scripts/verify-midas.mjs` passes 115 of 115 checks. `scripts/verify-vesper.mjs` passes 53 of 53 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 46 of 46 checks. Lint, typecheck, and build exit 0.
+- The verify scripts pass. `scripts/verify-midas.mjs` passes 115 of 115 checks. `scripts/verify-vesper.mjs` passes 53 of 53 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 48 of 48 checks. Lint, typecheck, and build exit 0.
