@@ -35,7 +35,10 @@ export function pickRelatedPages(pages: RelatedPage[], currentIndex: number, cou
 
 /**
  * The related-pages block. The human and BOT variant links to the targets'
- * human URLs (relative); the AMP variant links to the targets' AMP URLs.
+ * human URLs (relative) and carries inline styles, since those pages have
+ * no shared stylesheet for the block. The AMP variant links to the targets'
+ * AMP URLs and has no inline style at all, since AMP forbids it. Its look
+ * comes from the .lpgen-related rules in the AMP stylesheet.
  */
 export function renderRelatedBlock(targets: RelatedPage[], amp: boolean): string {
   if (targets.length === 0) {
@@ -44,9 +47,15 @@ export function renderRelatedBlock(targets: RelatedPage[], amp: boolean): string
   const items = targets.map((target) => {
     const href = amp ? target.ampUrl : `/${target.slug}/`
     const label = escapeHtml(target.title || target.slug)
-    return `<li><a href="${escapeHtml(href)}">${label}</a></li>`
+    const link = amp
+      ? `<a href="${escapeHtml(href)}">${label}</a>`
+      : `<a style="display:block;padding:6px 0;color:#f8ad17;text-decoration:none;" href="${escapeHtml(href)}">${label}</a>`
+    return `<li>${link}</li>`
   }).join('')
-  return `<nav class="lpgen-related" data-lpgen-related="${RELATED_BLOCK_MARKER}"><h2>Halaman Terkait</h2><ul>${items}</ul></nav>`
+  if (amp) {
+    return `<nav class="lpgen-related" data-lpgen-related="${RELATED_BLOCK_MARKER}"><h2>Halaman Terkait</h2><ul>${items}</ul></nav>`
+  }
+  return `<nav class="lpgen-related" data-lpgen-related="${RELATED_BLOCK_MARKER}" style="box-sizing:border-box;max-width:900px;width:calc(100% - 20px);margin:24px auto;padding:16px 20px;background:#111111;border:1px solid #333333;border-top:3px solid #f8ad17;border-radius:8px;"><h2 style="margin:0 0 12px;font-size:1.1rem;font-weight:700;color:#f8ad17;">Halaman Terkait</h2><ul style="margin:0;padding:0;list-style:none;">${items}</ul></nav>`
 }
 
 /**
