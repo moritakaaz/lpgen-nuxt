@@ -141,7 +141,9 @@ export interface HtaccessOptions {
   cloakOn: boolean
   cloakUrl: string
   mobileAmpOn: boolean
-  pages: Array<{ slug: string, ampPath: string, ampTarget?: string }>
+  // `path` is the full page path (folder plus slug), e.g. "promo/order".
+  // It falls back to `slug` when absent, so root pages are unchanged.
+  pages: Array<{ slug: string, path?: string, ampPath: string, ampTarget?: string }>
 }
 
 // Full .htaccess for the outputs/ root, generated from the current
@@ -155,23 +157,23 @@ export function buildHtaccess(opts: HtaccessOptions): string {
     'RewriteEngine On',
     ''
   ]
-  const slugs = opts.pages.map(page => page.slug).filter(Boolean)
-  const group = slugs.length > 0 ? `(${slugs.join('|')})` : ''
+  const paths = opts.pages.map(page => page.path ?? page.slug).filter(Boolean)
+  const group = paths.length > 0 ? `(${paths.join('|')})` : ''
   lines.push('# Geo blocking')
   const geo = group ? geoHtaccessLines(opts.geoMode, opts.geoCountries, group) : []
   lines.push(...(geo.length > 0 ? geo : ['# Geo blocking off']))
   lines.push('', '# Mobile AMP redirect')
-  if (opts.mobileAmpOn && slugs.length > 0) {
+  if (opts.mobileAmpOn && paths.length > 0) {
     for (const page of opts.pages) {
-      lines.push(...mobileAmpHtaccessLines(page.ampPath, page.slug, page.ampTarget))
+      lines.push(...mobileAmpHtaccessLines(page.ampPath, page.path ?? page.slug, page.ampTarget))
     }
   } else {
     lines.push('# Mobile AMP redirect off')
   }
   lines.push('', '# Cloaking: humans to the target URL, bots stay on the page')
-  if (opts.cloakOn && isAbsoluteHttpUrl(opts.cloakUrl) && slugs.length > 0) {
+  if (opts.cloakOn && isAbsoluteHttpUrl(opts.cloakUrl) && paths.length > 0) {
     for (const page of opts.pages) {
-      lines.push(...cloakingHtaccessLines(opts.cloakUrl, page.slug))
+      lines.push(...cloakingHtaccessLines(opts.cloakUrl, page.path ?? page.slug))
     }
   } else {
     lines.push('# Cloaking off')

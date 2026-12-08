@@ -17,6 +17,8 @@ import {
 } from '~/utils/buildTheme'
 import {
   extractLocs,
+  normalizeFolder,
+  pagePath,
   pagesToCsv,
   parseArrayText,
   parseCsv,
@@ -101,6 +103,7 @@ const customPools = ref<Partial<PoolSet>>({})
 
 interface PageEntry {
   slug: string
+  folder: string
   brand: string
   state: PageState
 }
@@ -138,7 +141,7 @@ function freshStateFor(brand: string): PageState {
 }
 
 function makeDefaultEntry(slugValue: string): PageEntry {
-  return { slug: slugValue, brand: 'Brand Kamu', state: freshStateFor('Brand Kamu') }
+  return { slug: slugValue, folder: '', brand: 'Brand Kamu', state: freshStateFor('Brand Kamu') }
 }
 
 function defaultPages(): PageEntry[] {
@@ -148,6 +151,7 @@ function defaultPages(): PageEntry[] {
 const pages = ref<PageEntry[]>(defaultPages())
 const activePage = ref(0)
 const slug = ref(pages.value[0]?.slug ?? 'toto-4d')
+const folder = ref(pages.value[0]?.folder ?? '')
 const pageState = ref<PageState>(cloneState(pages.value[0]?.state ?? {}))
 
 syncReviewsDrafts()
@@ -161,6 +165,7 @@ function saveCurrentPage() {
   if (cleanSlug) {
     entry.slug = cleanSlug
   }
+  entry.folder = normalizeFolder(folder.value)
   const brand = pageState.value.brand
   if (typeof brand === 'string' && brand) {
     entry.brand = brand
@@ -175,6 +180,7 @@ function saveCurrentPage() {
 
 function loadEntry(entry: PageEntry) {
   slug.value = entry.slug
+  folder.value = entry.folder ?? ''
   pageState.value = cloneState(entry.state)
   syncReviewsDrafts()
 }
@@ -191,11 +197,11 @@ function selectPage(index: number) {
   }
 }
 
-function uniqueSlug(base: string, list: PageEntry[] = pages.value): string {
+function uniqueSlug(base: string, list: PageEntry[] = pages.value, folderValue = ''): string {
   const clean = base.replace(/^\/+|\/+$/g, '') || 'halaman'
   let candidate = clean
   let n = 2
-  while (list.some(page => page.slug === candidate)) {
+  while (list.some(page => pagePath(page.slug, page.folder) === pagePath(candidate, folderValue))) {
     candidate = `${clean}-${n++}`
   }
   return candidate
@@ -204,8 +210,10 @@ function uniqueSlug(base: string, list: PageEntry[] = pages.value): string {
 function addPage(entry?: Partial<PageEntry>): number {
   saveCurrentPage()
   const brand = entry?.brand?.trim() || 'Brand Kamu'
+  const folderValue = normalizeFolder(entry?.folder ?? '')
   const newEntry: PageEntry = {
-    slug: uniqueSlug(entry?.slug?.trim() || `halaman-${pages.value.length + 1}`),
+    slug: uniqueSlug(entry?.slug?.trim() || `halaman-${pages.value.length + 1}`, pages.value, folderValue),
+    folder: folderValue,
     brand,
     state: entry?.state ? cloneState(entry.state) : freshStateFor(brand)
   }
@@ -320,7 +328,7 @@ function serializeDraft(): DraftData {
     usePool: usePool.value,
     internalLinksOn: internalLinksOn.value,
     internalLinkCount: internalLinkCount.value,
-    pages: pages.value.map(page => ({ slug: page.slug, brand: page.brand, state: cloneState(page.state) }))
+    pages: pages.value.map(page => ({ slug: page.slug, folder: page.folder, brand: page.brand, state: cloneState(page.state) }))
   }
 }
 
@@ -365,7 +373,7 @@ function sanitizeEntry(raw: unknown): PageEntry | null {
     || (typeof entry.brand === 'string' && entry.brand)
     || 'Brand Kamu'
   state.brand = brand
-  return { slug: slugValue, brand, state }
+  return { slug: slugValue, folder: normalizeFolder(entry.folder), brand, state }
 }
 
 function applySavedState(data: unknown): boolean {
@@ -380,7 +388,7 @@ function applySavedState(data: unknown): boolean {
   for (const raw of saved.pages) {
     const entry = sanitizeEntry(raw)
     if (entry) {
-      entry.slug = uniqueSlug(entry.slug, entries)
+      entry.slug = uniqueSlug(entry.slug, entries, entry.folder)
       entries.push(entry)
     }
   }
@@ -520,7 +528,7 @@ function restoreBackup() {
 }
 
 watch(
-  [domainBase, domainTarget, slug, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn, usePool, poolIndex, internalLinksOn, internalLinkCount],
+  [domainBase, domainTarget, slug, folder, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn, usePool, poolIndex, internalLinksOn, internalLinkCount],
   () => scheduleDraftSave(),
   { deep: true }
 )
@@ -736,7 +744,7 @@ const previewAssetBase = computed(
 const buildSettings = computed<BuildSettings>(() => ({
   domainDasar: domainBase.value,
   domainTujuan: domainTarget.value,
-  slug: slug.value,
+  slug: pagePath(slug.value, folder.value),
   assetBase: previewAssetBase.value,
   ampPath: ampPathFor(pageState.value)
 }))
@@ -753,11 +761,11 @@ const relatedPages = computed<RelatedPage[]>(() => pages.value.map((page, i) => 
   const ampSettings: BuildSettings = {
     domainDasar: domainBase.value,
     domainTujuan: domainTarget.value,
-    slug: page.slug,
+    slug: pagePath(page.slug, page.folder),
     assetBase: previewAssetBase.value,
     ampPath: ampPathFor(state)
   }
-  return { slug: page.slug, title, ampUrl: resolveAmpUrl(state, ampSettings) }
+  return { slug: pagePath(page.slug, page.folder), title, ampUrl: resolveAmpUrl(state, ampSettings) }
 }))
 
 function withRelatedLinks(html: string, amp: boolean): string {
@@ -832,8 +840,9 @@ const geoStatus = computed(() => {
     : `Hanya pengunjung dari ${list} boleh membuka halaman ini; negara lain menerima 403.`
 })
 const htaccessContent = computed(
-  () => geoHtaccessLines(geoMode.value, geoCountries.value, slug.value || 'page').join('\n')
+  () => geoHtaccessLines(geoMode.value, geoCountries.value, pagePath(slug.value, folder.value) || 'page').join('\n')
 )
+
 const cloakIsActive = computed(() => cloakOn.value && isAbsoluteHttpUrl(cloakUrl.value))
 
 const previewUrl = computed(() => canonicalUrlFor(buildSettings.value))
@@ -1034,11 +1043,13 @@ async function copyHtml() {
   }
 }
 
+
 // Full outputs/ ZIP export (Generate tab): every page as HTML + AMP +
 // per-page sitemap, shared assets, global sitemap, generated .htaccess.
 function zipPages(): ZipPage[] {
   return (pages.value ?? []).map((page, i) => ({
     slug: page.slug,
+    folder: page.folder,
     brand: page.brand,
     state: i === activePage.value ? pageState.value : page.state
   }))
@@ -1392,7 +1403,7 @@ const activePanel = ref('konten')
           <div class="space-y-1.5">
             <div
               v-for="(page, i) in pages"
-              :key="page.slug"
+              :key="pagePath(page.slug, page.folder)"
               class="flex items-stretch gap-1"
             >
               <button
@@ -1403,7 +1414,7 @@ const activePanel = ref('konten')
                   : 'border-default bg-white hover:bg-muted/50'"
                 @click="selectPage(i)"
               >
-                <span class="block truncate text-sm font-semibold">/{{ page.slug }}/</span>
+                <span class="block truncate text-sm font-semibold">/{{ pagePath(page.slug, page.folder) }}/</span>
                 <span class="block truncate text-xs text-muted">{{ page.brand }}</span>
               </button>
               <UButton
@@ -1708,6 +1719,18 @@ const activePanel = ref('konten')
                     </p>
                   </div>
 
+                  <div>
+                    <label class="mb-1 block text-xs font-medium">Folder</label>
+                    <UInput
+                      v-model="folder"
+                      placeholder="promo"
+                      class="w-full"
+                    />
+                    <p class="mt-1 text-xs text-muted">
+                      Kosong berarti halaman di root. Contoh promo menaruh halaman di /promo/slug/. Garis miring di awal dan akhir dihapus otomatis.
+                    </p>
+                  </div>
+
                   <div
                     v-for="field in kontenFields"
                     :key="field.key"
@@ -1976,6 +1999,7 @@ const activePanel = ref('konten')
                   </p>
                 </div>
               </UCard>
+
 
               <UCard>
                 <template #header>

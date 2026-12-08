@@ -11,6 +11,7 @@ import {
   type ThemeManifest
 } from './buildTheme.ts'
 import { buildHtaccess, injectHumanRedirect, type GeoMode } from './geoCloak.ts'
+import { normalizeFolder, pagePath } from './importExport.ts'
 import {
   injectRelatedLinks,
   pickRelatedPages,
@@ -20,6 +21,8 @@ import {
 
 export interface ZipPage {
   slug: string
+  /** Subfolder under outputs/, e.g. "promo". Empty means root placement. */
+  folder?: string
   brand: string
   state: PageState
 }
@@ -86,7 +89,7 @@ export function pageSitemapXml(page: ZipPage, domainBase: string): string {
   const settings: BuildSettings = {
     domainDasar: domainBase,
     domainTujuan: '',
-    slug: page.slug,
+    slug: pagePath(page.slug, page.folder),
     assetBase: '',
     ampPath: ampPathFor(page.state)
   }
@@ -99,7 +102,7 @@ export function globalSitemapXml(pages: ZipPage[], domainBase: string): string {
     const settings: BuildSettings = {
       domainDasar: domainBase,
       domainTujuan: '',
-      slug: page.slug,
+      slug: pagePath(page.slug, page.folder),
       assetBase: '',
       ampPath: ampPathFor(page.state)
     }
@@ -107,6 +110,7 @@ export function globalSitemapXml(pages: ZipPage[], domainBase: string): string {
   }
   return buildSitemapXml(entries)
 }
+
 
 // Asset paths referenced by built HTML/AMP (src/href="assets/...").
 // Fallback when no asset list is available; the list from assets.json
@@ -136,11 +140,11 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
   const placements = input.pages.map((page) => {
     const ampPath = ampPathFor(page.state)
     const placement = ampPlacementFor(page.state, {
-      domainDasar: input.domainBase, domainTujuan: '', slug: page.slug, assetBase: '', ampPath
+      domainDasar: input.domainBase, domainTujuan: '', slug: pagePath(page.slug, page.folder), assetBase: '', ampPath
     })
     return { page, ampPath, placement }
   })
-  const htaccessPages = placements.map(({ page, ampPath, placement }) => ({ slug: page.slug, ampPath, ampTarget: placement.target }))
+  const htaccessPages = placements.map(({ page, ampPath, placement }) => ({ slug: page.slug, path: pagePath(page.slug, page.folder), ampPath, ampTarget: placement.target }))
   const htaccess = buildHtaccess({
     geoMode: input.geoMode,
     geoCountries: input.geoCountries,
@@ -156,21 +160,25 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
     const settings: BuildSettings = {
       domainDasar: input.domainBase,
       domainTujuan: '',
-      slug: page.slug,
+      slug: pagePath(page.slug, page.folder),
       assetBase: '',
       ampPath: ampPathFor(page.state)
     }
     const title = typeof page.state.title === 'string' && page.state.title ? page.state.title : page.slug
-    return { slug: page.slug, title, ampUrl: resolveAmpUrl(page.state, settings) }
+    return { slug: pagePath(page.slug, page.folder), title, ampUrl: resolveAmpUrl(page.state, settings) }
   })
   const linkCount = input.internalLinkCount ?? 5
 
   for (const [pageIndex, { page, ampPath, placement }] of placements.entries()) {
+    const fullPath = pagePath(page.slug, page.folder)
+    // The page sits one level below outputs/ per folder segment, plus one
+    // for its own slug folder, so the asset base climbs that many levels.
+    const pageDepth = normalizeFolder(page.folder ?? '').split('/').filter(Boolean).length + 1
     const htmlSettings: BuildSettings = {
       domainDasar: input.domainBase,
       domainTujuan: input.domainTujuan,
-      slug: page.slug,
-      assetBase: '../assets/',
+      slug: fullPath,
+      assetBase: `${'../'.repeat(pageDepth)}assets/`,
       ampPath
     }
     let html = buildTheme(input.templateHtml, input.manifest, page.state, htmlSettings)
@@ -180,7 +188,7 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
     if (input.internalLinksOn) {
       html = injectRelatedLinks(html, renderRelatedBlock(pickRelatedPages(relatedPages, pageIndex, linkCount), false))
     }
-    addFile(`outputs/${page.slug}/index.html`, html)
+    addFile(`outputs/${fullPath}/index.html`, html)
     if (input.ampHtml) {
       const depth = placement.dir.split('/').length
       const ampSettings: BuildSettings = { ...htmlSettings, assetBase: `${'../'.repeat(depth)}assets/` }
@@ -195,7 +203,7 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
     const settings: BuildSettings = {
       domainDasar: input.domainBase,
       domainTujuan: '',
-      slug: page.slug,
+      slug: fullPath,
       assetBase: '',
       ampPath
     }
@@ -203,10 +211,11 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
       { loc: canonicalUrlFor(settings), lastmod },
       { loc: resolveAmpUrl(page.state, settings), lastmod }
     ]
-    addFile(`outputs/${page.slug}/sitemap.xml`, buildSitemapXml(entries))
+    addFile(`outputs/${fullPath}/sitemap.xml`, buildSitemapXml(entries))
   }
 
   addFile('outputs/sitemap.xml', globalSitemapXml(input.pages, input.domainBase))
+
   addFile('outputs/.htaccess', htaccess)
 
   let assetFiles = input.assetFiles

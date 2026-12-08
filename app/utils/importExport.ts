@@ -13,6 +13,30 @@ export function slugify(text: string): string {
   return slug || 'halaman'
 }
 
+// Folder for one page, e.g. "promo" or "promo/2026". Trimmed, leading and
+// trailing slashes stripped, empty segments and "." and ".." segments
+// dropped, the rest rejoined with "/". Empty means root placement.
+export function normalizeFolder(value: unknown): string {
+  if (typeof value !== 'string') {
+    return ''
+  }
+  return value
+    .trim()
+    .replace(/^\/+|\/+$/g, '')
+    .split('/')
+    .map(segment => segment.trim())
+    .filter(segment => segment !== '' && segment !== '.' && segment !== '..')
+    .join('/')
+}
+
+// Full path of a page inside outputs/ and in its URL, e.g. "promo/order".
+// The folder is empty for a root page, so the path is just the slug.
+export function pagePath(slug: string, folder?: string): string {
+  const cleanSlug = String(slug ?? '').replace(/^\/+|\/+$/g, '')
+  const cleanFolder = normalizeFolder(folder ?? '')
+  return cleanFolder ? `${cleanFolder}/${cleanSlug}` : cleanSlug
+}
+
 function parseCsvRows(text: string): string[][] {
   const rows: string[][] = []
   let row: string[] = []
