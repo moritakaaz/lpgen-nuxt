@@ -6,25 +6,38 @@ Do not read when. You only need one spec. Open that spec directly instead.
 
 ## Active
 
-- Add page and delete page. The add button has no handler and pages are hardcoded. No delete button exists yet. Status. Draft.
-- AMP game images and logo. Six game GIFs and logo.png are missing from Midas assets, so the game cards render empty. The AMP logo is still a hardcoded asset path, not a placeholder. Status. Draft.
-- CSV import and export. The buttons exist but have no handlers. Status. TBD.
-- Sitemap import. The buttons exist but have no handlers. Status. TBD.
-- Reset draft, reset settings, and restore backup. The buttons exist but have no handlers. Status. TBD.
-- Geo blocking and cloaking. Kept in the PHP version. Not built in Nuxt yet. Status. TBD.
-- Sitemap generator. Not built in Nuxt yet. Status. TBD.
-- BOT version. The tab exists but no bot.html is in the theme. Status. TBD.
-- Array tab. Keyword spreading from array.txt is a placeholder only. Status. TBD.
-- Draft persistence. Edits live in memory only. A refresh loses them. Status. TBD.
-- Image upload. Fields take URLs only. No file upload yet. Status. TBD.
-- Full ZIP export. Downloads are single HTML or AMP files. No full zip with assets yet. Status. TBD.
 - Guide, settings, and Fit buttons. Visible but not wired. Status. TBD.
+- Image upload. Fields take URLs only. No file upload yet. Status. TBD.
+- Vesper theme name. Vesper is a provisional name. DIAN confirms it or picks a new one. Status. TBD.
+- Midas AMP logo size. The logo uses object fit contain in a 180 by 46 box, so it renders small with empty side space. Making it bigger needs a box or logo change. Status. TBD.
+- SEO pack. The Brief SERP and Cluster tools are undecided. Status. TBD.
+- CI green. CI runs on push, but no green run is confirmed yet. Status. TBD.
 
 ## Done
 
 - Layout prototype. Nuxt plus Nuxt UI shell that mirrors the old editor. Status. Done.
-- Midas theme and AMP integration. First manifest theme with 42 fields and the new AMP page. Status. Done.
+- Midas theme and AMP integration. First manifest theme with the new AMP page. Status. Done.
+- Vesper theme integration. Second theme with a FAQ section and no own AMP. It uses the shared AMP fallback. Status. Done.
+- Shared AMP fallback. One AMP template serves themes without their own AMP. Status. Done.
+- Shared AMP red redesign. DIAN's cyber red design, tokenised for every theme. Status. Done.
 - Light mode only. The app never follows the system dark preference. Status. Done.
 - Google Analytics field. A gtag ID field in the SEO tab. Empty means the analytics block is omitted from the built AMP. Status. Done.
 - Bun migration. The project uses Bun with bun.lock. Status. Done.
 - Markflow init. Docs started with the minimal template. Status. Done.
+- Add and delete page. Pages are added from manifest defaults and deleted with a two step confirm. Status. Done.
+- Draft persistence. Edits autosave to localStorage with a backup copy. Status. Done.
+- Geo blocking and cloaking. Region blocking by country code and a human redirect. Status. Done.
+- Sitemap generator. A global sitemap plus a sitemap per page. Status. Done.
+- BOT version. A light semantic page for crawlers. It reads FAQ fields. Status. Done.
+- Array tab. Phrases from array.txt become pages. Status. Done.
+- CSV and sitemap import and export. Pages move in and out as CSV or sitemap text. Status. Done.
+- Full ZIP export. One zip holds outputs per page with HTML, AMP, sitemap, shared assets, and a generated .htaccess. Status. Done.
+- AMP custom path and root level AMP. Each page can set its own AMP folder. A same domain custom AMP URL places the AMP file at that path. Status. Done.
+- Toast feedback. Generate and download actions show a toast at the top right for 8 seconds. Status. Done.
+- AMP game images and logo placeholder. Six game GIFs ship as theme assets. The AMP logo uses a placeholder token. Status. Done.
+- Object fit attributes on amp-img. Hero and game images use object fit cover attributes. Logos use object fit contain attributes. Status. Done.
+- Hero phone placeholder. Both themes default the hero to the phone placeholder image. Status. Done.
+- Font Awesome nav icons on shared AMP. The bottom nav uses the same Font Awesome icons as Midas. Status. Done.
+- Vesper game list and shine hover. Vesper shows the six game GIFs. Game cards have a lift, glow, and shine sweep on hover. Status. Done.
+- Reset draft, reset settings, and restore backup. The controls work from the draft keys. Status. Done.
+- Markflow docs sync. PRD, architecture, tasks, and specs match the current code. Status. Done.

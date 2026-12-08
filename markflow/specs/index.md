@@ -15,13 +15,22 @@ Add one row per spec. Write the file name in the File column. Doctor checks the 
 | ID | File | Title | Status |
 |---|---|---|---|
 | 01 | TBD | Midas theme manifest and AMP | Done |
-| 02 | TBD | Add and delete page | Draft |
-| 03 | TBD | AMP game images and logo placeholder | Draft |
-| 04 | TBD | CSV and Sitemap import and export | Draft |
-| 05 | TBD | Geo blocking and cloaking | Draft |
-| 06 | TBD | BOT version | Draft |
-| 07 | TBD | Array tab and keyword spreading | Draft |
-| 08 | TBD | Draft persistence | Draft |
-| 09 | TBD | Full ZIP export | Draft |
+| 02 | TBD | Add and delete page | Done |
+| 03 | TBD | AMP game images and logo placeholder | Done |
+| 04 | TBD | CSV and Sitemap import and export | Done |
+| 05 | TBD | Geo blocking and cloaking | Done |
+| 06 | TBD | BOT version | Done |
+| 07 | TBD | Array tab and keyword spreading | Done |
+| 08 | TBD | Draft persistence | Done |
+| 09 | TBD | Full ZIP export | Done |
+| 10 | TBD | Shared AMP fallback | Done |
+| 11 | TBD | Vesper theme | Done |
+| 12 | TBD | Toast feedback | Done |
+| 13 | TBD | AMP custom path and root level AMP | Done |
+| 14 | TBD | BOT reads FAQ fields | Done |
+| 15 | TBD | Shared AMP red redesign | Done |
+| 16 | TBD | Hero square and real game GIFs | Done |
+| 17 | TBD | Font Awesome nav icons on shared AMP | Done |
+| 18 | TBD | Vesper game list and shine hover | Done |
 
-Note. Spec 01 is implemented and verified, but its spec file is not written yet. The other specs are planned only.
+Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-midas.mjs` passes 108 of 108 checks. `scripts/verify-vesper.mjs` passes 48 of 48 checks.

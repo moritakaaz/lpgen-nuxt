@@ -6,7 +6,7 @@ Do not read when. You need code detail. Open a spec in `specs` instead.
 
 ## Vision
 
-LPGen Nuxt is a browser based landing page generator. It turns a downloaded web page into a reusable theme. The owner downloads a page, drops it into a theme folder with a manifest, and edits copy, images, and links in the editor. The generator then builds ready to publish HTML and AMP pages. No server is needed. No PHP and no XAMPP are needed.
+LPGen Nuxt is a browser based landing page generator. It turns a downloaded web page into a reusable theme. The owner downloads a page, drops it into a theme folder with a manifest, and edits copy, images, and links in the editor. The generator then builds ready to publish HTML, AMP, and BOT pages. No server is needed. No PHP and no XAMPP are needed.
 
 ## Language
 
@@ -18,15 +18,41 @@ LPGen Nuxt is a browser based landing page generator. It turns a downloaded web 
 
 - DIAN, solo builder. He downloads templates and generates landing pages from them. He needs to edit brand, copy, images, and links without touching HTML.
 
+## Themes
+
+- Midas. The first theme. It comes from a downloaded slot page with a gold hero card and a gacor card popup. It has its own AMP page and 49 manifest fields.
+- Vesper. The second theme. It comes from a RUMAH TOTO SLOT cloaked page with a dark pink and gold popup and a FAQ section. It has no own AMP, so it uses the shared AMP fallback. It has 37 manifest fields.
+- Shared AMP. One AMP template that serves any theme without its own AMP. It is data driven from the active theme manifest. DIAN redesigned it in a cyber red style.
+- Theme names use VS Code style evocative names with personality. They are not letters, game names, or domain names.
+
 ## Features
 
 - Manifest themes. A theme folder holds the template, its AMP version, assets, and a manifest.
 - Editor from manifest. Tabs and fields are built from the manifest, not from hardcoded code.
-- HTML and AMP preview. The preview shows the built page and updates as fields change.
-- Gacor card popup. The theme popup is closable and controlled from the toolbar.
-- Generate and download. One click builds the page and downloads HTML or AMP.
-- Google Analytics field. An optional gtag ID field in the SEO tab.
+- HTML, AMP, and BOT preview. The preview shows the built page and updates as fields change.
+- Theme popup. Each theme keeps its own popup. It is closable and controlled from the toolbar.
+- Add and delete page. Pages are added from manifest defaults and deleted with a two step confirm. The last page cannot be deleted.
+- Draft persistence. Edits autosave to localStorage with a backup copy. Reset and restore controls are in the editor.
+- Geo blocking and cloaking. Region blocking by country code and a human redirect. Both stay in the product and are never removed.
+- Sitemap generator. A global sitemap plus a sitemap per page.
+- BOT version. A light semantic page for crawlers. No scripts, no popup, no gtag, no redirect. It reads FAQ fields, so a theme FAQ shows up in the BOT article.
+- Array tab. Phrases from array.txt become pages. One page per phrase.
+- CSV and sitemap import and export. Pages move in and out as CSV or sitemap text.
+- Full ZIP export. One zip holds outputs per page with HTML, AMP, sitemap, shared assets, and a generated .htaccess.
+- AMP custom path and root level AMP. Each page can set its own AMP folder. A custom AMP URL on the same domain places the AMP file at that path.
+- Toast feedback. Every generate and download action shows a toast at the top right for 8 seconds.
+- Google Analytics field. An optional gtag ID field in the SEO tab. An empty value omits the analytics block from the built AMP.
 - Light mode only. The app never follows the system dark preference.
+- Game images. Six game GIFs ship as theme assets and fill the AMP game grid.
+
+## Rules the owner set
+
+- Template fidelity. LPGen adapts to the template. The template is never forced to adapt to LPGen. Template structure stays 1 to 1.
+- Copywriting comes from the template. The H1, meta description, title, and other copy are surfaced in the editor fields. No invented copywriting fields are added.
+- Brands are placeholders. Brand names and login and daftar URLs stay fillable with the owner values.
+- MCP first. Every library is used through MCP when one is reachable. APIs and patterns are never guessed from training data.
+- Few comments. A comment is written only when logic is hard to follow without it.
+- Docs in English. Code in English.
 
 ## Out of scope
 
@@ -34,9 +60,11 @@ LPGen Nuxt is a browser based landing page generator. It turns a downloaded web 
 - PHP and XAMPP. The old PHP generator is replaced, not ported.
 - Hosting and deployment. The app builds files. Publishing them is separate.
 - SEO pack. The Brief SERP and Cluster tools are undecided and not in scope yet.
+- Guide, settings, and Fit buttons. They are visible but not wired yet. Status. TBD.
 
 ## Success
 
 - A new theme works by dropping a folder with template, AMP, assets, and manifest into themes. No core code changes are needed.
 - The editor shows only fields that exist in the template. No invented fields appear.
-- The built HTML and AMP pages have no unresolved tokens and no brand leaks.
+- The built HTML, AMP, and BOT pages have no unresolved tokens and no brand leaks.
+- The verify scripts pass. `scripts/verify-midas.mjs` passes 108 of 108 checks. `scripts/verify-vesper.mjs` passes 48 of 48 checks.
