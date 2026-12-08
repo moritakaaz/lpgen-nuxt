@@ -24,8 +24,6 @@ Open http://localhost:3000.
 
 A theme lives in `themes/<slug>`. It holds `template.html`, `amp.html`, `assets`, and `manifest.json`. The manifest declares the theme name, popup, hero slot, and every editable field. The core builds the editor from the manifest, so a new theme needs no core change.
 
-The first theme is Midas. It is the ttfootmassage.com facilities page with a gold hero card and a gacor card popup. Its AMP version is a dark slot landing with six game cards.
-
 ## Docs
 
 Project context lives in `markflow`. Start with `markflow/docs/PRD.md` and `markflow/docs/ARCHITECTURE.md`.
