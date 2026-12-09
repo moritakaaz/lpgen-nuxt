@@ -88,8 +88,12 @@ check('html: exactly one popup_modal', (html.match(/id="popup_modal"/g) ?? []).l
 check('html: popup wiring present (lpgen-popup + Escape + closed report)',
   html.includes('window.addEventListener(\'message\'') && html.includes('event.data.type !== \'lpgen-popup\'')
   && html.includes('event.key === \'Escape\'') && html.includes('action: \'closed\''))
-check('html: popup banner is the hero image',
+check('html: popup banner renders the popup banner image',
   html.includes('src="assets/placeholder-phone.jpg" alt="Banner Brand Kamu - toto 4d" class="lpgen-promo-banner"'))
+check('template: popup banner token is popup_banner_image_url, main banner token is hero_image_url',
+  (template.match(/\{\{popup_banner_image_url\}\}/g) ?? []).length === 1
+  && (template.match(/\{\{hero_image_url\}\}/g) ?? []).length === 1
+  && template.includes('src="{{popup_banner_image_url}}" alt="Banner {{brand}} - {{keyword}}"'))
 check('html: popup X is the round Iconify button',
   html.includes('class="lpgen-popup-close"') && html.includes('d="M18 6L6 18M6 6l12 12"'))
 check('html: popup title is the H1',

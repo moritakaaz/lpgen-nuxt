@@ -118,10 +118,18 @@
     },
     {
       "default": "placeholder-phone.jpg",
-      "hint": "Gambar utama (banner popup dan galeri produk).",
+      "hint": "Banner utama 16:9.",
       "key": "hero_image_url",
-      "label": "Gambar hero / banner",
+      "label": "Gambar banner utama (16:9)",
       "token": "{{hero_image_url}}",
+      "type": "image"
+    },
+    {
+      "default": "placeholder-phone.jpg",
+      "hint": "Banner popup (ukuran popup).",
+      "key": "popup_banner_image_url",
+      "label": "Gambar banner popup",
+      "token": "{{popup_banner_image_url}}",
       "type": "image"
     },
     {
@@ -346,7 +354,7 @@
   },
   "name": "Aurum",
   "popup": {
-    "banner_token": "{{hero_image_url}}",
+    "banner_token": "{{popup_banner_image_url}}",
     "buttons": [
       "{{button1_url}}",
       "{{button2_url}}"
