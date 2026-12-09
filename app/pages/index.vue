@@ -1430,18 +1430,6 @@ const activePanel = ref('konten')
             variant="outline"
             @click="copyHtml"
           />
-          <UButton
-            icon="i-lucide-book-open"
-            label="Panduan"
-            color="neutral"
-            variant="ghost"
-          />
-          <UButton
-            icon="i-lucide-settings"
-            label="Pengaturan"
-            color="neutral"
-            variant="ghost"
-          />
         </div>
       </div>
     </header>
@@ -1658,21 +1646,8 @@ const activePanel = ref('konten')
           >AMP: {{ ampSource === 'theme' ? 'tema' : ampSource === 'shared' ? 'bersama' : 'tidak ada' }}</span>
 
           <UButton
-            icon="i-lucide-maximize"
-            label="Fit"
-            color="neutral"
-            variant="outline"
-          />
-          <UButton
             icon="i-lucide-refresh-cw"
             label="Muat ulang"
-            color="neutral"
-            variant="outline"
-            @click="reloadPreview"
-          />
-          <UButton
-            icon="i-lucide-eraser"
-            label="Bersihkan cache"
             color="neutral"
             variant="outline"
             @click="reloadPreview"
@@ -1858,13 +1833,6 @@ const activePanel = ref('konten')
                       {{ assetBaseField.hint ?? '' }}
                     </p>
                   </div>
-                  <UButton
-                    :icon="popupVisible ? 'i-lucide-eye' : 'i-lucide-eye-off'"
-                    :label="popupVisible ? 'Popup: Tampil' : 'Popup: Sembunyi'"
-                    color="neutral"
-                    variant="outline"
-                    @click="togglePopup"
-                  />
                 </div>
               </UCard>
             </div>

@@ -73,7 +73,7 @@ LPGen Nuxt is a browser based landing page generator. It turns a downloaded web 
 - PHP and XAMPP. The old PHP generator is replaced, not ported.
 - Hosting and deployment. The app builds files. Publishing them is separate.
 - SEO pack. The Brief SERP and Cluster tools are undecided and not in scope yet.
-- Guide, settings, and Fit buttons. They are visible but not wired yet. Status. TBD.
+- Guide, settings, and Fit buttons. Removed. They were visible but never wired. Status. Done.
 
 ## Success
 
