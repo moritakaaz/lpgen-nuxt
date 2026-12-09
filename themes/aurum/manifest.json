@@ -1,0 +1,324 @@
+{
+  "asset_base": "assets/",
+  "defaults": {
+    "meta_description": "Apa itu Slot777? Yuk bersama {brand} mengenali situs slot gacor hari ini yang memberikan banyak pengalaman bermain slot online yang bisa membawamu mendapatkan kekayaan yang luar biasa. Nikmati pelayanan profesional 24 jam nonstop hanya di situs gacor {brand}.",
+    "title": "{brand} - Apa Itu Slot777? Kenali Slot Gacor Hari Ini Bisa Jadi Kaya!"
+  },
+  "fields": [
+    {
+      "default": "BAJAWATOTO",
+      "key": "brand",
+      "label": "Brand",
+      "token": "{{brand}}",
+      "type": "text"
+    },
+    {
+      "default": "{brand} - Apa Itu Slot777? Kenali Slot Gacor Hari Ini Bisa Jadi Kaya!",
+      "key": "title",
+      "label": "Judul (title)",
+      "token": "{{title}}",
+      "type": "text"
+    },
+    {
+      "default": "Apa itu Slot777? Yuk bersama {brand} mengenali situs slot gacor hari ini yang memberikan banyak pengalaman bermain slot online yang bisa membawamu mendapatkan kekayaan yang luar biasa. Nikmati pelayanan profesional 24 jam nonstop hanya di situs gacor {brand}.",
+      "key": "meta_description",
+      "label": "Meta description",
+      "token": "{{meta_description}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Apa itu Slot777? Yuk bersama {brand} mengenali situs slot gacor hari ini yang memberikan banyak pengalaman bermain slot online yang bisa membawamu mendapatkan kekayaan yang luar biasa. Nikmati pelayanan profesional 24 jam nonstop hanya di situs gacor {brand}.",
+      "key": "description",
+      "label": "Deskripsi",
+      "token": "{{description}}",
+      "type": "textarea"
+    },
+    {
+      "default": "{brand} - Apa Itu Slot777? Kenali Slot Gacor Hari Ini Bisa Jadi Kaya!",
+      "key": "h1",
+      "label": "H1",
+      "token": "{{h1}}",
+      "type": "text",
+      "hint": "Kosongkan bila ingin memakai Judul sebagai H1."
+    },
+    {
+      "default": "Masuk",
+      "key": "button1_text",
+      "label": "Teks tombol 1",
+      "token": "{{button1_text}}",
+      "type": "text"
+    },
+    {
+      "default": "Daftar",
+      "key": "button2_text",
+      "label": "Teks tombol 2",
+      "token": "{{button2_text}}",
+      "type": "text"
+    },
+    {
+      "default": "https://example.com/login",
+      "key": "button1_url",
+      "label": "URL tombol 1",
+      "token": "{{button1_url}}",
+      "type": "url"
+    },
+    {
+      "default": "https://example.com/daftar",
+      "key": "button2_url",
+      "label": "URL tombol 2",
+      "token": "{{button2_url}}",
+      "type": "url"
+    },
+    {
+      "default": "",
+      "key": "canonical",
+      "label": "Canonical URL",
+      "token": "{{canonical}}",
+      "type": "url",
+      "hint": "Kosongkan untuk otomatis memakai URL halaman."
+    },
+    {
+      "default": "",
+      "key": "amphtml",
+      "label": "URL AMP",
+      "token": "{{amphtml}}",
+      "type": "url",
+      "hint": "Kosongkan bila tidak ada versi AMP."
+    },
+    {
+      "default": "amp",
+      "key": "amp_path",
+      "label": "Path AMP",
+      "token": "{{amp_path}}",
+      "type": "text",
+      "hint": "Folder AMP di bawah slug halaman, contoh: amp. Dipakai untuk link amphtml, sitemap, dan .htaccess."
+    },
+    {
+      "default": "",
+      "key": "gtag_id",
+      "label": "ID Google Analytics (gtag)",
+      "token": "{{gtag_id}}",
+      "type": "text",
+      "hint": "Format G-XXXXXXXXXX, kosongkan bila tidak memakai Analytics."
+    },
+    {
+      "default": "favicon.png",
+      "key": "favicon",
+      "label": "Favicon",
+      "token": "{{favicon}}",
+      "type": "image"
+    },
+    {
+      "default": "logo.gif",
+      "key": "logo_image_url",
+      "label": "Gambar logo",
+      "token": "{{logo_image_url}}",
+      "type": "image",
+      "hint": "Logo dari template asli."
+    },
+    {
+      "default": "placeholder-phone.jpg",
+      "key": "hero_image_url",
+      "label": "Gambar hero / banner",
+      "token": "{{hero_image_url}}",
+      "type": "image",
+      "hint": "Gambar utama (banner popup dan galeri produk)."
+    },
+    {
+      "default": "Pemberitahuan",
+      "key": "b_offer_title",
+      "label": "Judul penawaran",
+      "token": "{{b_offer_title}}",
+      "type": "text"
+    },
+    {
+      "default": "Welcome to {brand}",
+      "key": "b_offer1",
+      "label": "Penawaran 1",
+      "token": "{{b_offer1}}",
+      "type": "text"
+    },
+    {
+      "default": "Selamat datang di situs {brand}, link resmi slot gacor hari ini dengan berbagai pengalaman bermain slot online gampang menang.",
+      "key": "b_offer2",
+      "label": "Penawaran 2",
+      "token": "{{b_offer2}}",
+      "type": "text"
+    },
+    {
+      "default": "Nikmati pengalaman bermain slot yang seru dan menguntungkan.",
+      "key": "b_offer3",
+      "label": "Penawaran 3",
+      "token": "{{b_offer3}}",
+      "type": "text"
+    },
+    {
+      "default": "Pelayanan & Produk",
+      "key": "b_info_title",
+      "label": "Judul info",
+      "token": "{{b_info_title}}",
+      "type": "text"
+    },
+    {
+      "default": "Deposit",
+      "key": "b_info1_label",
+      "label": "Info 1 label",
+      "token": "{{b_info1_label}}",
+      "type": "text"
+    },
+    {
+      "default": "Rata-rata waktu 1 menit",
+      "key": "b_info1_value",
+      "label": "Info 1 nilai",
+      "token": "{{b_info1_value}}",
+      "type": "text"
+    },
+    {
+      "default": "Penarikan",
+      "key": "b_info2_label",
+      "label": "Info 2 label",
+      "token": "{{b_info2_label}}",
+      "type": "text"
+    },
+    {
+      "default": "Rata-rata waktu 5 menit",
+      "key": "b_info2_value",
+      "label": "Info 2 nilai",
+      "token": "{{b_info2_value}}",
+      "type": "text"
+    },
+    {
+      "default": "Taruhan Slot",
+      "key": "b_info3_label",
+      "label": "Info 3 label",
+      "token": "{{b_info3_label}}",
+      "type": "text"
+    },
+    {
+      "default": "Penyedia slot online dengan beragam pilihan game menarik yang memudahkan pemain untuk mencapai jackpot",
+      "key": "b_info3_value",
+      "label": "Info 3 nilai",
+      "token": "{{b_info3_value}}",
+      "type": "text"
+    },
+    {
+      "default": "Taruhan Togel",
+      "key": "b_info4_label",
+      "label": "Info 4 label",
+      "token": "{{b_info4_label}}",
+      "type": "text"
+    },
+    {
+      "default": "Platform togel yang menarik dari perusahaan terbaik di dunia yang menawarkan hadiah kemenangan besar",
+      "key": "b_info4_value",
+      "label": "Info 4 nilai",
+      "token": "{{b_info4_value}}",
+      "type": "text"
+    },
+    {
+      "default": "Taruhan Live Kasino",
+      "key": "b_info5_label",
+      "label": "Info 5 label",
+      "token": "{{b_info5_label}}",
+      "type": "text"
+    },
+    {
+      "default": "Platform Pilihan bagi perusahaan-perusahaan terbaik di dunia, dengan pilihan variasi game terbanyak",
+      "key": "b_info5_value",
+      "label": "Info 5 nilai",
+      "token": "{{b_info5_value}}",
+      "type": "text"
+    },
+    {
+      "default": "Taruhan Olahraga",
+      "key": "b_info6_label",
+      "label": "Info 6 label",
+      "token": "{{b_info6_label}}",
+      "type": "text"
+    },
+    {
+      "default": "Sportsbook Gaming Platform Terbaik menawarkan lebih banyak game, odds yang lebih tinggi, dan menyediakan pilihan yang lebih banyak untuk pemain.",
+      "key": "b_info6_value",
+      "label": "Info 6 nilai",
+      "token": "{{b_info6_value}}",
+      "type": "text"
+    },
+    {
+      "default": "Images/providers/PP/vs20swbonsup.webp",
+      "key": "amp_game1_image",
+      "label": "Gambar game AMP 1 (Sweet Bonanza Super Scatter)",
+      "token": "{{amp_game1_image}}",
+      "type": "image",
+      "hint": "Gambar game dari template asli."
+    },
+    {
+      "default": "Images/providers/PP/vs20olympgold.webp",
+      "key": "amp_game2_image",
+      "label": "Gambar game AMP 2 (Gates of Olympus Super Scatter)",
+      "token": "{{amp_game2_image}}",
+      "type": "image",
+      "hint": "Gambar game dari template asli."
+    },
+    {
+      "default": "Images/providers/PP/vswaysmahwblck.webp",
+      "key": "amp_game3_image",
+      "label": "Gambar game AMP 3 (Mahjong Wins 3 – Black Scatter)",
+      "token": "{{amp_game3_image}}",
+      "type": "image",
+      "hint": "Gambar game dari template asli."
+    },
+    {
+      "default": "Images/providers/PP/vs20starprss.webp",
+      "key": "amp_game4_image",
+      "label": "Gambar game AMP 4 (Starlight Princess Super Scatter)",
+      "token": "{{amp_game4_image}}",
+      "type": "image",
+      "hint": "Gambar game dari template asli."
+    },
+    {
+      "default": "Images/providers/PGSOFT/PGSOFT_65.webp",
+      "key": "amp_game5_image",
+      "label": "Gambar game AMP 5 (Mahjong Ways)",
+      "token": "{{amp_game5_image}}",
+      "type": "image",
+      "hint": "Gambar game dari template asli."
+    },
+    {
+      "default": "Images/providers/PGSOFT/PGSOFT_74.webp",
+      "key": "amp_game6_image",
+      "label": "Gambar game AMP 6 (Mahjong Ways 2)",
+      "token": "{{amp_game6_image}}",
+      "type": "image",
+      "hint": "Gambar game dari template asli."
+    },
+    {
+      "default": "assets/",
+      "key": "asset_base",
+      "label": "Asset base",
+      "token": "{{asset_base}}",
+      "type": "asset_base",
+      "hint": "Prefiks path semua aset lokal tema; di-resolve Nuxt ke themes/aurum/assets/."
+    }
+  ],
+  "hero": {
+    "default": "bhaZK7P.png",
+    "file": "assets/bhaZK7P.png",
+    "slot": "hero",
+    "token": "{{hero_image_url}}"
+  },
+  "name": "Aurum",
+  "popup": {
+    "banner_token": "{{hero_image_url}}",
+    "buttons": [
+      "{{button1_url}}",
+      "{{button2_url}}"
+    ],
+    "close_function": "closePopup",
+    "id": "popup_modal",
+    "title_token": "{{h1}}",
+    "type": "overlay"
+  },
+  "slug": "aurum",
+  "source": "slotkang.co download; dark-gold Normad Alpha lobby, no AMP version",
+  "version": 1
+}
