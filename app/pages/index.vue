@@ -1113,6 +1113,9 @@ function zipPages(): ZipPage[] {
 }
 
 function downloadSitemap() {
+  // Sync the live editor state first, so the sitemap reflects what is
+  // typed now and not a stored state from before the last edit.
+  saveCurrentPage()
   downloadFile('sitemap.xml', globalSitemapXml(zipPages(), domainBase.value), 'application/xml;charset=utf-8')
   notify('Sitemap diunduh', 'sitemap.xml', 'i-lucide-map')
 }
@@ -1139,6 +1142,9 @@ async function downloadZip() {
   if (zipBusy.value || !theme || !templateHtml.value) {
     return
   }
+  // Sync the live editor state first, so every page in the ZIP reflects
+  // what is typed now and not a stored state from before the last edit.
+  saveCurrentPage()
   zipBusy.value = true
   zipNote.value = 'Membuat ZIP…'
   try {

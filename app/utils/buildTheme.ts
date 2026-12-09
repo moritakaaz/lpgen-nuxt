@@ -86,10 +86,13 @@ export function ampUrlFor(settings: BuildSettings): string {
   return `${canonicalUrlFor(settings)}${trimSlashes(settings.ampPath || 'amp')}/`
 }
 
-/** The page's AMP URL: its custom `amphtml` value when set, else the AMP path default. */
+/** The page's AMP URL: its custom `amphtml` value when set, else the AMP path default. A custom value only counts when it is usable as a link: a same-domain path or an absolute URL. A bare word (for example a slug left in the field) is not a URL, so it falls back to the AMP path default, matching ampPlacementFor. */
 export function resolveAmpUrl(state: PageState, settings: BuildSettings): string {
   const custom = typeof state.amphtml === 'string' ? state.amphtml.trim() : ''
-  return custom || ampUrlFor(settings)
+  if (custom.startsWith('/') || /^https?:\/\//i.test(custom)) {
+    return custom
+  }
+  return ampUrlFor(settings)
 }
 
 export interface AmpPlacement {
@@ -307,8 +310,10 @@ function resolveFieldValue(
   if (field.key === 'canonical' && (value === undefined || value === null || value === '')) {
     return canonicalUrlFor(settings)
   }
-  if (field.key === 'amphtml' && (value === undefined || value === null || value === '')) {
-    return ampUrlFor(settings)
+  // The amphtml href shares resolveAmpUrl with the sitemap, so a bare
+  // word in the field and the AMP file placement never disagree.
+  if (field.key === 'amphtml') {
+    return applyBrand(resolveAmpUrl(pageState, settings), brand)
   }
   // An empty H1 falls back to the page title (per the manifest hint).
   if (field.key === 'h1' && (value === undefined || value === null || value === '')) {
