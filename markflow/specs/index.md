@@ -17,7 +17,7 @@ Add one row per spec. Write the file name in the File column. Doctor checks the 
 | 01 | TBD | Midas theme manifest and AMP | Done |
 | 02 | TBD | Add and delete page | Done |
 | 03 | TBD | AMP game images and logo placeholder | Done |
-| 04 | TBD | CSV and Sitemap import and export | Done |
+| 04 | TBD | Sitemap text import | Done |
 | 05 | TBD | Geo blocking and cloaking | Done |
 | 06 | TBD | BOT version | Done |
 | 07 | TBD | Array tab and keyword spreading | Done |

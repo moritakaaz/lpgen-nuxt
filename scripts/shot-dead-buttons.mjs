@@ -14,8 +14,9 @@
  *     and Muat ulang plus the popup toggle remain.
  *  6. Shot 3: the Desain tab panel, staged the same way
  *     shot-no-generate.mjs stages v-if panels. The staged card mirrors
- *     index.vue exactly: header, popup, hero, and source info lines, and
- *     the disabled asset base input. No popup toggle.
+ *     index.vue exactly: header and the theme selector (label, select with
+ *     the theme options, hint). The old read-only info (popup, hero,
+ *     source, asset base) is gone. No popup toggle.
  *
  * Usage: node scripts/shot-dead-buttons.mjs
  * Writes: shot-dead-buttons-toolbar.png, shot-dead-buttons-preview.png,
@@ -78,6 +79,15 @@ if (popupToggles !== 1) {
   throw new Error(`expected exactly 1 popup toggle in SSR, found ${popupToggles}`)
 }
 console.log('SSR checks: no Panduan, Pengaturan, Fit, or Bersihkan cache; exactly 1 popup toggle')
+
+// The theme selector moved from the top bar into the Desain tab. The old
+// top-bar label was the only `>Tema</span>` in the editor chrome (the
+// Desain tab label renders as `>Tema</label>`), so its absence proves the
+// top bar no longer shows the selector.
+if (ssr.includes('>Tema</span>')) {
+  throw new Error('SSR still contains the top-bar theme selector — move incomplete')
+}
+console.log('SSR check: no top-bar theme selector')
 
 function escapeAttr(value) {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -164,20 +174,18 @@ try {
     const cardBody = 'p-4 sm:p-6'
     panel.innerHTML = `<div class="mt-3 space-y-3">`
       + `<div data-slot="root" class="${cardRoot}"><div data-slot="header" class="${cardHead}"><h3 class="text-sm font-semibold">Desain — Midas</h3></div>`
-      + `<div data-slot="body" class="${cardBody}"><div class="space-y-3 text-sm">`
-      + `<p><span class="text-muted">Popup:</span> gacor-card (id: gacorPopup, tampil 1200 ms setelah muat)</p>`
-      + `<p><span class="text-muted">Hero:</span> slot777.webp</p>`
-      + `<p><span class="text-muted">Sumber tema:</span> facilities.html (template-b-renew download), converted via the proven v23 Template B conversion</p>`
-      + `<div><label class="mb-1 block text-xs font-medium">Asset base</label>`
-      + `<input disabled value="assets/" class="w-full rounded-md border border-default bg-muted px-2.5 py-1.5 text-sm opacity-60">`
-      + `<p class="mt-1 text-xs text-muted">Prefiks path semua aset lokal tema; di-resolve Nuxt ke themes/midas/assets/.</p></div>`
+      + `<div data-slot="body" class="${cardBody}"><div class="space-y-3">`
+      + `<div><label class="mb-1 block text-xs font-medium">Tema</label>`
+      + `<select class="w-full rounded-md border border-default bg-default px-2.5 py-1.5 text-sm"><option value="midas" selected>Midas</option><option value="vesper">Vesper</option><option value="aurum">Aurum</option></select>`
+      + `<p class="mt-1 text-xs text-muted">Mengganti tema mengatur ulang isi halaman ke default tema dan memuat ulang preview.</p></div>`
       + `</div></div></div></div>`
     const buttons = [...panel.querySelectorAll('button')].map(b => b.textContent.trim())
-    return { staged: true, buttons }
+    const temaSelect = panel.querySelector('select')
+    return { staged: true, buttons, temaSelect: !!temaSelect }
   })
   console.log('desain panel staged:', JSON.stringify(staged))
-  if (!staged.staged || staged.buttons.some(b => b.includes('Popup:'))) {
-    throw new Error('staged panel wrong — popup toggle present or staging failed')
+  if (!staged.staged || !staged.temaSelect || staged.buttons.some(b => b.includes('Popup:'))) {
+    throw new Error('staged panel wrong — no theme selector, popup toggle present, or staging failed')
   }
   await editor.evaluate(() => {
     const aside = document.querySelector('aside')
