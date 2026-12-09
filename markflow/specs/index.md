@@ -54,5 +54,6 @@ Add one row per spec. Write the file name in the File column. Doctor checks the 
 | 38 | TBD | Game images load from the CDN | Done |
 | 39 | TBD | Folder aware assetBase and AMP rewrite | Done |
 | 40 | TBD | Aurum theme | Done |
+| 41 | TBD | AMP accent colors | Done |
 
-Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 50 of 50 checks. `scripts/verify-midas.mjs` passes 120 of 120 checks. `scripts/verify-vesper.mjs` passes 62 of 62 checks. `scripts/verify-aurum.mjs` passes 61 of 61 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 74 of 74 checks.
+Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 50 of 50 checks. `scripts/verify-midas.mjs` passes 120 of 120 checks. `scripts/verify-vesper.mjs` passes 62 of 62 checks. `scripts/verify-aurum.mjs` passes 61 of 61 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 74 of 74 checks. `scripts/verify-amp-accent.mjs` passes 23 of 23 checks.
