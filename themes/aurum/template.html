@@ -5044,15 +5044,12 @@
                 </div>
             </div>
         </footer>
-        <div id="popup_modal" class="modal popup-modal" role="dialog" data-title="" aria-label="Popup Modal">
+        <div id="popup_modal" class="modal popup-modal" role="dialog" data-title="" aria-label="Popup Modal" data-backdrop="static" data-keyboard="false" data-bs-backdrop="static" data-bs-keyboard="false">
             <div class="modal-dialog">
                 <div class="modal-content"
                     style="--desktop-popup-alert-src: url(https://dsuown9evwz4y.cloudfront.net/Images/_normad-alpha/dark-gold/desktop/layout/popup/alerte252.png?v=20250528);;--desktop-popup-notification-src: url(https://dsuown9evwz4y.cloudfront.net/Images/~normad-alpha/dark-gold/desktop/layout/popup/notification.png?v=20250528);;--mobile-popup-alert-src: url(https://dsuown9evwz4y.cloudfront.net/Images/~normad-alpha/dark-gold/mobile/layout/popup/alert.png?v=20250528);;--mobile-popup-notification-src: url(https://dsuown9evwz4y.cloudfront.net/Images/~normad-alpha/dark-gold/mobile/layout/popup/notification.png?v=20250528);;--event-giveaway-popper-src: url(https://dsuown9evwz4y.cloudfront.net/Images/giveaway/popper.png?v=20250528);">
                     <div class="modal-header">
                         <h4 class="modal-title" id="popup_modal_title">{{h1}}</h4>
-                        <button type="button" class="lpgen-popup-close" onclick="closePopup()" aria-label="Close">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 6L6 18M6 6l12 12"/></svg>
-                        </button>
                     </div>
                     <div class="modal-body" id="popup_modal_body">
                         <img src="{{popup_banner_image_url}}" alt="Banner {{brand}} - {{keyword}}" class="lpgen-promo-banner">
@@ -5062,7 +5059,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-primary" data-dismiss="modal" id="popup_modal_dismiss_button">
+                        <button type="button" class="btn btn-primary" data-dismiss="modal" id="popup_modal_dismiss_button" style="display: none">
                             OK
                         </button>
                         <button type="button" class="btn btn-secondary" data-dismiss="modal" id="popup_modal_cancel_button"
@@ -5078,11 +5075,10 @@
         </div>
         
     <style>
-        /* LPGen popup: round circle X + promo banner + buttons (template modal). */
+        /* LPGen popup: promo banner + buttons (template modal, not closable). */
         #popup_modal .modal-content { position: relative; }
-        #popup_modal .lpgen-popup-close { position: absolute; top: -14px; right: -14px; width: 32px; height: 32px; border-radius: 50%; background: rgba(0, 0, 0, 0.65); border: 1px solid rgba(212, 175, 55, 0.7); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; padding: 0; }
-        #popup_modal .lpgen-popup-close:hover { background: rgba(212, 175, 55, 0.9); color: #1a1a1a; }
-        #popup_modal .lpgen-popup-close svg { width: 18px; height: 18px; display: block; }
+        /* Hide the footer while it holds no visible button (promo popup). registerPopup un-hides the OK button for error dialogs, which re-shows the footer. */
+        #popup_modal .modal-footer:not(:has(.btn:not([style*="display: none"]))) { display: none; }
         #popup_modal .lpgen-promo-banner { width: 100%; height: auto; display: block; border-radius: 8px; object-fit: cover; }
         #popup_modal .lpgen-promo-buttons { display: flex; gap: 10px; margin-top: 14px; }
         #popup_modal .lpgen-promo-buttons a { flex: 1; text-align: center; padding: 12px 0; border-radius: 8px; font-weight: 700; text-decoration: none; }
@@ -5111,14 +5107,13 @@
             if (origClose) { origClose(); }
             try { window.parent.postMessage({type: 'lpgen-popup', action: 'closed'}, '*'); } catch (e) {}
         };
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') { window.closePopup(); }
-        });
         window.addEventListener('message', function (event) {
             if (!event.data || event.data.type !== 'lpgen-popup') return;
             if (event.data.action === 'show') {
                 if (body && !body.childElementCount && promoHtml) { body.innerHTML = promoHtml; }
                 if (title && promoTitle) { title.innerHTML = promoTitle; }
+                var dismiss = document.getElementById('popup_modal_dismiss_button');
+                if (dismiss) { dismiss.style.display = 'none'; }
                 if (window.jQuery && window.jQuery.fn && window.jQuery.fn.modal) { window.jQuery(o).modal('show'); }
                 else { o.style.display = 'block'; }
             } else if (event.data.action === 'hide') {
@@ -5127,6 +5122,27 @@
         });
     })();
 </script>
+    <script>
+    // Live jackpot via vanilla fetch (the bundled home-desktop.js cannot run).
+    (function () {
+        var el = document.getElementById('progressive_jackpot');
+        if (!el) return;
+        var url = 'https://jp-api.namesvr.dev/progressive-jackpot';
+        function render (value) {
+            var n = parseFloat(value);
+            if (!isFinite(n) || n <= 0) return;
+            el.innerText = n.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        }
+        function load () {
+            fetch(url, { cache: 'no-store' })
+                .then(function (r) { return r.text(); })
+                .then(render)
+                .catch(function () { /* keep the previous value */ });
+        }
+        load();
+        setInterval(load, 4000);
+    })();
+    </script>
 <script src='{{asset_base}}desktop.js' defer></script>
         <script type="text/javascript">
             window.addEventListener('DOMContentLoaded', () => {

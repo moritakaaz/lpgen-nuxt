@@ -85,17 +85,21 @@ check('html: login/register button labels from the template',
 check('html: GTM container gone, gtag snippet uses the field',
   !html.includes('GTM-WLDDMC7W') && html.includes('gtag/js?id=') && html.includes('gtag(\'config\', \'\')'))
 check('html: exactly one popup_modal', (html.match(/id="popup_modal"/g) ?? []).length === 1)
-check('html: popup wiring present (lpgen-popup + Escape + closed report)',
+check('html: popup wiring present (lpgen-popup + closed report, no Escape)',
   html.includes('window.addEventListener(\'message\'') && html.includes('event.data.type !== \'lpgen-popup\'')
-  && html.includes('event.key === \'Escape\'') && html.includes('action: \'closed\''))
+  && !html.includes('event.key === \'Escape\'') && html.includes('action: \'closed\''))
 check('html: popup banner renders the popup banner image',
   html.includes('src="assets/placeholder-phone.jpg" alt="Banner Brand Kamu - toto 4d" class="lpgen-promo-banner"'))
 check('template: popup banner token is popup_banner_image_url, main banner token is hero_image_url',
   (template.match(/\{\{popup_banner_image_url\}\}/g) ?? []).length === 1
   && (template.match(/\{\{hero_image_url\}\}/g) ?? []).length === 1
   && template.includes('src="{{popup_banner_image_url}}" alt="Banner {{brand}} - {{keyword}}"'))
-check('html: popup X is the round Iconify button',
-  html.includes('class="lpgen-popup-close"') && html.includes('d="M18 6L6 18M6 6l12 12"'))
+check('html: popup has no X close button',
+  !html.includes('class="lpgen-popup-close"') && !html.includes('d="M18 6L6 18M6 6l12 12"'))
+check('html: popup modal is static (no backdrop/Escape close)',
+  html.includes('data-backdrop="static"') && html.includes('data-keyboard="false"'))
+check('html: popup footer dismiss button hidden',
+  html.includes('id="popup_modal_dismiss_button" style="display: none"'))
 check('html: popup title is the H1',
   html.includes('<h4 class="modal-title" id="popup_modal_title">Brand Kamu - Apa Itu Slot777?'))
 check('html: popup buttons use the placeholder URLs',
@@ -258,13 +262,12 @@ try {
   check('browser: popup_modal visible on load', state0.exists && (state0.display === 'block' || state0.hasIn), JSON.stringify(state0))
   await page.screenshot({ path: `${outDir}/shot-built-popup.png` })
 
-  // Close via the round X button.
-  await page.evaluate(() => document.querySelector('#popup_modal .lpgen-popup-close')?.dispatchEvent(new MouseEvent('click', { bubbles: true })))
-  await sleep(900)
+  // No X button exists, so there is nothing to close it with — it stays open.
+  const hasX = await page.evaluate(() => !!document.querySelector('#popup_modal .lpgen-popup-close'))
   const afterX = await popupState()
-  check('browser: popup closes via X', afterX.display === 'none' || !afterX.hasIn, JSON.stringify(afterX))
+  check('browser: popup has no X button and stays open', !hasX && (afterX.display === 'block' || afterX.hasIn), JSON.stringify({ hasX, ...afterX }))
 
-  // Close via Escape (re-show first via the message channel).
+  // Escape must NOT close it (re-show first via the message channel).
   await page.evaluate(() => window.postMessage({ type: 'lpgen-popup', action: 'show' }, '*'))
   await sleep(900)
   const state1 = await popupState()
@@ -272,7 +275,7 @@ try {
   await page.keyboard.press('Escape')
   await sleep(900)
   const afterEsc = await popupState()
-  check('browser: popup closes via Escape', afterEsc.display === 'none' || !afterEsc.hasIn, JSON.stringify(afterEsc))
+  check('browser: popup stays open via Escape', afterEsc.display === 'block' || afterEsc.hasIn, JSON.stringify(afterEsc))
 
   // Banner image renders (the popup banner is the hero image).
   await page.evaluate(() => window.postMessage({ type: 'lpgen-popup', action: 'show' }, '*'))

@@ -57,7 +57,6 @@ import { buildOutputsZip, buildRobotsTxt, globalSitemapXml, type ZipPage } from 
 // theme; no per-theme code anywhere in this file).
 // ---------------------------------------------------------------------------
 const themes = loadThemes()
-const themeItems = themes.map(theme => ({ label: theme.manifest.name, value: theme.manifest.slug }))
 const activeThemeSlug = ref(themes[0]?.manifest.slug ?? '')
 const activeTheme = computed<LoadedTheme | undefined>(
   () => themes.find(theme => theme.manifest.slug === activeThemeSlug.value) ?? themes[0]
@@ -1667,11 +1666,19 @@ const activePanel = ref('konten')
                 <div class="space-y-3">
                   <div>
                     <label class="mb-1 block text-xs font-medium">Tema</label>
-                    <USelect
-                      v-model="activeThemeSlug"
-                      :items="themeItems"
-                      class="w-full"
-                    />
+                    <div class="grid grid-cols-3 gap-2">
+                      <button
+                        v-for="theme in themes"
+                        :key="theme.manifest.slug"
+                        type="button"
+                        class="flex flex-col items-center gap-1.5 rounded-xl border p-3 transition hover:border-primary"
+                        :class="activeThemeSlug === theme.manifest.slug ? 'border-primary bg-primary/5 ring-2 ring-primary' : 'border-default'"
+                        @click="activeThemeSlug = theme.manifest.slug"
+                      >
+                        <span class="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-lg font-bold text-primary">{{ theme.manifest.name.charAt(0) }}</span>
+                        <span class="text-xs font-medium">{{ theme.manifest.name }}</span>
+                      </button>
+                    </div>
                     <p class="mt-1 text-xs text-muted">
                       Mengganti tema mengatur ulang isi halaman ke default tema dan memuat ulang preview.
                     </p>
