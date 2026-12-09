@@ -7,8 +7,10 @@
  * Font Awesome stylesheet and webfonts.
  *
  * Usage: node scripts/shot-amp-accent.mjs
- * Writes: shot-amp-accent-gold.png, shot-amp-accent-blue.png,
- *         shot-amp-accent-yellow.png
+ * Writes: shot-amp-accent-gold-v3.png, shot-amp-accent-blue-v3.png,
+ *         shot-amp-accent-yellow-v3.png (v3: the page BASE backgrounds
+ *         now follow the accent too — dark gold-black / dark blue-black,
+ *         not dark red-black — on top of the v2 header/tint fix)
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -66,9 +68,9 @@ function stateWithAccent(hex) {
 
 const pages = []
 for (const [label, hex, shot] of [
-  ['gold', '#d4af37', 'shot-amp-accent-gold.png'],
-  ['blue', '#2f7bff', 'shot-amp-accent-blue.png'],
-  ['yellow', '#ffd700', 'shot-amp-accent-yellow.png']
+  ['gold', '#d4af37', 'shot-amp-accent-gold-v3.png'],
+  ['blue', '#2f7bff', 'shot-amp-accent-blue-v3.png'],
+  ['yellow', '#ffd700', 'shot-amp-accent-yellow-v3.png']
 ]) {
   const amp = buildSharedAmp(sharedAmp, vesperManifest, stateWithAccent(hex), settings)
   pages.push([label, stageAmpPage(label, amp, 'vesper'), shot])
@@ -92,10 +94,15 @@ try {
     const probe = await page.evaluate(() => {
       const register = document.querySelector('.hero-register')
       const header = document.querySelector('.site-header')
+      const title = document.querySelector('.game-section-title')
       return {
         visible: getComputedStyle(document.body).visibility,
+        bodyBg: getComputedStyle(document.body).backgroundColor,
+        bgMain: getComputedStyle(document.documentElement).getPropertyValue('--bg-main').trim(),
+        bgCard: getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim(),
         registerBg: register ? getComputedStyle(register).backgroundImage.slice(0, 120) : null,
-        headerBorder: header ? getComputedStyle(header).borderBottomColor : null
+        headerBorder: header ? getComputedStyle(header).borderBottomColor : null,
+        titleBg: title ? getComputedStyle(title).backgroundImage.slice(0, 140) : null
       }
     })
     console.log(label, JSON.stringify(probe))

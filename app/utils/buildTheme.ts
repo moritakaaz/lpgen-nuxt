@@ -385,6 +385,29 @@ export function findUnresolvedManifestTokens(html: string, manifest: ThemeManife
 
 const SHARED_AMP_ACCENT = '#ff174b'
 
+// Lighten a #rrggbb hex toward white by a factor.
+export function lightenHex(hex: string, factor = 0.25): string {
+  const match = /^#([0-9a-fA-F]{6})$/.exec(hex)
+  if (!match) {
+    return SHARED_AMP_ACCENT
+  }
+  const num = Number.parseInt(match[1]!, 16)
+  const r = Math.round(((num >> 16) & 0xff) + (255 - ((num >> 16) & 0xff)) * factor)
+  const g = Math.round(((num >> 8) & 0xff) + (255 - ((num >> 8) & 0xff)) * factor)
+  const b = Math.round((num & 0xff) + (255 - (num & 0xff)) * factor)
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
+}
+
+// The "r,g,b" channels of a #rrggbb hex, for rgba() tints.
+export function hexToRgb(hex: string): string {
+  const match = /^#([0-9a-fA-F]{6})$/.exec(hex)
+  if (!match) {
+    return '255,23,75'
+  }
+  const num = Number.parseInt(match[1]!, 16)
+  return `${(num >> 16) & 0xff},${(num >> 8) & 0xff},${num & 0xff}`
+}
+
 // Darken a #rrggbb hex by a factor. The default factor keeps the red
 // default close to the old hardcoded gradient ends.
 export function darkenHex(hex: string, factor = 0.45): string {
@@ -464,8 +487,10 @@ function renderAmpGameGrid(manifest: ThemeManifest, pageState: PageState, settin
  * Build the SHARED AMP fallback: same generic builder, plus the game grid
  * generated from the theme's amp_game*_image fields, the accent color
  * (manifest `amp_accent` when declared, red otherwise; the gradient end
- * is the same accent darkened), and the analytics block removed when the
- * theme has no gtag_id field at all.
+ * is the same accent darkened, the section header uses a darker stop, the
+ * register border a lightened stop, all red tints the accent's rgb, and
+ * the page backgrounds very dark tints of the accent), and the analytics
+ * block removed when the theme has no gtag_id field.
  */
 export function buildSharedAmp(
   sharedAmpTemplate: string,
@@ -478,6 +503,15 @@ export function buildSharedAmp(
   const accent = sharedAmpAccent(manifest, pageState)
   out = out.split('{{amp_accent}}').join(accent)
   out = out.split('{{amp_accent_dark}}').join(darkenHex(accent))
+  out = out.split('{{amp_accent_darker}}').join(darkenHex(accent, 0.28))
+  out = out.split('{{amp_accent_light}}').join(lightenHex(accent))
+  out = out.split('{{amp_accent_rgb}}').join(hexToRgb(accent))
+  out = out.split('{{amp_base}}').join(darkenHex(accent, 0.05))
+  out = out.split('{{amp_base_card}}').join(darkenHex(accent, 0.08))
+  out = out.split('{{amp_base_soft}}').join(darkenHex(accent, 0.12))
+  out = out.split('{{amp_base_glow}}').join(darkenHex(accent, 0.16))
+  out = out.split('{{amp_base_deep}}').join(darkenHex(accent, 0.02))
+  out = out.split('{{amp_base_rgb}}').join(hexToRgb(darkenHex(accent, 0.05)))
   if (out.includes('{{gtag_id}}')) {
     out = out.replace(/<amp-analytics\b[^>]*>[\s\S]*?<\/amp-analytics>/g, '')
   }

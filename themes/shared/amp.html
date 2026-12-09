@@ -7,7 +7,7 @@
   <title>{{title}}</title>
   <meta name="description" content="{{meta_description}}">
   <meta name="robots" content="index, follow">
-  <meta name="theme-color" content="#080607">
+  <meta name="theme-color" content="{{amp_base}}">
   <meta itemprop="name" content="{{brand}}">
   <meta itemprop="description" content="{{meta_description}}">
   <meta itemprop="image" content="{{hero_image_url}}">
@@ -74,16 +74,16 @@
 
   <style amp-custom>
     :root {
-      --bg-main: #080607;
-      --bg-card: #110a0d;
-      --bg-soft: #190c11;
+      --bg-main: {{amp_base}};
+      --bg-card: {{amp_base_card}};
+      --bg-soft: {{amp_base_soft}};
       --cyber-red: {{amp_accent}};
-      --cyber-dark-red: #a00025;
+      --cyber-dark-red: {{amp_accent_dark}};
       --text-color: #f5f1f2;
       --text-muted: #a89da1;
-      --border-cyber: 1px solid rgba(255,23,75,.38);
+      --border-cyber: 1px solid rgba({{amp_accent_rgb}},.38);
       --border-subtle: 1px solid rgba(255,255,255,.08);
-      --cyber-glow: 0 0 15px rgba(255,23,75,.22);
+      --cyber-glow: 0 0 15px rgba({{amp_accent_rgb}},.22);
     }
 
     * {
@@ -105,7 +105,7 @@
       margin: 0;
       overflow-x: hidden;
       background: var(--bg-main);
-      background-image: radial-gradient(circle at 50% 0%, #270811 0%, #080607 65%);
+      background-image: radial-gradient(circle at 50% 0%, {{amp_base_glow}} 0%, {{amp_base}} 65%);
       color: var(--text-color);
     }
 
@@ -139,7 +139,7 @@
       min-height: 60px;
       padding: 0 16px;
       transform: translateX(-50%);
-      background: rgba(8,6,7,.96);
+      background: rgba({{amp_base_rgb}},.96);
       border-bottom: var(--border-cyber);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -178,7 +178,7 @@
       overflow: hidden;
       color: #ff9caf;
       font-size: .76rem;
-      background: #11080b;
+      background: {{amp_base_card}};
       border-top: var(--border-subtle);
       border-bottom: var(--border-subtle);
     }
@@ -212,7 +212,7 @@
       position: relative;
       width: 100%;
       overflow: hidden;
-      background: #080607;
+      background: {{amp_base}};
       border-bottom: var(--border-cyber);
     }
 
@@ -249,14 +249,14 @@
     }
 
     .hero-login {
-      background: linear-gradient(135deg,#29161d,#10090c);
+      background: linear-gradient(135deg,{{amp_base_glow}},{{amp_base_card}});
       border: 1px solid rgba(255,255,255,.2);
     }
 
     .hero-register {
       background: linear-gradient(135deg,{{amp_accent}},{{amp_accent_dark}});
-      border: 1px solid #ff5577;
-      box-shadow: 0 0 14px rgba(255,23,75,.25);
+      border: 1px solid {{amp_accent_light}};
+      box-shadow: 0 0 14px rgba({{amp_accent_rgb}},.25);
     }
 
     .game-section {
@@ -282,7 +282,7 @@
       letter-spacing: .06em;
       text-align: center;
       text-transform: uppercase;
-      background: linear-gradient(135deg,#570017,#1c070d);
+      background: linear-gradient(135deg,{{amp_accent_darker}},{{amp_accent_dark}});
       border-bottom: 2px solid var(--cyber-red);
       border-radius: 5px;
     }
@@ -307,7 +307,7 @@
     .game-card:hover {
       transform: translateY(-4px) scale(1.015);
       border-color: var(--cyber-red);
-      box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 14px 30px rgba(0,0,0,.6), 0 0 34px rgba(255,23,75,.38);
+      box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 14px 30px rgba(0,0,0,.6), 0 0 34px rgba({{amp_accent_rgb}},.38);
       filter: brightness(1.08);
     }
 
@@ -381,7 +381,7 @@
       font-size: .75rem;
       line-height: 1.6;
       text-align: center;
-      background: #040303;
+      background: {{amp_base_deep}};
       border-top: var(--border-cyber);
     }
 
@@ -412,8 +412,8 @@
       opacity: 0;
       visibility: hidden;
       transform: translate(-50%,110%);
-      background: rgba(12,7,9,.97);
-      border-top: 1px solid rgba(255,23,75,.55);
+      background: rgba({{amp_base_rgb}},.97);
+      border-top: 1px solid rgba({{amp_accent_rgb}},.55);
       box-shadow: 0 -5px 25px rgba(0,0,0,.4);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
