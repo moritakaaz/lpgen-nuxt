@@ -157,7 +157,7 @@ try {
     const robots = 'User-agent: *\nAllow: /\n\nSitemap: https://brandkamu.id/sitemap.xml\n'
     panel.innerHTML = `<div class="mt-3 space-y-3">`
       + `<div data-slot="root" class="${cardRoot}"><div data-slot="header" class="${cardHead}"><h3 class="text-sm font-semibold">Generate &amp; ekspor</h3><p class="mt-0.5 text-xs text-muted">Unduh HTML, AMP, BOT, sitemap, robots.txt dan .htaccess sebagai satu ZIP.</p></div>`
-      + `<div data-slot="body" class="${cardBody}"><div class="space-y-3"><button type="button" class="rounded-md font-medium inline-flex items-center justify-center gap-1.5 w-full px-2.5 py-1.5 text-sm text-inverted bg-primary hover:bg-primary/75 transition-colors"><span class="truncate">Generate Sekarang</span></button>`
+      + `<div data-slot="body" class="${cardBody}"><div class="space-y-3">`
       + `<p class="text-xs text-muted">Halaman aktif: /promo/toto-4d/ — ZIP menaruhnya di outputs/promo/toto-4d/.</p></div></div></div>`
       + `<div data-slot="root" class="${cardRoot}"><div data-slot="header" class="${cardHead}"><h3 class="text-sm font-semibold">robots.txt</h3></div>`
       + `<div data-slot="body" class="${cardBody}"><div class="space-y-3"><textarea rows="4" readonly class="${textareaCls}">${robots}</textarea>`

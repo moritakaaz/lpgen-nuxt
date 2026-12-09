@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{meta_description}}">
+<meta name="robots" content="index,follow">
+<meta name="lpgen-variant" content="bot">
+<link rel="canonical" href="{{canonical}}">
+<link rel="amphtml" href="{{amphtml}}">
+<link rel="icon" href="{{favicon}}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{meta_description}}">
+<meta property="og:url" content="{{canonical}}">
+<meta property="og:site_name" content="{{brand}}">
+<meta property="og:image" content="{{hero_image_url}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{title}}">
+<meta name="twitter:description" content="{{meta_description}}">
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;color:#1c2430;background:#fff;line-height:1.65}
+main{max-width:760px;margin:0 auto;padding:24px 20px 48px}
+h1{font-size:1.9rem;line-height:1.25;margin:.4em 0}
+h2{font-size:1.35rem;margin:1.4em 0 .5em}
+h3{font-size:1.1rem;margin:1em 0 .4em}
+img{max-width:100%;height:auto;border-radius:10px}
+.logo img{max-width:220px}
+.btn{display:inline-block;padding:12px 22px;margin:6px 8px 6px 0;border-radius:10px;background:#b8860b;color:#fff;text-decoration:none;font-weight:700}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #d8dee6;padding:8px 10px;text-align:left}
+th{background:#f2f5f8}
+.games{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.games figure{margin:0;border:1px solid #d8dee6;border-radius:12px;padding:10px}
+.games figcaption{margin-top:8px;font-weight:700;text-align:center}
+blockquote{border-left:4px solid #b8860b;margin:12px 0;padding:4px 14px;background:#fdf8ec}
+footer{border-top:1px solid #d8dee6;margin-top:32px;padding-top:16px;font-size:.9rem;color:#5b6774}
+nav a{margin-right:12px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="logo"><img src="{{logo_image_url}}" alt="{{brand}}"></p>
+<h1>{{h1}}</h1>
+<p>{{meta_description}}</p>
+<p><img src="{{hero_image_url}}" alt="{{brand}}"></p>
+<p><a class="btn" href="{{button1_url}}">{{button1_text}}</a><a class="btn" href="{{button2_url}}">{{button2_text}}</a></p>
+</header>
+{{bot_sections}}
+<footer>
+<nav><a href="#info">Info</a><a href="#pilihan">Pilihan</a><a href="#permainan">Permainan</a></nav>
+<p>&copy; {{brand}}</p>
+</footer>
+</main>
+</body>
+</html>

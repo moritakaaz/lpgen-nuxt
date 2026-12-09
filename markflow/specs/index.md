@@ -17,7 +17,7 @@ Add one row per spec. Write the file name in the File column. Doctor checks the 
 | 01 | TBD | Midas theme manifest and AMP | Done |
 | 02 | TBD | Add and delete page | Done |
 | 03 | TBD | AMP game images and logo placeholder | Done |
-| 04 | TBD | CSV and Sitemap import and export | Done |
+| 04 | TBD | Sitemap text import | Done |
 | 05 | TBD | Geo blocking and cloaking | Done |
 | 06 | TBD | BOT version | Done |
 | 07 | TBD | Array tab and keyword spreading | Done |
@@ -53,5 +53,6 @@ Add one row per spec. Write the file name in the File column. Doctor checks the 
 | 37 | TBD | Folder semantics correction | Done |
 | 38 | TBD | Game images load from the CDN | Done |
 | 39 | TBD | Folder aware assetBase and AMP rewrite | Done |
+| 40 | TBD | Aurum theme | Done |
 
-Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 50 of 50 checks. `scripts/verify-midas.mjs` passes 120 of 120 checks. `scripts/verify-vesper.mjs` passes 62 of 62 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 74 of 74 checks.
+Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 50 of 50 checks. `scripts/verify-midas.mjs` passes 120 of 120 checks. `scripts/verify-vesper.mjs` passes 62 of 62 checks. `scripts/verify-aurum.mjs` passes 61 of 61 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 74 of 74 checks.

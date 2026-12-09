@@ -20,9 +20,7 @@ import {
 import {
   extractLocs,
   normalizeFolder,
-  pagesToCsv,
   parseArrayText,
-  parseCsv,
   slugFromUrl,
   slugify
 } from '~/utils/importExport'
@@ -893,7 +891,6 @@ const kontenFields = computed(() => manifestFields.value.filter(
 ))
 const gambarFields = computed(() => manifestFields.value.filter(field => field.type === 'image'))
 const seoFields = computed(() => manifestFields.value.filter(field => SEO_KEYS.includes(field.key)))
-const assetBaseField = computed(() => manifestFields.value.find(field => field.key === 'asset_base'))
 
 function fieldString(field: ThemeField): string {
   if (field.type === 'reviews') {
@@ -1004,7 +1001,6 @@ function notify(title: string, description: string, icon = 'i-lucide-circle-chec
   toast.add({ title, description, icon, color, duration: 8000 })
 }
 
-const generatedAt = ref('')
 const copiedAt = ref('')
 const buildChecks = computed(() => {
   const manifest = activeTheme.value?.manifest
@@ -1023,12 +1019,6 @@ const buildChecks = computed(() => {
     ampOutboundToTujuan: (builtAmp.value.match(/href="https:\/\/tujuan\.example"/g) ?? []).length
   }
 })
-
-function generateNow() {
-  generatedAt.value = new Date().toLocaleTimeString('id-ID')
-  reloadPreview()
-  notify('Halaman berhasil di-generate', `${slug.value || 'page'} · Dibangun ${generatedAt.value}`, 'i-lucide-zap')
-}
 
 function downloadFile(name: string, content: string, mime = 'text/html;charset=utf-8') {
   const blob = new Blob([content], { type: mime })
@@ -1156,13 +1146,9 @@ async function downloadZip() {
 // ---------------------------------------------------------------------------
 // Left sidebar: pages (kept from the layout prototype).
 // ---------------------------------------------------------------------------
-const csvImport = ref('slug,brand,judul,meta,deskripsi,tombol,url')
 const sitemapImport = ref('<urlset>...\n<loc>https://contoh.id/halaman</loc>\n</urlset>')
 
-// Import / export (sidebar) + Array tab. CSV columns map onto manifest
-// field keys where they exist.
-const csvNote = ref('')
-const sitemapUrl = ref('https://contoh.id/sitemap.xml')
+// Sitemap text import (sidebar) + Array tab.
 const sitemapNote = ref('')
 const arrayText = ref('')
 const arrayFileName = ref('')
@@ -1176,65 +1162,6 @@ const currentBrand = computed(() => {
   return typeof brand === 'string' ? brand : ''
 })
 
-function stateFromCsvRow(row: Record<string, string>): Partial<PageState> {
-  const state: Partial<PageState> = {}
-  if (row.judul) {
-    state.title = row.judul
-  }
-  if (row.meta) {
-    state.meta_description = row.meta
-  }
-  if (row.tombol) {
-    state.button1_text = row.tombol
-  }
-  if (row.url) {
-    state.button1_url = row.url
-  }
-  const manifest = activeTheme.value?.manifest
-  const descField = manifest && (fieldByKey(manifest, 'description') ?? fieldByKey(manifest, 'deskripsi'))
-  if (descField && row.deskripsi) {
-    state[descField.key] = row.deskripsi
-  }
-  return state
-}
-
-function importCsv() {
-  const rows = parseCsv(csvImport.value)
-  let added = 0
-  for (const row of rows) {
-    addPage({
-      slug: slugify(row.slug ?? ''),
-      brand: row.brand || currentBrand.value,
-      state: stateFromCsvRow(row)
-    })
-    added++
-  }
-  csvNote.value = added ? `${added} halaman ditambahkan.` : 'Tidak ada baris CSV yang valid.'
-}
-
-function downloadCsvFile(name: string, content: string) {
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-function exportCsv() {
-  // The active page exports its live editor state; other pages export
-  // their stored state. (Assumes the Page API worker syncs the editor
-  // state back into pages on select; if it does not, export will use the
-  // last stored state for the active page — see integration notes.)
-  const rows = (pages.value ?? []).map((page, i) => ({
-    slug: page.slug,
-    brand: page.brand,
-    state: (i === activePage.value ? pageState.value : page.state) as Record<string, unknown>
-  }))
-  downloadCsvFile('lpgen-pages.csv', pagesToCsv(rows))
-}
-
 function importSitemapText() {
   const locs = extractLocs(sitemapImport.value)
   let added = 0
@@ -1243,25 +1170,6 @@ function importSitemapText() {
     added++
   }
   sitemapNote.value = added ? `${added} halaman ditambahkan.` : 'Tidak ada <loc> yang ditemukan.'
-}
-
-async function fetchSitemap() {
-  sitemapNote.value = ''
-  try {
-    const res = await fetch(sitemapUrl.value)
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`)
-    }
-    const locs = extractLocs(await res.text())
-    let added = 0
-    for (const url of locs) {
-      addPage({ slug: slugFromUrl(url), brand: currentBrand.value, state: {} })
-      added++
-    }
-    sitemapNote.value = added ? `${added} halaman ditambahkan.` : 'Tidak ada <loc> yang ditemukan di sitemap.'
-  } catch {
-    sitemapNote.value = 'Gagal mengambil URL (CORS / jaringan). Tempel isi sitemap ke kolom teks di atas.'
-  }
 }
 
 function onArrayFile(event: Event) {
@@ -1384,15 +1292,6 @@ const activePanel = ref('konten')
         </div>
 
         <label class="flex items-center gap-2">
-          <span class="whitespace-nowrap text-xs text-muted">Tema</span>
-          <USelect
-            v-model="activeThemeSlug"
-            :items="themeItems"
-            class="w-40"
-          />
-        </label>
-
-        <label class="flex items-center gap-2">
           <span class="whitespace-nowrap text-xs text-muted">Domain dasar</span>
           <UInput
             v-model="domainBase"
@@ -1408,17 +1307,7 @@ const activePanel = ref('konten')
           />
         </label>
 
-        <span
-          v-if="generatedAt"
-          class="text-xs text-muted"
-        >Dibangun {{ generatedAt }}</span>
-
         <div class="ms-auto flex flex-wrap items-center gap-2">
-          <UButton
-            icon="i-lucide-zap"
-            label="Generate Sekarang"
-            @click="generateNow"
-          />
           <UButton
             icon="i-lucide-download"
             label="Download HTML"
@@ -1446,18 +1335,6 @@ const activePanel = ref('konten')
             color="neutral"
             variant="outline"
             @click="copyHtml"
-          />
-          <UButton
-            icon="i-lucide-book-open"
-            label="Panduan"
-            color="neutral"
-            variant="ghost"
-          />
-          <UButton
-            icon="i-lucide-settings"
-            label="Pengaturan"
-            color="neutral"
-            variant="ghost"
           />
         </div>
       </div>
@@ -1547,57 +1424,10 @@ const activePanel = ref('konten')
 
         <div class="rounded-lg border border-default bg-white p-3">
           <h2 class="text-sm font-semibold">
-            Impor CSV
-          </h2>
-          <p class="mt-1 text-xs text-muted">
-            Header: slug, brand, judul, meta, deskripsi, tombol, url. Baris impor ditambahkan sebagai halaman baru.
-          </p>
-          <UTextarea
-            v-model="csvImport"
-            :rows="3"
-            class="mt-2 w-full"
-          />
-          <UButton
-            icon="i-lucide-upload"
-            label="Impor CSV"
-            color="primary"
-            variant="soft"
-            block
-            class="mt-2"
-            @click="importCsv"
-          />
-          <p
-            v-if="csvNote"
-            class="mt-1 text-xs text-muted"
-          >
-            {{ csvNote }}
-          </p>
-        </div>
-
-        <div class="rounded-lg border border-default bg-white p-3">
-          <h2 class="text-sm font-semibold">
-            Ekspor CSV
-          </h2>
-          <p class="mt-1 text-xs text-muted">
-            Ekspor mengunduh semua halaman saat ini sebagai satu file CSV (lpgen-pages.csv).
-          </p>
-          <UButton
-            icon="i-lucide-download"
-            label="Ekspor Samples"
-            color="neutral"
-            variant="outline"
-            block
-            class="mt-2"
-            @click="exportCsv"
-          />
-        </div>
-
-        <div class="rounded-lg border border-default bg-white p-3">
-          <h2 class="text-sm font-semibold">
             Impor Sitemap
           </h2>
           <p class="mt-1 text-xs text-muted">
-            Tempel isi sitemap.xml atau ambil dari URL. Setiap loc menjadi draf halaman baru dengan slug dari path terakhir.
+            Tempel isi sitemap.xml. Setiap loc menjadi draf halaman baru dengan slug dari path terakhir.
           </p>
           <UTextarea
             v-model="sitemapImport"
@@ -1612,20 +1442,6 @@ const activePanel = ref('konten')
             block
             class="mt-2"
             @click="importSitemapText"
-          />
-          <UInput
-            v-model="sitemapUrl"
-            placeholder="https://contoh.id/sitemap.xml"
-            class="mt-2 w-full"
-          />
-          <UButton
-            icon="i-lucide-globe"
-            label="Ambil dari URL"
-            color="neutral"
-            variant="outline"
-            block
-            class="mt-2"
-            @click="fetchSitemap"
           />
           <p
             v-if="sitemapNote"
@@ -1675,21 +1491,8 @@ const activePanel = ref('konten')
           >AMP: {{ ampSource === 'theme' ? 'tema' : ampSource === 'shared' ? 'bersama' : 'tidak ada' }}</span>
 
           <UButton
-            icon="i-lucide-maximize"
-            label="Fit"
-            color="neutral"
-            variant="outline"
-          />
-          <UButton
             icon="i-lucide-refresh-cw"
             label="Muat ulang"
-            color="neutral"
-            variant="outline"
-            @click="reloadPreview"
-          />
-          <UButton
-            icon="i-lucide-eraser"
-            label="Bersihkan cache"
             color="neutral"
             variant="outline"
             @click="reloadPreview"
@@ -1860,28 +1663,18 @@ const activePanel = ref('konten')
                     Desain — {{ activeTheme?.manifest.name ?? '' }}
                   </h3>
                 </template>
-                <div class="space-y-3 text-sm">
-                  <p><span class="text-muted">Popup:</span> {{ activeTheme?.manifest.popup?.type ?? '-' }} (id: {{ activeTheme?.manifest.popup?.id ?? '-' }}, tampil {{ activeTheme?.manifest.popup?.show_delay_ms ?? '-' }} ms setelah muat)</p>
-                  <p><span class="text-muted">Hero:</span> {{ activeTheme?.manifest.hero?.default ?? '-' }}</p>
-                  <p><span class="text-muted">Sumber tema:</span> {{ activeTheme?.manifest.source ?? '-' }}</p>
-                  <div v-if="assetBaseField">
-                    <label class="mb-1 block text-xs font-medium">{{ assetBaseField.label }}</label>
-                    <UInput
-                      :model-value="previewAssetBase"
+                <div class="space-y-3">
+                  <div>
+                    <label class="mb-1 block text-xs font-medium">Tema</label>
+                    <USelect
+                      v-model="activeThemeSlug"
+                      :items="themeItems"
                       class="w-full"
-                      disabled
                     />
                     <p class="mt-1 text-xs text-muted">
-                      {{ assetBaseField.hint ?? '' }}
+                      Mengganti tema mengatur ulang isi halaman ke default tema dan memuat ulang preview.
                     </p>
                   </div>
-                  <UButton
-                    :icon="popupVisible ? 'i-lucide-eye' : 'i-lucide-eye-off'"
-                    :label="popupVisible ? 'Popup: Tampil' : 'Popup: Sembunyi'"
-                    color="neutral"
-                    variant="outline"
-                    @click="togglePopup"
-                  />
                 </div>
               </UCard>
             </div>
@@ -2002,12 +1795,6 @@ const activePanel = ref('konten')
                     <p>Link AMP ke domain tujuan: {{ buildChecks.ampOutboundToTujuan }}×</p>
                   </div>
                   <UButton
-                    icon="i-lucide-zap"
-                    label="Generate Sekarang"
-                    block
-                    @click="generateNow"
-                  />
-                  <UButton
                     icon="i-lucide-download"
                     label="Download HTML"
                     color="neutral"
@@ -2069,11 +1856,8 @@ const activePanel = ref('konten')
                     block
                     @click="copyHtml"
                   />
-                  <p
-                    v-if="generatedAt"
-                    class="text-xs text-muted"
-                  >
-                    Terakhir dibangun {{ generatedAt }}. File unduhan memakai asset base relatif (assets/).
+                  <p class="text-xs text-muted">
+                    File unduhan memakai asset base relatif (assets/).
                   </p>
                 </div>
               </UCard>

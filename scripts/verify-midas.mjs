@@ -257,12 +257,12 @@ const rootSitemap = await rootZip.file('outputs/sitemap.xml').async('string')
 check('zip: root-level AMP sitemap lists the custom URL', rootSitemap.includes('<loc>https://brandkamu.id/memek/</loc>'))
 check('amp: built HTML links amphtml to the custom URL', buildTheme(template, manifest, rootAmpPages[0].state, settings).includes('https://brandkamu.id/memek/'))
 
-// --- Toast feedback on Generate / download actions ---
+// --- Toast feedback on download actions ---
 const editorSrc = readFileSync(`${root}app/pages/index.vue`, 'utf8')
 check('toast: editor uses useToast', editorSrc.includes('const toast = useToast()'))
-const toastTitles = ['Halaman berhasil di-generate', 'HTML diunduh', 'AMP diunduh', 'BOT diunduh', 'Sitemap diunduh', 'ZIP diunduh', 'HTML disalin']
-check('toast: all Generate/export actions notify', toastTitles.every(t => editorSrc.includes(`'${t}'`)), `${toastTitles.length} titles`)
-check('toast: Generate toast names slug and time', editorSrc.includes('notify(\'Halaman berhasil di-generate\', `${slug.value || \'page\'} · Dibangun ${generatedAt.value}`'))
+const toastTitles = ['HTML diunduh', 'AMP diunduh', 'BOT diunduh', 'Sitemap diunduh', 'ZIP diunduh', 'HTML disalin']
+check('toast: all export actions notify', toastTitles.every(t => editorSrc.includes(`'${t}'`)), `${toastTitles.length} titles`)
+check('toast: no Generate button remains', !editorSrc.includes('Generate Sekarang') && !editorSrc.includes('generateNow'))
 const appSrc = readFileSync(`${root}app/app.vue`, 'utf8')
 check('toast: toaster pinned to top-right', appSrc.includes(':toaster=') && appSrc.includes('position: \'top-right\''))
 check('toast: duration 8s', editorSrc.includes('duration: 8000'))
