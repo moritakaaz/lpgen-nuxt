@@ -55,5 +55,15 @@ Add one row per spec. Write the file name in the File column. Doctor checks the 
 | 39 | TBD | Folder aware assetBase and AMP rewrite | Done |
 | 40 | TBD | Aurum theme | Done |
 | 41 | TBD | AMP accent colors | Done |
+| 42 | TBD | Aurum banner split | Done |
+| 43 | TBD | Theme-card picker | Done |
+| 44 | TBD | Non-closable Aurum popup | Done |
+| 45 | TBD | Live jackpot | Done |
+| 46 | TBD | Aurum appearance fix | Done |
+| 47 | TBD | Array pages merge defaults | Done |
+| 48 | TBD | Per-page theme | Done |
+| 49 | TBD | Aurum charset fix | Done |
+| 50 | TBD | Editor cleanup | Done |
+| 51 | TBD | AMP URL fix | Done |
 
-Note. Every spec above is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 50 of 50 checks. `scripts/verify-midas.mjs` passes 120 of 120 checks. `scripts/verify-vesper.mjs` passes 62 of 62 checks. `scripts/verify-aurum.mjs` passes 61 of 61 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 74 of 74 checks. `scripts/verify-amp-accent.mjs` passes 50 of 50 checks.
+Note. Every spec above marked Done is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 50 of 50 checks. `scripts/verify-midas.mjs` passes 120 of 120 checks. `scripts/verify-vesper.mjs` passes 63 of 63 checks. `scripts/verify-aurum.mjs` passes 66 of 66 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 74 of 74 checks. `scripts/verify-amp-accent.mjs` passes 102 of 102 checks. `scripts/verify-array.mjs` passes 62 of 62 checks. `scripts/verify-per-page-theme.mjs` passes 44 of 44 checks. `scripts/verify-amp-url.mjs` passes 32 of 32 checks.
