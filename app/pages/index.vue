@@ -14,6 +14,7 @@ import {
   mergePageState,
   resolveAmpUrl,
   resolveImageValue,
+  resolvePageThemeSlug,
   type BuildSettings,
   type PageState,
   type ThemeField
@@ -51,7 +52,7 @@ import {
   parseCountryList,
   type GeoMode
 } from '~/utils/geoCloak'
-import { buildOutputsZip, buildRobotsTxt, globalSitemapXml, type ZipPage } from '~/utils/zipExport'
+import { buildOutputsZip, buildRobotsTxt, globalSitemapXml, type ZipPage, type ZipThemeContent } from '~/utils/zipExport'
 
 // ---------------------------------------------------------------------------
 // Theme loading (generic: every themes/<slug>/ folder with a manifest is a
@@ -62,6 +63,17 @@ const activeThemeSlug = ref(themes[0]?.manifest.slug ?? '')
 const activeTheme = computed<LoadedTheme | undefined>(
   () => themes.find(theme => theme.manifest.slug === activeThemeSlug.value) ?? themes[0]
 )
+
+// The theme is PER PAGE: each page keeps its own theme slug.
+// activeThemeSlug only mirrors the ACTIVE page's theme, so the preview,
+// field lists, and downloads always follow the page being edited.
+function themeBySlug(slug: string): LoadedTheme | undefined {
+  return themes.find(theme => theme.manifest.slug === slug)
+}
+
+function themeSlugOf(entry: PageEntry): string {
+  return resolvePageThemeSlug(entry.theme, activeThemeSlug.value, themes.map(theme => theme.manifest.slug))
+}
 
 // ---------------------------------------------------------------------------
 // Settings (top bar) + page state (from the active manifest's defaults).
@@ -106,6 +118,7 @@ interface PageEntry {
   folder: string
   brand: string
   state: PageState
+  theme: string
 }
 
 const reviewsDrafts = reactive<Record<string, string>>({})
@@ -128,10 +141,11 @@ function syncReviewsDrafts() {
   reviewsError.value = ''
 }
 
-// Fresh editor state from the manifest defaults. The demo brand is
+// Fresh editor state from a theme's manifest defaults. The demo brand is
 // "Brand Kamu" even though the manifest's own brand default is BAJAWATOTO.
-function freshStateFor(brand: string): PageState {
-  const manifest = activeTheme.value?.manifest
+function freshStateFor(brand: string, themeSlug?: string): PageState {
+  const manifest = (themeSlug ? themeBySlug(themeSlug) : undefined)?.manifest
+    ?? activeTheme.value?.manifest
   if (!manifest) {
     return {}
   }
@@ -141,7 +155,7 @@ function freshStateFor(brand: string): PageState {
 }
 
 function makeDefaultEntry(slugValue: string): PageEntry {
-  return { slug: slugValue, folder: '', brand: 'Brand Kamu', state: freshStateFor('Brand Kamu') }
+  return { slug: slugValue, folder: '', brand: 'Brand Kamu', state: freshStateFor('Brand Kamu'), theme: DEFAULT_THEME_SLUG }
 }
 
 function defaultPages(): PageEntry[] {
@@ -166,6 +180,7 @@ function saveCurrentPage() {
     entry.slug = cleanSlug
   }
   entry.folder = normalizeFolder(folder.value)
+  entry.theme = activeThemeSlug.value
   const brand = pageState.value.brand
   if (typeof brand === 'string' && brand) {
     entry.brand = brand
@@ -181,6 +196,9 @@ function saveCurrentPage() {
 function loadEntry(entry: PageEntry) {
   slug.value = entry.slug
   folder.value = entry.folder ?? ''
+  // Switching pages switches the theme to that page's theme, so the
+  // picker, field lists, and preview follow the page being edited.
+  activeThemeSlug.value = themeSlugOf(entry)
   pageState.value = cloneState(entry.state)
   syncReviewsDrafts()
 }
@@ -221,7 +239,9 @@ function addPage(entry?: Partial<PageEntry>): number {
     slug: uniqueSlug(entry?.slug?.trim() || `halaman-${pages.value.length + 1}`, pages.value),
     folder: folderValue,
     brand,
-    state: manifest && entry?.state ? mergePageState(manifest, entry.state) : freshStateFor(brand)
+    state: manifest && entry?.state ? mergePageState(manifest, entry.state) : freshStateFor(brand),
+    // A new page inherits the theme that is active when it is created.
+    theme: activeThemeSlug.value
   }
   newEntry.state.brand = brand
   pages.value.push(newEntry)
@@ -270,16 +290,20 @@ function deletePage(index: number) {
   scheduleDraftSave()
 }
 
-// A theme switch rebuilds every page from the new manifest's defaults,
-// keeping each page's slug and brand.
-function resetPagesForTheme() {
-  for (const entry of pages.value) {
-    entry.state = freshStateFor(entry.brand)
-  }
+// Changing the theme resets ONLY the active page to the new theme's
+// defaults; every other page keeps its own theme and content.
+function setActivePageTheme(slug: string) {
+  const theme = themeBySlug(slug)
   const entry = pages.value[activePage.value]
-  if (entry) {
-    loadEntry(entry)
+  if (!theme || !entry || entry.theme === slug) {
+    return
   }
+  saveCurrentPage()
+  entry.theme = slug
+  activeThemeSlug.value = slug
+  entry.state = freshStateFor(entry.brand, slug)
+  loadEntry(entry)
+  scheduleDraftSave()
 }
 
 // Draft persistence. The editor autosaves to localStorage, debounced;
@@ -296,7 +320,6 @@ const DRAFT_KEY = 'lpgen-nuxt-draft-v1'
 const BACKUP_KEY = 'lpgen-nuxt-draft-backup-v1'
 const hasBackup = ref(false)
 const restoreNote = ref('')
-let suppressThemeReset = false
 let skipNextSave = false
 let draftTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -337,7 +360,7 @@ function serializeDraft(): DraftData {
     usePool: usePool.value,
     internalLinksOn: internalLinksOn.value,
     internalLinkCount: internalLinkCount.value,
-    pages: pages.value.map(page => ({ slug: page.slug, folder: page.folder, brand: page.brand, state: cloneState(page.state) }))
+    pages: pages.value.map(page => ({ slug: page.slug, folder: page.folder, brand: page.brand, state: cloneState(page.state), theme: page.theme }))
   }
 }
 
@@ -366,7 +389,7 @@ function scheduleDraftSave() {
   draftTimer = setTimeout(saveDraftNow, 500)
 }
 
-function sanitizeEntry(raw: unknown): PageEntry | null {
+function sanitizeEntry(raw: unknown, fallbackTheme: string): PageEntry | null {
   if (!raw || typeof raw !== 'object') {
     return null
   }
@@ -375,14 +398,17 @@ function sanitizeEntry(raw: unknown): PageEntry | null {
   if (!slugValue) {
     return null
   }
+  // Old drafts have no per-page theme: they inherit the draft's global
+  // theme (the fallback), so nothing changes theme on load.
+  const theme = resolvePageThemeSlug(entry.theme, fallbackTheme, themes.map(theme => theme.manifest.slug))
   const state = entry.state && typeof entry.state === 'object'
     ? cloneState(entry.state as PageState)
-    : freshStateFor('Brand Kamu')
+    : freshStateFor('Brand Kamu', theme)
   const brand = (typeof state.brand === 'string' && state.brand)
     || (typeof entry.brand === 'string' && entry.brand)
     || 'Brand Kamu'
   state.brand = brand
-  return { slug: slugValue, folder: normalizeFolder(entry.folder), brand, state }
+  return { slug: slugValue, folder: normalizeFolder(entry.folder), brand, state, theme }
 }
 
 function applySavedState(data: unknown): boolean {
@@ -394,8 +420,9 @@ function applySavedState(data: unknown): boolean {
     return false
   }
   const entries: PageEntry[] = []
+  const fallbackTheme = typeof saved.activeThemeSlug === 'string' ? saved.activeThemeSlug : ''
   for (const raw of saved.pages) {
-    const entry = sanitizeEntry(raw)
+    const entry = sanitizeEntry(raw, fallbackTheme)
     if (entry) {
       entry.slug = uniqueSlug(entry.slug, entries)
       entries.push(entry)
@@ -440,11 +467,6 @@ function applySavedState(data: unknown): boolean {
   if (typeof saved.cloakUrl === 'string' && saved.cloakUrl) {
     cloakUrl.value = saved.cloakUrl
   }
-  const themeSlug = typeof saved.activeThemeSlug === 'string' ? saved.activeThemeSlug : ''
-  if (themeSlug && themes.some(theme => theme.manifest.slug === themeSlug)) {
-    suppressThemeReset = true
-    activeThemeSlug.value = themeSlug
-  }
   pages.value = entries
   activePage.value = Math.min(
     Math.max(typeof saved.activePage === 'number' ? saved.activePage : 0, 0),
@@ -452,11 +474,9 @@ function applySavedState(data: unknown): boolean {
   )
   const entry = entries[activePage.value]
   if (entry) {
+    // loadEntry switches the editor to the active page's own theme.
     loadEntry(entry)
   }
-  nextTick(() => {
-    suppressThemeReset = false
-  })
   return true
 }
 
@@ -506,7 +526,8 @@ function resetDraft() {
 function resetSettings() {
   domainBase.value = DEFAULT_DOMAIN_BASE
   domainTarget.value = DEFAULT_DOMAIN_TARGET
-  activeThemeSlug.value = DEFAULT_THEME_SLUG
+  // The theme is per page, so resetting the settings leaves every page's
+  // theme alone.
   geoMode.value = 'off'
   geoCountriesText.value = ''
   cloakOn.value = false
@@ -604,12 +625,10 @@ onMounted(async () => {
   await loadPools()
 })
 
+// The theme documents follow the active page's theme: switching pages
+// (or picking a theme card) reloads the template/AMP/BOT documents. The
+// theme itself is per page, so this watcher never resets page content.
 watch(activeThemeSlug, () => {
-  if (suppressThemeReset) {
-    suppressThemeReset = false
-  } else {
-    resetPagesForTheme()
-  }
   loadThemeContent()
 })
 
@@ -1088,7 +1107,8 @@ function zipPages(): ZipPage[] {
     slug: page.slug,
     folder: page.folder,
     brand: page.brand,
-    state: i === activePage.value ? pageState.value : page.state
+    state: i === activePage.value ? pageState.value : page.state,
+    theme: themeSlugOf(page)
   }))
 }
 
@@ -1106,6 +1126,14 @@ function downloadBlob(name: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+// One asset fetcher per theme slug, for the multi-theme ZIP.
+function fetchThemeAsset(slug: string) {
+  return async (relPath: string): Promise<ArrayBuffer | null> => {
+    const res = await fetch(`/themes/${slug}/assets/${relPath}`)
+    return res.ok ? await res.arrayBuffer() : null
+  }
+}
+
 async function downloadZip() {
   const theme = activeTheme.value
   if (zipBusy.value || !theme || !templateHtml.value) {
@@ -1114,12 +1142,45 @@ async function downloadZip() {
   zipBusy.value = true
   zipNote.value = 'Membuat ZIP…'
   try {
+    const pages = zipPages()
+    // Fetch the documents for every theme the pages use: the active
+    // theme's are already loaded, the rest are fetched here. Each page
+    // is built with its own theme in the ZIP; a theme whose documents
+    // fail to load falls back to the active theme in the builder.
+    const themeContents: Record<string, ZipThemeContent> = {}
+    for (const slug of [...new Set(pages.map(page => page.theme ?? theme.manifest.slug))]) {
+      if (slug === theme.manifest.slug) {
+        themeContents[slug] = {
+          templateHtml: templateHtml.value,
+          ampHtml: ampHtmlResolved.value,
+          ampShared: ampSource.value === 'shared',
+          manifest: theme.manifest,
+          assetFiles: assetFiles.value,
+          fetchAsset: fetchThemeAsset(slug)
+        }
+      } else {
+        const loaded = themeBySlug(slug)
+        const content = await fetchThemeContent(slug)
+        if (!loaded || !content.templateHtml) {
+          continue
+        }
+        themeContents[slug] = {
+          templateHtml: content.templateHtml,
+          ampHtml: content.ampHtml ?? sharedAmpHtml.value,
+          ampShared: !content.ampHtml,
+          manifest: loaded.manifest,
+          assetFiles: content.assetFiles,
+          fetchAsset: fetchThemeAsset(slug)
+        }
+      }
+    }
     const result = await buildOutputsZip({
       templateHtml: templateHtml.value,
       ampHtml: ampHtmlResolved.value,
       ampShared: ampSource.value === 'shared',
       manifest: theme.manifest,
-      pages: zipPages(),
+      themes: themeContents,
+      pages,
       domainBase: domainBase.value,
       domainTujuan: domainTarget.value,
       geoMode: geoMode.value,
@@ -1131,10 +1192,7 @@ async function downloadZip() {
       internalLinksOn: internalLinksOn.value,
       internalLinkCount: internalLinkCount.value,
       assetFiles: assetFiles.value,
-      fetchAsset: async (relPath) => {
-        const res = await fetch(`/themes/${theme.manifest.slug}/assets/${relPath}`)
-        return res.ok ? await res.arrayBuffer() : null
-      }
+      fetchAsset: fetchThemeAsset(theme.manifest.slug)
     })
     downloadBlob('lpgen-outputs.zip', result.blob)
     const saved = result.savedBytes > 0 ? ` Hemat ${(result.savedBytes / 1024).toFixed(0)} KB dari kompresi gambar.` : ''
@@ -1678,14 +1736,14 @@ const activePanel = ref('konten')
                         type="button"
                         class="flex flex-col items-center gap-1.5 rounded-xl border p-3 transition hover:border-primary"
                         :class="activeThemeSlug === theme.manifest.slug ? 'border-primary bg-primary/5 ring-2 ring-primary' : 'border-default'"
-                        @click="activeThemeSlug = theme.manifest.slug"
+                        @click="setActivePageTheme(theme.manifest.slug)"
                       >
                         <span class="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-lg font-bold text-primary">{{ theme.manifest.name.charAt(0) }}</span>
                         <span class="text-xs font-medium">{{ theme.manifest.name }}</span>
                       </button>
                     </div>
                     <p class="mt-1 text-xs text-muted">
-                      Mengganti tema mengatur ulang isi halaman ke default tema dan memuat ulang preview.
+                      Mengganti tema mengatur ulang isi halaman ini ke default tema dan memuat ulang preview. Halaman lain tidak berubah.
                     </p>
                   </div>
                   <div

@@ -211,6 +211,19 @@ export function mergePageState(manifest: ThemeManifest, overrides: Partial<PageS
   return state
 }
 
+/** The theme slug for one page. A stored theme wins when it names a known
+ * theme; a page from an old draft (no stored theme) falls back to the
+ * draft's global theme, then to the first known theme. */
+export function resolvePageThemeSlug(entryTheme: unknown, fallbackTheme: string, validSlugs: string[]): string {
+  if (typeof entryTheme === 'string' && validSlugs.includes(entryTheme)) {
+    return entryTheme
+  }
+  if (validSlugs.includes(fallbackTheme)) {
+    return fallbackTheme
+  }
+  return validSlugs[0] ?? ''
+}
+
 export function applyBrand(value: string, brand: string): string {
   return value.split('{brand}').join(brand)
 }

@@ -29,6 +29,19 @@ export interface ZipPage {
   folder?: string
   brand: string
   state: PageState
+  /** The page's own theme slug. Empty means the input's default theme. */
+  theme?: string
+}
+
+/** The documents and assets of one theme, for a multi-theme ZIP. */
+export interface ZipThemeContent {
+  templateHtml: string
+  ampHtml: string | null
+  /** True when ampHtml is the shared AMP fallback (needs the game grid builder). */
+  ampShared?: boolean
+  manifest: ThemeManifest
+  assetFiles: string[]
+  fetchAsset: (relPath: string) => Promise<ArrayBuffer | null>
 }
 
 export interface BuildOutputsZipInput {
@@ -37,6 +50,9 @@ export interface BuildOutputsZipInput {
   /** True when ampHtml is the shared AMP fallback (needs the game grid builder). */
   ampShared?: boolean
   manifest: ThemeManifest
+  /** Per-theme content for a multi-theme ZIP, keyed by theme slug. A page
+   * whose theme is missing here falls back to the default theme above. */
+  themes?: Record<string, ZipThemeContent>
   pages: ZipPage[]
   domainBase: string
   domainTujuan: string
@@ -162,6 +178,20 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
     })
     return { page, ampPath, placement }
   })
+
+  // The theme content for one page: its own theme when the input carries
+  // it, else the default (single-theme) content. Every page is built
+  // with its own theme's template, AMP, and manifest.
+  const defaultContent: ZipThemeContent = {
+    templateHtml: input.templateHtml,
+    ampHtml: input.ampHtml,
+    ampShared: input.ampShared ?? false,
+    manifest: input.manifest,
+    assetFiles: input.assetFiles,
+    fetchAsset: input.fetchAsset
+  }
+  const contentFor = (page: ZipPage): ZipThemeContent =>
+    (page.theme && input.themes?.[page.theme]) || defaultContent
   const htaccessPages = placements.map(({ page, ampPath, placement }) => ({
     slug: page.slug,
     folder: normalizeFolder(page.folder ?? ''),
@@ -194,6 +224,7 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
   const linkCount = input.internalLinkCount ?? 5
 
   for (const [pageIndex, { page, ampPath, placement }] of placements.entries()) {
+    const content = contentFor(page)
     // The asset base climbs out of the clean URL (one segment for the
     // human page) and then into the deployed assets folder. A foldered
     // page's assets live in the folder with it, so the base points there;
@@ -206,7 +237,7 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
       assetBase: assetBaseFor(1, folder),
       ampPath
     }
-    let html = buildTheme(input.templateHtml, input.manifest, page.state, htmlSettings)
+    let html = buildTheme(content.templateHtml, content.manifest, page.state, htmlSettings)
     if (input.cloakOn) {
       html = injectHumanRedirect(html, input.cloakUrl)
     }
@@ -214,12 +245,12 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
       html = injectRelatedLinks(html, renderRelatedBlock(pickRelatedPages(relatedPages, pageIndex, linkCount), false))
     }
     addFile(`outputs/${page.slug}/index.html`, html)
-    if (input.ampHtml) {
+    if (content.ampHtml) {
       const depth = placement.dir.split('/').length
       const ampSettings: BuildSettings = { ...htmlSettings, assetBase: assetBaseFor(depth, folder) }
-      let ampDoc = input.ampShared
-        ? buildSharedAmp(input.ampHtml, input.manifest, page.state, ampSettings)
-        : buildTheme(input.ampHtml, input.manifest, page.state, ampSettings)
+      let ampDoc = content.ampShared
+        ? buildSharedAmp(content.ampHtml, content.manifest, page.state, ampSettings)
+        : buildTheme(content.ampHtml, content.manifest, page.state, ampSettings)
       if (input.internalLinksOn) {
         ampDoc = injectRelatedLinks(ampDoc, renderRelatedBlock(pickRelatedPages(relatedPages, pageIndex, linkCount), true))
       }
@@ -243,10 +274,15 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
   addFile('outputs/robots.txt', buildRobotsTxt(input.domainBase))
   addFile('outputs/.htaccess', htaccess)
 
-  let assetFiles = input.assetFiles
-  if (assetFiles.length === 0) {
+  // Assets are gathered per theme into the one shared outputs/assets/
+  // folder: each page contributes its own theme's asset list (or, when a
+  // theme has no list, the files its built pages reference). A filename
+  // provided by two themes keeps the first page's copy; today the only
+  // such file is the Cloudflare beacon, which is a tracker, not content.
+  const assetFetch = new Map<string, (relPath: string) => Promise<ArrayBuffer | null>>()
+  const collectRefs = (content: ZipThemeContent, themePages: ZipPage[]): Set<string> => {
     const refs = new Set<string>()
-    for (const page of input.pages) {
+    for (const page of themePages) {
       const settings: BuildSettings = {
         domainDasar: input.domainBase,
         domainTujuan: input.domainTujuan,
@@ -254,19 +290,50 @@ export async function buildOutputsZip(input: BuildOutputsZipInput): Promise<Outp
         assetBase: assetBaseFor(1, normalizeFolder(page.folder ?? '')),
         ampPath: ampPathFor(page.state)
       }
-      const html = buildTheme(input.templateHtml, input.manifest, page.state, settings)
-      const amp = input.ampHtml
-        ? input.ampShared
-          ? buildSharedAmp(input.ampHtml, input.manifest, page.state, settings)
-          : buildTheme(input.ampHtml, input.manifest, page.state, settings)
+      const html = buildTheme(content.templateHtml, content.manifest, page.state, settings)
+      const amp = content.ampHtml
+        ? content.ampShared
+          ? buildSharedAmp(content.ampHtml, content.manifest, page.state, settings)
+          : buildTheme(content.ampHtml, content.manifest, page.state, settings)
         : ''
       for (const ref of collectAssetRefs(html, amp)) {
         refs.add(ref)
       }
     }
-    assetFiles = [...refs].sort()
+    return refs
   }
-  const buffers = await Promise.all(assetFiles.map(file => input.fetchAsset(file)))
+  if (input.themes) {
+    const pagesByContent = new Map<ZipThemeContent, ZipPage[]>()
+    for (const page of input.pages) {
+      const content = contentFor(page)
+      const list = pagesByContent.get(content)
+      if (list) {
+        list.push(page)
+      } else {
+        pagesByContent.set(content, [page])
+      }
+    }
+    for (const [content, themePages] of pagesByContent) {
+      const files = content.assetFiles.length > 0
+        ? content.assetFiles
+        : [...collectRefs(content, themePages)].sort()
+      for (const file of files) {
+        if (!assetFetch.has(file)) {
+          assetFetch.set(file, content.fetchAsset)
+        }
+      }
+    }
+  } else {
+    let files = input.assetFiles
+    if (files.length === 0) {
+      files = [...collectRefs(defaultContent, input.pages)].sort()
+    }
+    for (const file of files) {
+      assetFetch.set(file, input.fetchAsset)
+    }
+  }
+  const assetFiles = [...assetFetch.keys()]
+  const buffers = await Promise.all(assetFiles.map(file => assetFetch.get(file)!(file)))
   let assetCount = 0
   let savedBytes = 0
   for (const [i, file] of assetFiles.entries()) {
