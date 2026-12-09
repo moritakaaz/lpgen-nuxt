@@ -35,11 +35,11 @@
     },
     {
       "default": "{brand} - Apa Itu Slot777? Kenali Slot Gacor Hari Ini Bisa Jadi Kaya!",
+      "hint": "Kosongkan bila ingin memakai Judul sebagai H1.",
       "key": "h1",
       "label": "H1",
       "token": "{{h1}}",
-      "type": "text",
-      "hint": "Kosongkan bila ingin memakai Judul sebagai H1."
+      "type": "text"
     },
     {
       "default": "Masuk",
@@ -71,35 +71,35 @@
     },
     {
       "default": "",
+      "hint": "Kosongkan untuk otomatis memakai URL halaman.",
       "key": "canonical",
       "label": "Canonical URL",
       "token": "{{canonical}}",
-      "type": "url",
-      "hint": "Kosongkan untuk otomatis memakai URL halaman."
+      "type": "url"
     },
     {
       "default": "",
+      "hint": "Kosongkan bila tidak ada versi AMP.",
       "key": "amphtml",
       "label": "URL AMP",
       "token": "{{amphtml}}",
-      "type": "url",
-      "hint": "Kosongkan bila tidak ada versi AMP."
+      "type": "url"
     },
     {
       "default": "amp",
+      "hint": "Folder AMP di bawah slug halaman, contoh: amp. Dipakai untuk link amphtml, sitemap, dan .htaccess.",
       "key": "amp_path",
       "label": "Path AMP",
       "token": "{{amp_path}}",
-      "type": "text",
-      "hint": "Folder AMP di bawah slug halaman, contoh: amp. Dipakai untuk link amphtml, sitemap, dan .htaccess."
+      "type": "text"
     },
     {
       "default": "",
+      "hint": "Format G-XXXXXXXXXX, kosongkan bila tidak memakai Analytics.",
       "key": "gtag_id",
       "label": "ID Google Analytics (gtag)",
       "token": "{{gtag_id}}",
-      "type": "text",
-      "hint": "Format G-XXXXXXXXXX, kosongkan bila tidak memakai Analytics."
+      "type": "text"
     },
     {
       "default": "favicon.png",
@@ -110,19 +110,19 @@
     },
     {
       "default": "logo.gif",
+      "hint": "Logo dari template asli.",
       "key": "logo_image_url",
       "label": "Gambar logo",
       "token": "{{logo_image_url}}",
-      "type": "image",
-      "hint": "Logo dari template asli."
+      "type": "image"
     },
     {
       "default": "placeholder-phone.jpg",
+      "hint": "Gambar utama (banner popup dan galeri produk).",
       "key": "hero_image_url",
       "label": "Gambar hero / banner",
       "token": "{{hero_image_url}}",
-      "type": "image",
-      "hint": "Gambar utama (banner popup dan galeri produk)."
+      "type": "image"
     },
     {
       "default": "Pemberitahuan",
@@ -245,59 +245,97 @@
     },
     {
       "default": "Images/providers/PP/vs20swbonsup.webp",
+      "hint": "Gambar game dari template asli.",
       "key": "amp_game1_image",
       "label": "Gambar game AMP 1 (Sweet Bonanza Super Scatter)",
       "token": "{{amp_game1_image}}",
-      "type": "image",
-      "hint": "Gambar game dari template asli."
+      "type": "image"
     },
     {
       "default": "Images/providers/PP/vs20olympgold.webp",
+      "hint": "Gambar game dari template asli.",
       "key": "amp_game2_image",
       "label": "Gambar game AMP 2 (Gates of Olympus Super Scatter)",
       "token": "{{amp_game2_image}}",
-      "type": "image",
-      "hint": "Gambar game dari template asli."
+      "type": "image"
     },
     {
       "default": "Images/providers/PP/vswaysmahwblck.webp",
+      "hint": "Gambar game dari template asli.",
       "key": "amp_game3_image",
       "label": "Gambar game AMP 3 (Mahjong Wins 3 – Black Scatter)",
       "token": "{{amp_game3_image}}",
-      "type": "image",
-      "hint": "Gambar game dari template asli."
+      "type": "image"
     },
     {
       "default": "Images/providers/PP/vs20starprss.webp",
+      "hint": "Gambar game dari template asli.",
       "key": "amp_game4_image",
       "label": "Gambar game AMP 4 (Starlight Princess Super Scatter)",
       "token": "{{amp_game4_image}}",
-      "type": "image",
-      "hint": "Gambar game dari template asli."
+      "type": "image"
     },
     {
       "default": "Images/providers/PGSOFT/PGSOFT_65.webp",
+      "hint": "Gambar game dari template asli.",
       "key": "amp_game5_image",
       "label": "Gambar game AMP 5 (Mahjong Ways)",
       "token": "{{amp_game5_image}}",
-      "type": "image",
-      "hint": "Gambar game dari template asli."
+      "type": "image"
     },
     {
       "default": "Images/providers/PGSOFT/PGSOFT_74.webp",
+      "hint": "Gambar game dari template asli.",
       "key": "amp_game6_image",
       "label": "Gambar game AMP 6 (Mahjong Ways 2)",
       "token": "{{amp_game6_image}}",
-      "type": "image",
-      "hint": "Gambar game dari template asli."
+      "type": "image"
     },
     {
       "default": "assets/",
+      "hint": "Prefiks path semua aset lokal tema; di-resolve Nuxt ke themes/aurum/assets/.",
       "key": "asset_base",
       "label": "Asset base",
       "token": "{{asset_base}}",
-      "type": "asset_base",
-      "hint": "Prefiks path semua aset lokal tema; di-resolve Nuxt ke themes/aurum/assets/."
+      "type": "asset_base"
+    },
+    {
+      "default": "#ff174b",
+      "hint": "Warna aksen halaman AMP bersama",
+      "key": "amp_accent",
+      "label": "Warna AMP",
+      "options": [
+        {
+          "label": "Merah",
+          "value": "#ff174b"
+        },
+        {
+          "label": "Biru Metalic",
+          "value": "#2f7bff"
+        },
+        {
+          "label": "Ungu Metalic",
+          "value": "#a855f7"
+        },
+        {
+          "label": "Emas Metalic",
+          "value": "#d4af37"
+        },
+        {
+          "label": "Hijau Zamrud",
+          "value": "#10b981"
+        },
+        {
+          "label": "Perak",
+          "value": "#c0c0c0"
+        },
+        {
+          "label": "Kuning Metalic",
+          "value": "#ffd700"
+        }
+      ],
+      "token": "{{amp_accent}}",
+      "type": "select"
     }
   ],
   "hero": {
