@@ -198,6 +198,19 @@ export function defaultPageState(manifest: ThemeManifest): PageState {
   return state
 }
 
+/** Overlay a sparse state on the manifest defaults, so a page built from
+ * a partial state (Array, sitemap import) still gets every default. Keys
+ * present in the overlay win; missing keys keep their default. */
+export function mergePageState(manifest: ThemeManifest, overrides: Partial<PageState>): PageState {
+  const state = defaultPageState(manifest)
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value !== undefined) {
+      state[key] = deepClone(value)
+    }
+  }
+  return state
+}
+
 export function applyBrand(value: string, brand: string): string {
   return value.split('{brand}').join(brand)
 }

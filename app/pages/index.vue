@@ -11,6 +11,7 @@ import {
   defaultPageState,
   fieldByKey,
   findUnresolvedManifestTokens,
+  mergePageState,
   resolveAmpUrl,
   resolveImageValue,
   type BuildSettings,
@@ -212,11 +213,15 @@ function addPage(entry?: Partial<PageEntry>): number {
   saveCurrentPage()
   const brand = entry?.brand?.trim() || 'Brand Kamu'
   const folderValue = normalizeFolder(entry?.folder ?? '')
+  const manifest = activeTheme.value?.manifest
+  // A passed state is only a partial override (Array, sitemap import), so
+  // it is merged over the manifest defaults instead of used as-is; a
+  // sparse state must never leave fields blank.
   const newEntry: PageEntry = {
     slug: uniqueSlug(entry?.slug?.trim() || `halaman-${pages.value.length + 1}`, pages.value),
     folder: folderValue,
     brand,
-    state: entry?.state ? cloneState(entry.state) : freshStateFor(brand)
+    state: manifest && entry?.state ? mergePageState(manifest, entry.state) : freshStateFor(brand)
   }
   newEntry.state.brand = brand
   pages.value.push(newEntry)
