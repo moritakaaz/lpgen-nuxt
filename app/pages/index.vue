@@ -1004,7 +1004,6 @@ function notify(title: string, description: string, icon = 'i-lucide-circle-chec
   toast.add({ title, description, icon, color, duration: 8000 })
 }
 
-const generatedAt = ref('')
 const copiedAt = ref('')
 const buildChecks = computed(() => {
   const manifest = activeTheme.value?.manifest
@@ -1023,12 +1022,6 @@ const buildChecks = computed(() => {
     ampOutboundToTujuan: (builtAmp.value.match(/href="https:\/\/tujuan\.example"/g) ?? []).length
   }
 })
-
-function generateNow() {
-  generatedAt.value = new Date().toLocaleTimeString('id-ID')
-  reloadPreview()
-  notify('Halaman berhasil di-generate', `${slug.value || 'page'} · Dibangun ${generatedAt.value}`, 'i-lucide-zap')
-}
 
 function downloadFile(name: string, content: string, mime = 'text/html;charset=utf-8') {
   const blob = new Blob([content], { type: mime })
@@ -1408,17 +1401,7 @@ const activePanel = ref('konten')
           />
         </label>
 
-        <span
-          v-if="generatedAt"
-          class="text-xs text-muted"
-        >Dibangun {{ generatedAt }}</span>
-
         <div class="ms-auto flex flex-wrap items-center gap-2">
-          <UButton
-            icon="i-lucide-zap"
-            label="Generate Sekarang"
-            @click="generateNow"
-          />
           <UButton
             icon="i-lucide-download"
             label="Download HTML"
@@ -2002,12 +1985,6 @@ const activePanel = ref('konten')
                     <p>Link AMP ke domain tujuan: {{ buildChecks.ampOutboundToTujuan }}×</p>
                   </div>
                   <UButton
-                    icon="i-lucide-zap"
-                    label="Generate Sekarang"
-                    block
-                    @click="generateNow"
-                  />
-                  <UButton
                     icon="i-lucide-download"
                     label="Download HTML"
                     color="neutral"
@@ -2069,11 +2046,8 @@ const activePanel = ref('konten')
                     block
                     @click="copyHtml"
                   />
-                  <p
-                    v-if="generatedAt"
-                    class="text-xs text-muted"
-                  >
-                    Terakhir dibangun {{ generatedAt }}. File unduhan memakai asset base relatif (assets/).
+                  <p class="text-xs text-muted">
+                    File unduhan memakai asset base relatif (assets/).
                   </p>
                 </div>
               </UCard>
