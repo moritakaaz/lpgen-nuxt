@@ -190,8 +190,8 @@ check('fix1: Midas declares 50 fields with a description field',
   manifest.fields.length === 50 && midasDesc?.label === 'Deskripsi'
   && midasDesc?.token === '{{description}}' && midasDesc?.type === 'textarea',
   `${manifest.fields.length} fields`)
-check('fix1: Vesper declares 38 fields with a description field',
-  vesperManifest.fields.length === 38 && vesperDesc?.label === 'Deskripsi'
+check('fix1: Vesper declares 39 fields with a description field',
+  vesperManifest.fields.length === 39 && vesperDesc?.label === 'Deskripsi'
   && vesperDesc?.token === '{{description}}' && vesperDesc?.type === 'textarea',
   `${vesperManifest.fields.length} fields`)
 check('fix1: description sits right after meta_description in both manifests',
