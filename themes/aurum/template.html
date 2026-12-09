@@ -5084,6 +5084,12 @@
         #popup_modal .lpgen-promo-buttons a { flex: 1; text-align: center; padding: 12px 0; border-radius: 8px; font-weight: 700; text-decoration: none; }
         #popup_modal .lpgen-promo-login { background: #222; color: #d4af37; border: 1px solid #d4af37; }
         #popup_modal .lpgen-promo-register { background: #d4af37; color: #1a1a1a; }
+        /* LPGen appearance fix: home-desktop.js cannot run, so restore the bits the page needs to look right. */
+        .download-apk-container { background-image: url({{asset_base}}Images/v-normad-alpha/blue-magenta/desktop/home/download-apk-background.webp) !important; }
+        .download-apk > div { opacity: 1 !important; transform: none !important; }
+        #winners_ticker ul { animation: lpgen-winners 30s linear infinite; }
+        #winners_ticker ul:hover { animation-play-state: paused; }
+        @keyframes lpgen-winners { from { transform: translateY(0); } to { transform: translateY(-50%); } }
     </style>
 
     <script>
@@ -5141,6 +5147,22 @@
         }
         load();
         setInterval(load, 4000);
+    })();
+    </script>
+    <script>
+    // Appearance fallback: home-desktop.js cannot run, so do the bits it did for the visible sections.
+    (function () {
+        // Show the first provider tab (home-desktop.js clicked it on load).
+        var tab = document.querySelector('#popular_providers [data-toggle="tab"]');
+        if (tab) {
+            var li = tab.closest('li');
+            if (li) li.classList.add('active');
+            var pane = document.querySelector(tab.getAttribute('href'));
+            if (pane) pane.classList.add('active');
+        }
+        // Seamless winners ticker: duplicate the list so the CSS loop has no jump.
+        var ul = document.querySelector('#winners_ticker ul');
+        if (ul && ul.children.length) ul.innerHTML += ul.innerHTML;
     })();
     </script>
 <script src='{{asset_base}}desktop.js' defer></script>

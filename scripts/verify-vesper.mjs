@@ -165,6 +165,13 @@ check('shared-amp: game alt is "<game> - <keyword> di <brand>"',
   && sharedAmpHtml.includes('alt="Gatotkaca - toto 4d di Brand Kamu"'))
 check('shared-amp: hero alt carries the keyword',
   sharedAmpHtml.includes('alt="Banner Brand Kamu - toto 4d"'))
+// AMP hero falls back to the hero image (Vesper declares no popup banner).
+const ampHeroState = { ...pageState, hero_image_url: 'vesper-hero.jpg' }
+const ampHeroHtml = buildSharedAmp(sharedAmp, manifest, ampHeroState, settings)
+check('shared-amp: hero falls back to the hero image (no popup banner field)',
+  ampHeroHtml.includes('<amp-img src="assets/vesper-hero.jpg"')
+  && ampHeroHtml.includes('<meta property="og:image" content="assets/vesper-hero.jpg">')
+  && !ampHeroHtml.includes('{{amp_hero_image_url}}'))
 check('shared-amp: article opens with the description paragraph',
   sharedAmpHtml.includes('<p class="lpgen-desc">') && sharedAmpHtml.includes('hadir dengan situs toto slot'))
 check('shared-amp: description paragraph keeps the meta description',

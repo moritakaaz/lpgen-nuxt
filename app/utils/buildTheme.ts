@@ -483,6 +483,31 @@ function renderAmpGameGrid(manifest: ThemeManifest, pageState: PageState, settin
   return `<div class="game-section"><div class="game-section-title">Game Populer Pilihan</div><div class="game-grid">${cards.join('')}</div></div>`
 }
 
+// The shared AMP hero image: the theme's popup banner (square) when it
+// declares one, else the hero image. Resolved like an image field.
+function sharedAmpHeroImage(manifest: ThemeManifest, pageState: PageState, settings: BuildSettings): string {
+  const field = fieldByKey(manifest, 'popup_banner_image_url') ?? fieldByKey(manifest, 'hero_image_url')
+  if (!field) {
+    return ''
+  }
+  const raw = pageState[field.key]
+  const value = raw !== undefined && raw !== null && raw !== '' ? raw : field.default
+  if (value === undefined || value === null || value === '') {
+    return ''
+  }
+  const brandField = fieldByKey(manifest, 'brand')
+  const brandRaw = pageState.brand
+  const brandDefault = typeof brandField?.default === 'string' ? brandField.default : ''
+  const keyword = slugKeyword(settings.slug)
+  const brand = spinTextSeeded(
+    typeof brandRaw === 'string' && brandRaw !== '' ? brandRaw : brandDefault,
+    `${settings.slug}:brand`,
+    keyword
+  )
+  const text = typeof value === 'string' ? value : String(value)
+  return resolveImageValue(applyBrand(text, brand), settings.assetBase)
+}
+
 /**
  * Build the SHARED AMP fallback: same generic builder, plus the game grid
  * generated from the theme's amp_game*_image fields, the accent color
@@ -500,6 +525,7 @@ export function buildSharedAmp(
 ): string {
   let out = buildTheme(sharedAmpTemplate, manifest, pageState, settings)
   out = out.split('{{amp_game_grid}}').join(renderAmpGameGrid(manifest, pageState, settings))
+  out = out.split('{{amp_hero_image_url}}').join(sharedAmpHeroImage(manifest, pageState, settings))
   const accent = sharedAmpAccent(manifest, pageState)
   out = out.split('{{amp_accent}}').join(accent)
   out = out.split('{{amp_accent_dark}}').join(darkenHex(accent))

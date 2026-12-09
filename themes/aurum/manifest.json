@@ -118,9 +118,9 @@
     },
     {
       "default": "placeholder-phone.jpg",
-      "hint": "Banner utama 16:9.",
+      "hint": "Banner utama 1920/613.",
       "key": "hero_image_url",
-      "label": "Gambar banner utama (16:9)",
+      "label": "Gambar banner utama (1920/613)",
       "token": "{{hero_image_url}}",
       "type": "image"
     },

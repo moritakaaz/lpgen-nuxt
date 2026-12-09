@@ -166,6 +166,16 @@ check('shared-amp: game alt is "<game> - <keyword> di <brand>"',
   && sharedAmpHtml.includes('alt="Mahjong Ways 2 - toto 4d di Brand Kamu"'))
 check('shared-amp: hero alt carries the keyword',
   sharedAmpHtml.includes('alt="Banner Brand Kamu - toto 4d"'))
+// AMP hero uses the popup banner (square), not the wide main banner.
+const ampHeroState = { ...pageState, hero_image_url: 'hero-wide.jpg', popup_banner_image_url: 'popup-square.jpg' }
+const ampHeroHtml = buildSharedAmp(sharedAmp, manifest, ampHeroState, settings)
+check('shared-amp: hero uses the popup banner (square), not the main banner',
+  ampHeroHtml.includes('<amp-img src="assets/popup-square.jpg"')
+  && ampHeroHtml.includes('<meta property="og:image" content="assets/popup-square.jpg">')
+  && !ampHeroHtml.includes('hero-wide.jpg')
+  && !ampHeroHtml.includes('{{amp_hero_image_url}}'))
+check('manifest: main banner field is labeled 1920/613',
+  manifest.fields.some(f => f.key === 'hero_image_url' && f.label === 'Gambar banner utama (1920/613)' && f.hint === 'Banner utama 1920/613.'))
 check('shared-amp: article opens with the description paragraph',
   sharedAmpHtml.includes('<p class="lpgen-desc">') && sharedAmpHtml.includes('Yuk bersama Brand Kamu mengenali'))
 check('shared-amp: description paragraph keeps the meta description',

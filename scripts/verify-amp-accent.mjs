@@ -85,7 +85,7 @@ const noAccentTokens = html => !html.includes('{{amp_accent}}') && !html.include
   && !html.includes('{{amp_accent_rgb}}') && !html.includes('{{amp_base}}')
   && !html.includes('{{amp_base_card}}') && !html.includes('{{amp_base_soft}}')
   && !html.includes('{{amp_base_glow}}') && !html.includes('{{amp_base_deep}}')
-  && !html.includes('{{amp_base_rgb}}')
+  && !html.includes('{{amp_base_rgb}}') && !html.includes('{{amp_hero_image_url}}')
 
 // --- Default (no accent set): red, old gradient ends gone ---
 const vesperDefault = buildSharedAmp(sharedAmp, vesperManifest, defaultState(vesperManifest), settings)
