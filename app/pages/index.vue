@@ -887,10 +887,11 @@ const previewUrl = computed(() => canonicalUrlFor(buildSettings.value))
 const SEO_KEYS = ['title', 'meta_description', 'canonical', 'amphtml', 'amp_path', 'gtag_id']
 const manifestFields = computed<ThemeField[]>(() => activeTheme.value?.manifest.fields ?? [])
 const kontenFields = computed(() => manifestFields.value.filter(
-  field => field.type !== 'image' && field.key !== 'asset_base' && !SEO_KEYS.includes(field.key)
+  field => field.type !== 'image' && field.type !== 'select' && field.key !== 'asset_base' && !SEO_KEYS.includes(field.key)
 ))
 const gambarFields = computed(() => manifestFields.value.filter(field => field.type === 'image'))
 const seoFields = computed(() => manifestFields.value.filter(field => SEO_KEYS.includes(field.key)))
+const desainFields = computed(() => manifestFields.value.filter(field => field.type === 'select'))
 
 function fieldString(field: ThemeField): string {
   if (field.type === 'reviews') {
@@ -1673,6 +1674,34 @@ const activePanel = ref('konten')
                     />
                     <p class="mt-1 text-xs text-muted">
                       Mengganti tema mengatur ulang isi halaman ke default tema dan memuat ulang preview.
+                    </p>
+                  </div>
+                  <div
+                    v-for="field in desainFields"
+                    :key="field.key"
+                  >
+                    <label class="mb-1 block text-xs font-medium">{{ field.label }}</label>
+                    <div class="flex flex-wrap gap-2">
+                      <button
+                        v-for="option in field.options ?? []"
+                        :key="option.value"
+                        type="button"
+                        :title="option.label"
+                        :aria-label="option.label"
+                        :style="{ backgroundColor: option.value }"
+                        class="size-9 rounded-full border border-default transition hover:scale-110"
+                        :class="fieldString(field) === option.value ? 'scale-110 ring-2 ring-primary' : ''"
+                        @click="setField(field, option.value)"
+                      />
+                    </div>
+                    <p class="mt-1 text-xs text-muted">
+                      {{ (field.options ?? []).find(option => option.value === fieldString(field))?.label ?? '' }}
+                    </p>
+                    <p
+                      v-if="field.hint"
+                      class="mt-1 text-xs text-muted"
+                    >
+                      {{ field.hint }}
                     </p>
                   </div>
                 </div>

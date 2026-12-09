@@ -22,6 +22,7 @@ export interface ThemeField {
   type: string
   default?: unknown
   hint?: string
+  options?: Array<{ label: string, value: string }>
 }
 
 export interface ThemePopup {
@@ -384,6 +385,34 @@ export function findUnresolvedManifestTokens(html: string, manifest: ThemeManife
 
 const SHARED_AMP_ACCENT = '#ff174b'
 
+// Darken a #rrggbb hex by a factor. The default factor keeps the red
+// default close to the old hardcoded gradient ends.
+export function darkenHex(hex: string, factor = 0.45): string {
+  const match = /^#([0-9a-fA-F]{6})$/.exec(hex)
+  if (!match) {
+    return SHARED_AMP_ACCENT
+  }
+  const num = Number.parseInt(match[1]!, 16)
+  const r = Math.round(((num >> 16) & 0xff) * factor)
+  const g = Math.round(((num >> 8) & 0xff) * factor)
+  const b = Math.round((num & 0xff) * factor)
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
+}
+
+// The accent for the shared AMP: the page's amp_accent field when set to
+// a hex color, else the manifest default, else the red fallback.
+function sharedAmpAccent(manifest: ThemeManifest, pageState: PageState): string {
+  const field = fieldByKey(manifest, 'amp_accent')
+  const raw = pageState['amp_accent']
+  if (typeof raw === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw)) {
+    return raw
+  }
+  if (typeof field?.default === 'string' && /^#[0-9a-fA-F]{6}$/.test(field.default)) {
+    return field.default
+  }
+  return SHARED_AMP_ACCENT
+}
+
 /** Game images a theme declares for AMP, in numeric order (amp_game1_image, ...). */
 function ampGameFields(manifest: ThemeManifest): { key: string, label: string, index: number }[] {
   return manifest.fields
@@ -434,8 +463,9 @@ function renderAmpGameGrid(manifest: ThemeManifest, pageState: PageState, settin
 /**
  * Build the SHARED AMP fallback: same generic builder, plus the game grid
  * generated from the theme's amp_game*_image fields, the accent color
- * (manifest `amp_accent` when declared, red otherwise), and the analytics
- * block removed when the theme has no gtag_id field at all.
+ * (manifest `amp_accent` when declared, red otherwise; the gradient end
+ * is the same accent darkened), and the analytics block removed when the
+ * theme has no gtag_id field at all.
  */
 export function buildSharedAmp(
   sharedAmpTemplate: string,
@@ -445,7 +475,9 @@ export function buildSharedAmp(
 ): string {
   let out = buildTheme(sharedAmpTemplate, manifest, pageState, settings)
   out = out.split('{{amp_game_grid}}').join(renderAmpGameGrid(manifest, pageState, settings))
-  out = out.split('{{amp_accent}}').join(SHARED_AMP_ACCENT)
+  const accent = sharedAmpAccent(manifest, pageState)
+  out = out.split('{{amp_accent}}').join(accent)
+  out = out.split('{{amp_accent_dark}}').join(darkenHex(accent))
   if (out.includes('{{gtag_id}}')) {
     out = out.replace(/<amp-analytics\b[^>]*>[\s\S]*?<\/amp-analytics>/g, '')
   }

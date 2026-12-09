@@ -284,6 +284,44 @@
       "label": "Asset base",
       "token": "{{asset_base}}",
       "type": "asset_base"
+    },
+    {
+      "default": "#ff174b",
+      "hint": "Warna aksen halaman AMP bersama",
+      "key": "amp_accent",
+      "label": "Warna AMP",
+      "options": [
+        {
+          "label": "Merah",
+          "value": "#ff174b"
+        },
+        {
+          "label": "Biru Metalic",
+          "value": "#2f7bff"
+        },
+        {
+          "label": "Ungu Metalic",
+          "value": "#a855f7"
+        },
+        {
+          "label": "Emas Metalic",
+          "value": "#d4af37"
+        },
+        {
+          "label": "Hijau Zamrud",
+          "value": "#10b981"
+        },
+        {
+          "label": "Perak",
+          "value": "#c0c0c0"
+        },
+        {
+          "label": "Kuning Metalic",
+          "value": "#ffd700"
+        }
+      ],
+      "token": "{{amp_accent}}",
+      "type": "select"
     }
   ],
   "hero": {
