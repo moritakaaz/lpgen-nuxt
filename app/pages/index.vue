@@ -163,6 +163,7 @@ function defaultPages(): PageEntry[] {
 }
 
 const pages = ref<PageEntry[]>(defaultPages())
+const hasPages = computed(() => pages.value.length > 0)
 const activePage = ref(0)
 const slug = ref(pages.value[0]?.slug ?? 'toto-4d')
 const folder = ref(pages.value[0]?.folder ?? '')
@@ -201,6 +202,14 @@ function loadEntry(entry: PageEntry) {
   activeThemeSlug.value = themeSlugOf(entry)
   pageState.value = cloneState(entry.state)
   syncReviewsDrafts()
+}
+
+// No page is active (the list is empty): clear the editor fields so the
+// preview and the field tabs do not keep showing a deleted page.
+function clearEditorState() {
+  slug.value = ''
+  folder.value = ''
+  pageState.value = {}
 }
 
 function selectPage(index: number) {
@@ -269,7 +278,7 @@ function onDeletePageClick(index: number) {
 }
 
 function deletePage(index: number) {
-  if (pages.value.length <= 1 || index < 0 || index >= pages.value.length) {
+  if (index < 0 || index >= pages.value.length) {
     return
   }
   confirmDeleteIndex.value = null
@@ -283,11 +292,40 @@ function deletePage(index: number) {
     const entry = pages.value[activePage.value]
     if (entry) {
       loadEntry(entry)
+    } else {
+      // The last page was deleted: no page is active anymore.
+      clearEditorState()
     }
   } else if (index < activePage.value) {
     activePage.value--
   }
   scheduleDraftSave()
+}
+
+// Delete all pages, same two-step confirmation as a single page delete:
+// the first click arms it for 3 seconds, the second click deletes.
+const confirmDeleteAll = ref(false)
+
+function onDeleteAllClick() {
+  if (confirmDeleteAll.value) {
+    confirmDeleteAll.value = false
+    deleteAllPages()
+  } else {
+    confirmDeleteAll.value = true
+    setTimeout(() => {
+      confirmDeleteAll.value = false
+    }, 3000)
+  }
+}
+
+function deleteAllPages() {
+  confirmDeleteIndex.value = null
+  confirmDeleteAll.value = false
+  pages.value = []
+  activePage.value = -1
+  clearEditorState()
+  scheduleDraftSave()
+  notify('Semua halaman dihapus', 'Daftar halaman kosong. Tambah halaman atau buat dari Array.', 'i-lucide-trash-2')
 }
 
 // Changing the theme resets ONLY the active page to the new theme's
@@ -416,7 +454,7 @@ function applySavedState(data: unknown): boolean {
     return false
   }
   const saved = data as Partial<DraftData>
-  if (!Array.isArray(saved.pages) || saved.pages.length === 0) {
+  if (!Array.isArray(saved.pages)) {
     return false
   }
   const entries: PageEntry[] = []
@@ -428,7 +466,8 @@ function applySavedState(data: unknown): boolean {
       entries.push(entry)
     }
   }
-  if (entries.length === 0) {
+  if (entries.length === 0 && saved.pages.length > 0) {
+    // Every saved page was invalid; do not trust the rest of the draft.
     return false
   }
   if (typeof saved.domainBase === 'string' && saved.domainBase) {
@@ -468,6 +507,14 @@ function applySavedState(data: unknown): boolean {
     cloakUrl.value = saved.cloakUrl
   }
   pages.value = entries
+  if (entries.length === 0) {
+    // A saved empty list stays empty: no page is resurrected on reload.
+    activePage.value = -1
+    slug.value = ''
+    folder.value = ''
+    pageState.value = {}
+    return true
+  }
   activePage.value = Math.min(
     Math.max(typeof saved.activePage === 'number' ? saved.activePage : 0, 0),
     entries.length - 1
@@ -832,11 +879,17 @@ function withRelatedLinks(html: string, amp: boolean): string {
 }
 
 const builtHtml = computed(() => {
+  if (!hasPages.value) {
+    return ''
+  }
   const theme = activeTheme.value
   const html = theme && templateHtml.value ? buildTheme(templateHtml.value, theme.manifest, pageState.value, buildSettings.value) : ''
   return withRelatedLinks(html, false)
 })
 const builtAmp = computed(() => {
+  if (!hasPages.value) {
+    return ''
+  }
   const theme = activeTheme.value
   if (!theme || !ampHtmlResolved.value) {
     return ''
@@ -847,6 +900,9 @@ const builtAmp = computed(() => {
   return withRelatedLinks(html, true)
 })
 const builtHtmlDownload = computed(() => {
+  if (!hasPages.value) {
+    return ''
+  }
   const theme = activeTheme.value
   if (!theme || !templateHtml.value) {
     return ''
@@ -858,6 +914,9 @@ const builtHtmlDownload = computed(() => {
   return withRelatedLinks(cloaked, false)
 })
 const builtAmpDownload = computed(() => {
+  if (!hasPages.value) {
+    return ''
+  }
   const theme = activeTheme.value
   if (!theme || !ampHtmlResolved.value) {
     return ''
@@ -868,11 +927,17 @@ const builtAmpDownload = computed(() => {
   return withRelatedLinks(html, true)
 })
 const builtBot = computed(() => {
+  if (!hasPages.value) {
+    return ''
+  }
   const theme = activeTheme.value
   const html = theme && botHtml.value ? buildBot(botHtml.value, theme.manifest, pageState.value, downloadSettings.value) : ''
   return withRelatedLinks(html, false)
 })
 const builtBotPreview = computed(() => {
+  if (!hasPages.value) {
+    return ''
+  }
   const theme = activeTheme.value
   const html = theme && botHtml.value ? buildBot(botHtml.value, theme.manifest, pageState.value, buildSettings.value) : ''
   return withRelatedLinks(html, false)
@@ -1025,6 +1090,16 @@ function notify(title: string, description: string, icon = 'i-lucide-circle-chec
   toast.add({ title, description, icon, color, duration: 8000 })
 }
 
+// Exports need at least one page; with an empty list they are blocked
+// with a clear message instead of producing an empty file or ZIP.
+function requirePages(): boolean {
+  if (pages.value.length > 0) {
+    return true
+  }
+  notify('Belum ada halaman', 'Tambah halaman atau buat dari Array dulu.', 'i-lucide-circle-x', 'error')
+  return false
+}
+
 const copiedAt = ref('')
 const buildChecks = computed(() => {
   const manifest = activeTheme.value?.manifest
@@ -1055,24 +1130,36 @@ function downloadFile(name: string, content: string, mime = 'text/html;charset=u
 }
 
 function downloadHtml() {
+  if (!requirePages()) {
+    return
+  }
   const name = `${slug.value || 'page'}.html`
   downloadFile(name, builtHtmlDownload.value)
   notify('HTML diunduh', name, 'i-lucide-download')
 }
 
 function downloadAmp() {
+  if (!requirePages()) {
+    return
+  }
   const name = `${slug.value || 'page'}-amp.html`
   downloadFile(name, builtAmpDownload.value)
   notify('AMP diunduh', name, 'i-lucide-download')
 }
 
 function downloadBot() {
+  if (!requirePages()) {
+    return
+  }
   const name = `${slug.value || 'page'}-bot.html`
   downloadFile(name, builtBot.value)
   notify('BOT diunduh', name, 'i-lucide-bot')
 }
 
 function downloadHtaccess() {
+  if (!requirePages()) {
+    return
+  }
   if (!geoIsActive.value) {
     return
   }
@@ -1081,6 +1168,9 @@ function downloadHtaccess() {
 }
 
 async function copyHtml() {
+  if (!requirePages()) {
+    return
+  }
   try {
     await navigator.clipboard.writeText(builtHtml.value)
     copiedAt.value = new Date().toLocaleTimeString('id-ID')
@@ -1113,6 +1203,9 @@ function zipPages(): ZipPage[] {
 }
 
 function downloadSitemap() {
+  if (!requirePages()) {
+    return
+  }
   // Sync the live editor state first, so the sitemap reflects what is
   // typed now and not a stored state from before the last edit.
   saveCurrentPage()
@@ -1138,6 +1231,9 @@ function fetchThemeAsset(slug: string) {
 }
 
 async function downloadZip() {
+  if (!requirePages()) {
+    return
+  }
   const theme = activeTheme.value
   if (zipBusy.value || !theme || !templateHtml.value) {
     return
@@ -1382,6 +1478,7 @@ const activePanel = ref('konten')
             label="Download HTML"
             color="neutral"
             variant="outline"
+            :disabled="!hasPages"
             @click="downloadHtml"
           />
           <UButton
@@ -1389,6 +1486,7 @@ const activePanel = ref('konten')
             label="Download AMP"
             color="neutral"
             variant="outline"
+            :disabled="!hasPages"
             @click="downloadAmp"
           />
           <UButton
@@ -1396,6 +1494,7 @@ const activePanel = ref('konten')
             label="Download BOT"
             color="neutral"
             variant="outline"
+            :disabled="!hasPages"
             @click="downloadBot"
           />
           <UButton
@@ -1403,6 +1502,7 @@ const activePanel = ref('konten')
             label="Copy HTML"
             color="neutral"
             variant="outline"
+            :disabled="!hasPages"
             @click="copyHtml"
           />
         </div>
@@ -1435,7 +1535,6 @@ const activePanel = ref('konten')
                 <span class="block truncate text-xs text-muted">{{ page.brand }}</span>
               </button>
               <UButton
-                v-if="pages.length > 1"
                 :icon="confirmDeleteIndex === i ? 'i-lucide-check' : 'i-lucide-trash-2'"
                 :label="confirmDeleteIndex === i ? 'Hapus?' : ''"
                 :color="confirmDeleteIndex === i ? 'error' : 'neutral'"
@@ -1457,6 +1556,15 @@ const activePanel = ref('konten')
             @click="addPage()"
           />
           <div class="mt-2 space-y-1.5">
+            <UButton
+              :icon="confirmDeleteAll ? 'i-lucide-check' : 'i-lucide-trash-2'"
+              :label="confirmDeleteAll ? 'Hapus semua?' : 'Hapus semua'"
+              :color="confirmDeleteAll ? 'error' : 'neutral'"
+              variant="ghost"
+              block
+              :disabled="!hasPages"
+              @click="onDeleteAllClick"
+            />
             <UButton
               icon="i-lucide-rotate-ccw"
               label="Reset draf"
@@ -1581,7 +1689,7 @@ const activePanel = ref('konten')
           :class="device === 'mobile' ? 'mx-auto w-[390px] max-w-full' : 'w-full'"
         >
           <iframe
-            v-if="(view !== 'bot' && templateHtml) || (view === 'bot' && botHtml)"
+            v-if="hasPages && ((view !== 'bot' && templateHtml) || (view === 'bot' && botHtml))"
             :key="`${view}-${previewKey}`"
             ref="previewFrame"
             title="Pratinjau tema"
@@ -1589,6 +1697,14 @@ const activePanel = ref('konten')
             class="block h-[720px] w-full border-0 bg-white lg:h-auto lg:min-h-0 lg:flex-1"
             @load="onPreviewLoad"
           />
+          <div
+            v-else-if="!hasPages"
+            class="flex h-[720px] items-center justify-center p-6 text-center lg:h-auto lg:min-h-0 lg:flex-1"
+          >
+            <p class="max-w-md text-sm text-muted">
+              Belum ada halaman. Tambah halaman dari sidebar, atau buat halaman dari tab Array.
+            </p>
+          </div>
           <div
             v-else-if="view !== 'bot'"
             class="flex h-[720px] items-center justify-center p-6 text-center lg:h-auto lg:min-h-0 lg:flex-1"
@@ -1637,7 +1753,7 @@ const activePanel = ref('konten')
           </button>
         </div>
         <div class="min-h-0 flex-1 lg:overflow-y-auto">
-          <div v-if="activePanel === 'konten'">
+          <div v-if="hasPages && activePanel === 'konten'">
             <div class="mt-3 space-y-3">
               <UCard>
                 <template #header>
@@ -1724,7 +1840,7 @@ const activePanel = ref('konten')
             </div>
           </div>
 
-          <div v-if="activePanel === 'desain'">
+          <div v-if="hasPages && activePanel === 'desain'">
             <div class="mt-3 space-y-3">
               <UCard>
                 <template #header>
@@ -1785,7 +1901,7 @@ const activePanel = ref('konten')
             </div>
           </div>
 
-          <div v-if="activePanel === 'gambar'">
+          <div v-if="hasPages && activePanel === 'gambar'">
             <div class="mt-3 space-y-3">
               <UCard>
                 <template #header>
@@ -1833,7 +1949,7 @@ const activePanel = ref('konten')
             </div>
           </div>
 
-          <div v-if="activePanel === 'seo'">
+          <div v-if="hasPages && activePanel === 'seo'">
             <div class="mt-3 space-y-3">
               <UCard>
                 <template #header>
@@ -1879,7 +1995,7 @@ const activePanel = ref('konten')
             </div>
           </div>
 
-          <div v-if="activePanel === 'generate'">
+          <div v-if="hasPages && activePanel === 'generate'">
             <div class="mt-3 space-y-3">
               <UCard>
                 <template #header>
@@ -1905,6 +2021,7 @@ const activePanel = ref('konten')
                     color="neutral"
                     variant="outline"
                     block
+                    :disabled="!hasPages"
                     @click="downloadHtml"
                   />
                   <UButton
@@ -1913,6 +2030,7 @@ const activePanel = ref('konten')
                     color="neutral"
                     variant="outline"
                     block
+                    :disabled="!hasPages"
                     @click="downloadAmp"
                   />
                   <UButton
@@ -1921,6 +2039,7 @@ const activePanel = ref('konten')
                     color="neutral"
                     variant="outline"
                     block
+                    :disabled="!hasPages"
                     @click="downloadBot"
                   />
                   <UButton
@@ -1929,6 +2048,7 @@ const activePanel = ref('konten')
                     color="neutral"
                     variant="outline"
                     block
+                    :disabled="!hasPages"
                     @click="downloadSitemap"
                   />
                   <USwitch
@@ -1945,6 +2065,7 @@ const activePanel = ref('konten')
                     variant="outline"
                     block
                     :loading="zipBusy"
+                    :disabled="!hasPages"
                     @click="downloadZip"
                   />
                   <p
@@ -1959,6 +2080,7 @@ const activePanel = ref('konten')
                     color="neutral"
                     variant="outline"
                     block
+                    :disabled="!hasPages"
                     @click="copyHtml"
                   />
                   <p class="text-xs text-muted">
@@ -2086,6 +2208,31 @@ const activePanel = ref('konten')
                       {{ internalLinksOn ? `Aktif: tiap halaman menautkan ke ${internalLinkCount} halaman berikut (melingkar). Blok disisipkan sebelum tag penutup body di HTML, BOT, dan AMP.` : 'Nonaktif: tidak ada blok link antar halaman.' }}
                     </p>
                   </div>
+                </div>
+              </UCard>
+            </div>
+          </div>
+
+          <div v-if="!hasPages && activePanel !== 'array'">
+            <div class="mt-3 space-y-3">
+              <UCard>
+                <template #header>
+                  <h3 class="text-sm font-semibold">
+                    Belum ada halaman
+                  </h3>
+                </template>
+                <div class="space-y-3">
+                  <p class="text-sm text-muted">
+                    Daftar halaman kosong. Tambah halaman dari sidebar, atau buat halaman dari tab Array.
+                  </p>
+                  <UButton
+                    icon="i-lucide-plus"
+                    label="Tambah halaman"
+                    color="primary"
+                    variant="soft"
+                    block
+                    @click="addPage()"
+                  />
                 </div>
               </UCard>
             </div>
