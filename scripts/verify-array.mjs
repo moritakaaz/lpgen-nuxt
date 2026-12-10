@@ -7,7 +7,8 @@
  * description from the next pool variation when the theme has pools).
  * When a theme has no pool files, the field falls back to the theme
  * manifest default and is never left blank. Covers all three themes:
- * All three themes have pools now (Vesper and Aurum 200 lines each).
+ * Midas has pools (220 lines each), Vesper and Aurum have pools too
+ * (200 lines each).
  *
  * Also covers the per-theme pool index (one index across a theme's pools,
  * brand has its own shared index), the wrap to line 1 when a pool is
@@ -85,9 +86,9 @@ check('pools: theme pool file paths are /pools/<theme>/<theme>-*.txt',
   && themePoolFile('midas', 'meta') === '/pools/midas/midas-meta-description.txt'
   && themePoolFile('midas', 'description') === '/pools/midas/midas-deskripsi.txt'
   && themePoolFile('vesper', 'title') === '/pools/vesper/vesper-title.txt')
-check('pools: Midas title pool has 200 lines', midasPools.title.length === 200, `${midasPools.title.length}`)
-check('pools: Midas meta pool has 200 lines', midasPools.meta.length === 200, `${midasPools.meta.length}`)
-check('pools: Midas description pool has 200 lines', midasPools.description.length === 200, `${midasPools.description.length}`)
+check('pools: Midas title pool has 220 lines', midasPools.title.length === 220, `${midasPools.title.length}`)
+check('pools: Midas meta pool has 220 lines', midasPools.meta.length === 220, `${midasPools.meta.length}`)
+check('pools: Midas description pool has 220 lines', midasPools.description.length === 220, `${midasPools.description.length}`)
 check('pools: shared brand pool loads', brand.length > 0, `${brand.length} brands`)
 check('pools: Vesper theme pools have 200 lines each',
   loadThemePool('vesper', 'title').length === 200
@@ -122,8 +123,8 @@ check('index: theme pool wraps instead of failing',
 check('index: empty pools spin to empty strings',
   JSON.stringify(spinPoolSet(emptyPoolSet(), 0, 0))
   === JSON.stringify({ title: '', meta: '', description: '', brand: '' }))
-check('wrap: 200-line pool is not wrapped at index 199', !themePoolWrapped(midasPools, 199))
-check('wrap: 200-line pool is wrapped at index 200', themePoolWrapped(midasPools, 200))
+check('wrap: 220-line pool is not wrapped at index 219', !themePoolWrapped(midasPools, 219))
+check('wrap: 220-line pool is wrapped at index 220', themePoolWrapped(midasPools, 220))
 check('wrap: empty theme pools never wrap', !themePoolWrapped(emptyThemePoolSet(), 0))
 // All possible expansions of a spintax line, for wrap checks: spins are
 // random, so a spun title is proven by membership, not equality.
@@ -138,10 +139,10 @@ function expandSpintax(line, keyword = '') {
   return [...new Set(match[1].split('|'))]
     .flatMap(option => expandSpintax(out.replace(match[0], option), keyword))
 }
-const wrappedRows = previewArrayPages(midasPools, phrases, 199, 0, 'Brand Kamu')
-check('wrap: preview at index 199 reuses line 1 for the second page',
+const wrappedRows = previewArrayPages(midasPools, phrases, 219, 0, 'Brand Kamu')
+check('wrap: preview at index 219 reuses line 1 for the second page',
   wrappedRows.length === 2
-  && expandSpintax(midasPools.title[199], phrases[0]).includes(wrappedRows[0].title)
+  && expandSpintax(midasPools.title[219], phrases[0]).includes(wrappedRows[0].title)
   && expandSpintax(midasPools.title[0], phrases[1]).includes(wrappedRows[1].title),
   `row 2 title=${JSON.stringify(wrappedRows[1]?.title?.slice(0, 40))}`)
 
@@ -165,7 +166,7 @@ check('random: a batch the size of the pool does not reshuffle',
 check('random: an empty pool deals only 0 and never reshuffles',
   JSON.stringify(dealLineIndexes(0, 4)) === JSON.stringify({ indexes: [0, 0, 0, 0], reshuffled: false }))
 check('random: shortest theme pool length is the shortest non-empty pool',
-  shortestThemePoolLength(midasPools) === 200
+  shortestThemePoolLength(midasPools) === 220
   && shortestThemePoolLength(emptyThemePoolSet()) === 0
   && shortestThemePoolLength({ title: ['a', 'b', 'c', 'd', 'e'], meta: [], description: ['x', 'y', 'z'] }) === 3)
 check('sequential: preview without options still uses the start index',

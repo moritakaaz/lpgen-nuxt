@@ -52,9 +52,9 @@ const pools = {
   description: parsePoolText(poolFiles.description),
   brand: parsePoolText(poolFiles.brand)
 }
-check('pools: 200 Midas title variants', pools.title.length === 200, `${pools.title.length}`)
-check('pools: 200 Midas meta variants', pools.meta.length === 200, `${pools.meta.length}`)
-check('pools: 200 Midas description variants', pools.description.length === 200, `${pools.description.length}`)
+check('pools: 220 Midas title variants', pools.title.length === 220, `${pools.title.length}`)
+check('pools: 220 Midas meta variants', pools.meta.length === 220, `${pools.meta.length}`)
+check('pools: 220 Midas description variants', pools.description.length === 220, `${pools.description.length}`)
 check('pools: 210 brand variants', pools.brand.length === 210, `${pools.brand.length}`)
 check('pools: BOM stripped from the first line', !pools.title[0].startsWith('\uFEFF') && !pools.brand[0].startsWith('\uFEFF'))
 check('pools: no empty lines kept', Object.values(pools).every(lines => lines.every(line => line !== '')))
