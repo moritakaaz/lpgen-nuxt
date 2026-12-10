@@ -10,6 +10,9 @@
 
 export type PoolKey = 'title' | 'meta' | 'description' | 'brand'
 
+/** How the Array tab picks pool lines: in order, or shuffled. */
+export type PoolOrder = 'sequential' | 'random'
+
 export const POOL_KEYS: PoolKey[] = ['title', 'meta', 'description', 'brand']
 
 /** The pools that live per theme. Brand is shared, not per theme. */
@@ -192,8 +195,47 @@ export function spinPoolSet(pools: PoolSet, index: number, brandIndex: number, k
  * just fall back to the theme defaults.
  */
 export function themePoolWrapped(pools: ThemePoolSet, index: number): boolean {
+  const shortest = shortestThemePoolLength(pools)
+  return shortest > 0 && index >= shortest
+}
+
+/** Shortest non-empty theme pool length, or 0 when every theme pool is empty. */
+export function shortestThemePoolLength(pools: ThemePoolSet): number {
   const lengths = THEME_POOL_KEYS.map(key => pools[key].length).filter(len => len > 0)
-  return lengths.length > 0 && index >= Math.min(...lengths)
+  return lengths.length > 0 ? Math.min(...lengths) : 0
+}
+
+/** Fisher-Yates shuffle of the indexes [0..count). */
+export function shuffledIndexes(count: number, rand: () => number = Math.random): number[] {
+  const indexes = Array.from({ length: count }, (_, i) => i)
+  for (let i = indexes.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    const temp = indexes[i] as number
+    indexes[i] = indexes[j] as number
+    indexes[j] = temp
+  }
+  return indexes
+}
+
+/**
+ * Deal `total` line indexes from a shuffled deck of `count` lines. A
+ * deck never repeats inside itself; when the batch needs more lines
+ * than the deck holds, the deck is reshuffled and `reshuffled` is true.
+ * An empty pool deals only 0, its spin is empty anyway.
+ */
+export function dealLineIndexes(count: number, total: number, rand: () => number = Math.random): { indexes: number[], reshuffled: boolean } {
+  if (count <= 0) {
+    return { indexes: Array.from({ length: total }, () => 0), reshuffled: false }
+  }
+  const indexes: number[] = []
+  let reshuffled = false
+  while (indexes.length < total) {
+    if (indexes.length > 0) {
+      reshuffled = true
+    }
+    indexes.push(...shuffledIndexes(count, rand))
+  }
+  return { indexes: indexes.slice(0, total), reshuffled }
 }
 
 /** One previewed Array page: the phrase plus its spun pool values. */
@@ -211,16 +253,23 @@ export interface ArrayPreviewRow {
  * exactly the previewed values. Re-spinning the same rows re-rolls the
  * random picks without moving the pool index. Without pools, a row just
  * keeps the phrase as its title and the fallback brand.
+ *
+ * Pass `themeIndexes` / `brandIndexes` to deal explicit lines instead
+ * of the sequential index: random mode shuffles a deck of line indexes
+ * per pool and deals one per row, so no line repeats inside one deck.
  */
 export function previewArrayPages(
   pools: PoolSet,
   phrases: string[],
   startIndex: number,
   brandIndex: number,
-  fallbackBrand: string
+  fallbackBrand: string,
+  options?: { themeIndexes?: number[], brandIndexes?: number[] }
 ): ArrayPreviewRow[] {
   return phrases.map((phrase, offset) => {
-    const spun = spinPoolSet(pools, startIndex + offset, brandIndex + offset, phrase)
+    const themeIndex = options?.themeIndexes?.[offset] ?? startIndex + offset
+    const brandLine = options?.brandIndexes?.[offset] ?? brandIndex + offset
+    const spun = spinPoolSet(pools, themeIndex, brandLine, phrase)
     return {
       phrase,
       title: spun.title || phrase,

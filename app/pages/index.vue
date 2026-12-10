@@ -28,13 +28,16 @@ import {
 } from '~/utils/importExport'
 import { buildBot } from '~/utils/buildBot'
 import {
+  dealLineIndexes,
   emptyThemePoolSet,
   fetchBrandPool,
   fetchThemePools,
   previewArrayPages,
+  shortestThemePoolLength,
   themePoolWrapped,
   THEME_POOL_KEYS,
   type ArrayPreviewRow,
+  type PoolOrder,
   type PoolSet,
   type ThemePoolSet
 } from '~/utils/copyPool'
@@ -116,15 +119,20 @@ const internalLinksOn = ref(false)
 const internalLinkCount = ref(5)
 
 // The Array tab creates pages for one theme (default: the active page's
-// theme) or, when checked, one page per theme for each phrase.
+// theme) or, when checked, one page per theme for each phrase. The Array
+// theme always follows the active theme (Desain card or page switch); a
+// manual Array pick is a temporary override for the batch only, until
+// the active theme changes next.
 const arrayThemeSlug = ref(activeThemeSlug.value)
 const arrayAllThemes = ref(false)
-const arrayThemeTouched = ref(false)
+
+// The Array tab draws pool lines in order (default) or shuffled. The
+// mode persists in the draft, so a reload never changes it silently.
+const poolOrder = ref<PoolOrder>('sequential')
+const randomReshuffled = ref(false)
 
 watch(activeThemeSlug, () => {
-  if (!arrayThemeTouched.value) {
-    arrayThemeSlug.value = activeThemeSlug.value
-  }
+  arrayThemeSlug.value = activeThemeSlug.value
 })
 
 interface PageEntry {
@@ -394,6 +402,7 @@ interface DraftData {
   brandPoolIndex?: number
   arrayThemeSlug?: string
   arrayAllThemes?: boolean
+  poolOrder?: PoolOrder
   // Legacy: old drafts kept one shared pool index. Read only, to migrate.
   poolIndex?: number
   internalLinksOn?: boolean
@@ -418,6 +427,7 @@ function serializeDraft(): DraftData {
     brandPoolIndex: brandPoolIndex.value,
     arrayThemeSlug: arrayThemeSlug.value,
     arrayAllThemes: arrayAllThemes.value,
+    poolOrder: poolOrder.value,
     internalLinksOn: internalLinksOn.value,
     internalLinkCount: internalLinkCount.value,
     pages: pages.value.map(page => ({ slug: page.slug, folder: page.folder, brand: page.brand, state: cloneState(page.state), theme: page.theme }))
@@ -526,10 +536,12 @@ function applySavedState(data: unknown): boolean {
   }
   if (typeof saved.arrayThemeSlug === 'string' && themeBySlug(saved.arrayThemeSlug)) {
     arrayThemeSlug.value = saved.arrayThemeSlug
-    arrayThemeTouched.value = true
   }
   if (typeof saved.arrayAllThemes === 'boolean') {
     arrayAllThemes.value = saved.arrayAllThemes
+  }
+  if (saved.poolOrder === 'sequential' || saved.poolOrder === 'random') {
+    poolOrder.value = saved.poolOrder
   }
   if (typeof saved.internalLinksOn === 'boolean') {
     internalLinksOn.value = saved.internalLinksOn
@@ -604,7 +616,8 @@ function resetDraft() {
   brandPoolIndex.value = 0
   arrayThemeSlug.value = DEFAULT_THEME_SLUG
   arrayAllThemes.value = false
-  arrayThemeTouched.value = false
+  poolOrder.value = 'sequential'
+  randomReshuffled.value = false
   internalLinksOn.value = false
   internalLinkCount.value = 5
   pages.value = defaultPages()
@@ -656,7 +669,7 @@ function restoreBackup() {
 }
 
 watch(
-  [domainBase, domainTarget, slug, folder, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn, compressImagesOn, poolIndexByTheme, brandPoolIndex, arrayThemeSlug, arrayAllThemes, internalLinksOn, internalLinkCount],
+  [domainBase, domainTarget, slug, folder, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn, compressImagesOn, poolIndexByTheme, brandPoolIndex, arrayThemeSlug, arrayAllThemes, poolOrder, internalLinksOn, internalLinkCount],
   () => scheduleDraftSave(),
   { deep: true }
 )
@@ -1337,6 +1350,43 @@ function previewThemeSlugs(): string[] {
 
 function generateArrayPreview() {
   const selected = arrayPhrases.value.filter(phrase => selectedPhrases.value.has(phrase))
+  if (poolOrder.value === 'random') {
+    // Random mode deals shuffled decks: one theme deck per theme, one
+    // brand deck across the whole batch. A deck never repeats inside
+    // itself; a batch bigger than a pool reshuffles that deck.
+    const themeSlugs = previewThemeSlugs()
+    const total = selected.length * themeSlugs.length
+    const brandDeal = dealLineIndexes(brandPool.value.length, total)
+    let brandCursor = 0
+    let reshuffled = brandDeal.reshuffled
+    const rows: ArrayPageRow[] = []
+    for (const themeSlug of themeSlugs) {
+      const pools = poolSetFor(themeSlug)
+      const themeDeal = dealLineIndexes(shortestThemePoolLength(pools), selected.length)
+      if (themeDeal.reshuffled) {
+        reshuffled = true
+      }
+      const themeRows = previewArrayPages(
+        pools,
+        selected,
+        0,
+        0,
+        currentBrand.value,
+        {
+          themeIndexes: themeDeal.indexes,
+          brandIndexes: brandDeal.indexes.slice(brandCursor, brandCursor + selected.length)
+        }
+      )
+      for (const row of themeRows) {
+        rows.push({ ...row, theme: themeSlug })
+      }
+      brandCursor += selected.length
+    }
+    arrayPreview.value = rows
+    randomReshuffled.value = reshuffled
+    return
+  }
+  randomReshuffled.value = false
   let brandOffset = 0
   const rows: ArrayPageRow[] = []
   for (const themeSlug of previewThemeSlugs()) {
@@ -1355,7 +1405,7 @@ function generateArrayPreview() {
   arrayPreview.value = rows
 }
 
-watch([selectedPhrases, arrayThemeSlug, arrayAllThemes], () => {
+watch([selectedPhrases, arrayThemeSlug, arrayAllThemes, poolOrder], () => {
   generateArrayPreview()
 })
 
@@ -1395,15 +1445,23 @@ function createPagesFromArray() {
     addPage({ slug: slugify(row.phrase), brand: row.brand, state, theme: row.theme })
     themeCounts[row.theme] = (themeCounts[row.theme] ?? 0) + 1
   }
-  for (const [themeSlug, count] of Object.entries(themeCounts)) {
-    poolIndexByTheme.value[themeSlug] = (poolIndexByTheme.value[themeSlug] ?? 0) + count
-  }
-  brandPoolIndex.value += arrayPreview.value.length
-  // A theme whose index reached its shortest pool reuses line 1 from now on.
-  const wrapped = Object.keys(themeCounts).filter(themeSlug =>
-    themePoolWrapped(themePools.value[themeSlug] ?? emptyThemePoolSet(), poolIndexByTheme.value[themeSlug] ?? 0))
-  if (wrapped.length > 0) {
-    poolNote.value = wrapped.map(themeSlug => `Pool ${themeName(themeSlug)} habis, mengulang dari baris 1.`).join(' ')
+  // Random draws do not consume the sequential indexes, so they stay
+  // where they were. Sequential mode advances them as before.
+  if (poolOrder.value === 'random') {
+    if (randomReshuffled.value) {
+      poolNote.value = 'Acak: halaman lebih banyak dari isi pool, baris diulang setelah diacak ulang.'
+    }
+  } else {
+    for (const [themeSlug, count] of Object.entries(themeCounts)) {
+      poolIndexByTheme.value[themeSlug] = (poolIndexByTheme.value[themeSlug] ?? 0) + count
+    }
+    brandPoolIndex.value += arrayPreview.value.length
+    // A theme whose index reached its shortest pool reuses line 1 from now on.
+    const wrapped = Object.keys(themeCounts).filter(themeSlug =>
+      themePoolWrapped(themePools.value[themeSlug] ?? emptyThemePoolSet(), poolIndexByTheme.value[themeSlug] ?? 0))
+    if (wrapped.length > 0) {
+      poolNote.value = wrapped.map(themeSlug => `Pool ${themeName(themeSlug)} habis, mengulang dari baris 1.`).join(' ')
+    }
   }
   selectedPhrases.value = new Set()
   arrayPreview.value = []
@@ -2266,7 +2324,7 @@ const activePanel = ref('konten')
                         type="button"
                         class="rounded-lg border px-3 py-1.5 text-xs font-medium"
                         :class="arrayThemeSlug === theme.manifest.slug && !arrayAllThemes ? 'border-primary bg-primary/10 text-primary' : 'border-default text-muted'"
-                        @click="arrayThemeSlug = theme.manifest.slug; arrayThemeTouched = true; arrayAllThemes = false"
+                        @click="arrayThemeSlug = theme.manifest.slug; arrayAllThemes = false"
                       >
                         {{ theme.manifest.name }}
                       </button>
@@ -2280,6 +2338,36 @@ const activePanel = ref('konten')
                     </label>
                     <p class="mt-1 text-xs text-muted">
                       Satu frasa membuat satu halaman per tema, tiap tema memakai pool-nya sendiri.
+                    </p>
+                  </div>
+                  <div>
+                    <label class="mb-1 block text-xs font-medium">Urutan pool</label>
+                    <div class="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        class="rounded-lg border px-3 py-1.5 text-xs font-medium"
+                        :class="poolOrder === 'sequential' ? 'border-primary bg-primary/10 text-primary' : 'border-default text-muted'"
+                        @click="poolOrder = 'sequential'"
+                      >
+                        Berurutan
+                      </button>
+                      <button
+                        type="button"
+                        class="rounded-lg border px-3 py-1.5 text-xs font-medium"
+                        :class="poolOrder === 'random' ? 'border-primary bg-primary/10 text-primary' : 'border-default text-muted'"
+                        @click="poolOrder = 'random'"
+                      >
+                        Acak
+                      </button>
+                    </div>
+                    <p class="mt-1 text-xs text-muted">
+                      Berurutan memakai baris berikutnya dari tiap pool. Acak mengundi baris tanpa pengulangan dalam satu batch.
+                    </p>
+                    <p
+                      v-if="poolOrder === 'random' && randomReshuffled"
+                      class="mt-1 text-xs text-warning"
+                    >
+                      Acak: halaman lebih banyak dari isi pool, baris diulang setelah diacak ulang.
                     </p>
                   </div>
                   <div v-if="arrayPhrases.length">

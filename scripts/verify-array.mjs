@@ -11,9 +11,11 @@
  *
  * Also covers the per-theme pool index (one index across a theme's pools,
  * brand has its own shared index), the wrap to line 1 when a pool is
- * exhausted, multi-theme creation (one phrase, one page per theme), and
- * the removals: no Gambar pool, no pool upload/paste/reset, no
- * "Gunakan pool copy" toggle, no built-in 10.057 keyword button.
+ * exhausted, multi-theme creation (one phrase, one page per theme), the
+ * random pool order (shuffled decks, no repeat inside one deck, reshuffle
+ * with a warning when the batch is bigger than the pool, mode persisted
+ * in the draft), and the removals: no Gambar pool, no pool upload/paste/
+ * reset, no "Gunakan pool copy" toggle, no built-in 10.057 keyword button.
  *
  * The page state is resolved through the REAL mergePageState (the same
  * function addPage in app/pages/index.vue calls), and the script also
@@ -26,10 +28,12 @@
 import { readFileSync } from 'node:fs'
 import { defaultPageState, fieldByKey, mergePageState } from '../app/utils/buildTheme.ts'
 import {
+  dealLineIndexes,
   emptyPoolSet,
   emptyThemePoolSet,
   parsePoolText,
   previewArrayPages,
+  shortestThemePoolLength,
   spinPoolSet,
   themePoolFile,
   themePoolWrapped
@@ -141,6 +145,56 @@ check('wrap: preview at index 199 reuses line 1 for the second page',
   && expandSpintax(midasPools.title[0], phrases[1]).includes(wrappedRows[1].title),
   `row 2 title=${JSON.stringify(wrappedRows[1]?.title?.slice(0, 40))}`)
 
+// --- Random mode: shuffled decks, no repeat inside one deck ---
+const deal5 = dealLineIndexes(200, 5)
+check('random: 5 dealt lines from a 200-line pool are unique and in range',
+  deal5.indexes.length === 5
+  && new Set(deal5.indexes).size === 5
+  && deal5.indexes.every(i => i >= 0 && i < 200)
+  && deal5.reshuffled === false,
+  `dealt=${deal5.indexes.join(',')}`)
+const dealSmall = dealLineIndexes(3, 7)
+check('random: a batch bigger than the pool reshuffles',
+  dealSmall.indexes.length === 7
+  && dealSmall.reshuffled === true
+  && new Set(dealSmall.indexes.slice(0, 3)).size === 3
+  && dealSmall.indexes.every(i => i >= 0 && i < 3),
+  `dealt=${dealSmall.indexes.join(',')}`)
+check('random: a batch the size of the pool does not reshuffle',
+  dealLineIndexes(5, 5).reshuffled === false)
+check('random: an empty pool deals only 0 and never reshuffles',
+  JSON.stringify(dealLineIndexes(0, 4)) === JSON.stringify({ indexes: [0, 0, 0, 0], reshuffled: false }))
+check('random: shortest theme pool length is the shortest non-empty pool',
+  shortestThemePoolLength(midasPools) === 200
+  && shortestThemePoolLength(emptyThemePoolSet()) === 0
+  && shortestThemePoolLength({ title: ['a', 'b', 'c', 'd', 'e'], meta: [], description: ['x', 'y', 'z'] }) === 3)
+check('sequential: preview without options still uses the start index',
+  previewArrayPages(fixedPools, ['a', 'b'], 1, 0, 'Brand Kamu').map(row => row.title).join(',') === 'T1,T0')
+
+// Random preview with fixed lines (no spintax): the dealt line is the
+// value, so the deck and the set property are proven exactly.
+const randomPools = {
+  title: Array.from({ length: 10 }, (_, i) => `T${i}`),
+  meta: Array.from({ length: 10 }, (_, i) => `M${i}`),
+  description: Array.from({ length: 10 }, (_, i) => `D${i}`),
+  brand: Array.from({ length: 10 }, (_, i) => `B${i}`)
+}
+const randomThemeDeal = dealLineIndexes(10, 5)
+const randomBrandDeal = dealLineIndexes(10, 5)
+const randomRows = previewArrayPages(randomPools, ['p1', 'p2', 'p3', 'p4', 'p5'], 0, 0, 'Brand Kamu', {
+  themeIndexes: randomThemeDeal.indexes,
+  brandIndexes: randomBrandDeal.indexes
+})
+check('random: one row per phrase, titles distinct, brands distinct',
+  randomRows.length === 5
+  && new Set(randomRows.map(row => row.title)).size === 5
+  && new Set(randomRows.map(row => row.brand)).size === 5)
+check('random: the same dealt line feeds title, meta, and description as one set',
+  randomRows.every((row, i) => {
+    const line = randomThemeDeal.indexes[i]
+    return row.title === `T${line}` && row.meta === `M${line}` && row.description === `D${line}`
+  }))
+
 // --- Preview: new signature, no toggle, fallback without pools ---
 const midasRows = previewArrayPages(midasPools, phrases, 0, 0, 'Brand Kamu')
 check('preview: one row per selected phrase', midasRows.length === phrases.length)
@@ -227,7 +281,11 @@ for (const [name, present] of [
   ['per-theme pool status', 'themePoolStatuses'],
   ['pool status ready text', 'pool siap'],
   ['pool status missing text', 'pool belum ada'],
-  ['over-50 warning', 'Membuat banyak halaman']
+  ['over-50 warning', 'Membuat banyak halaman'],
+  ['pool order state', 'poolOrder'],
+  ['Urutan pool label', 'Urutan pool'],
+  ['random deck dealer', 'dealLineIndexes'],
+  ['shortest theme pool length', 'shortestThemePoolLength']
 ]) {
   check(`added: ${name} exists in the editor`, indexVue.includes(present), present)
 }
@@ -333,6 +391,57 @@ for (const row of multiRows) {
 check('multi-theme: Midas row uses pool copy, Vesper and Aurum rows use defaults',
   multiRows[0].title !== multiPhrase
   && multiRows[1].title === multiPhrase && multiRows[2].title === multiPhrase)
+
+// --- Random mode: preview values equal creation values ---
+const midasThemeDeal = dealLineIndexes(200, phrases.length)
+const midasBrandDeal = dealLineIndexes(brand.length, phrases.length)
+const randomMidasRows = previewArrayPages(midasPools, phrases, 0, 0, 'Brand Kamu', {
+  themeIndexes: midasThemeDeal.indexes,
+  brandIndexes: midasBrandDeal.indexes
+})
+check('random: preview rows carry spun pool values',
+  randomMidasRows.every(row => row.title !== '' && row.meta !== '' && row.description !== '' && row.brand !== ''))
+check('random: preview rows get distinct titles',
+  new Set(randomMidasRows.map(row => row.title)).size === phrases.length)
+const midasManifest = JSON.parse(readFileSync(`${root}themes/midas/manifest.json`, 'utf8'))
+for (const row of randomMidasRows) {
+  const created = createdPageState(midasManifest, sparseArrayState(midasManifest, row), row.brand)
+  check(
+    `random / ${slugify(row.phrase)}: created page uses exactly the previewed values`,
+    created.title === row.title && created.meta_description === row.meta
+    && created.description === row.description && created.brand === row.brand,
+    `title=${JSON.stringify(row.title.slice(0, 30))}`
+  )
+}
+
+// Random mode in the editor: control, persistence, warning.
+check('random: default pool order is sequential',
+  /const poolOrder = ref<PoolOrder>\('sequential'\)/.test(indexVue))
+check('random: Urutan pool control exists',
+  indexVue.includes('Urutan pool') && indexVue.includes('Berurutan') && indexVue.includes('Acak'))
+check('random: mode persists in the draft',
+  /poolOrder: poolOrder\.value/.test(indexVue)
+  && /saved\.poolOrder === 'sequential' \|\| saved\.poolOrder === 'random'/.test(indexVue))
+check('random: reshuffle warning text exists',
+  indexVue.includes('Acak: halaman lebih banyak dari isi pool'))
+check('random: preview regenerates when the mode changes',
+  /watch\(\[selectedPhrases, arrayThemeSlug, arrayAllThemes, poolOrder\]/.test(indexVue))
+check('random: creation skips the sequential index advance in random mode',
+  /if \(poolOrder\.value === 'random'\)/.test(indexVue))
+
+// Theme sync: the Array picker always follows the Desain theme. The old
+// arrayThemeTouched latch is gone, so the watcher syncs on every active
+// theme change, and the draft still saves/restores the Array pick (a
+// temporary override until the next theme change).
+check('sync: arrayThemeTouched latch is gone', !indexVue.includes('arrayThemeTouched'))
+check('sync: watcher always copies the active theme into the Array picker',
+  /watch\(activeThemeSlug, \(\) => \{\s*arrayThemeSlug\.value = activeThemeSlug\.value\s*\}\)/.test(indexVue))
+check('sync: Array pick sets the batch theme and nothing else',
+  /@click="arrayThemeSlug = theme\.manifest\.slug; arrayAllThemes = false"/.test(indexVue)
+  && !/@click="[^"]*arrayThemeSlug = theme\.manifest\.slug[^"]*(activeThemeSlug|setActivePageTheme)/.test(indexVue))
+check('sync: draft still saves and restores the Array theme',
+  /arrayThemeSlug: arrayThemeSlug\.value/.test(indexVue)
+  && /if \(typeof saved\.arrayThemeSlug === 'string' && themeBySlug\(saved\.arrayThemeSlug\)\) \{\s*arrayThemeSlug\.value = saved\.arrayThemeSlug\s*\}/.test(indexVue))
 
 const failed = Object.values(results).filter(ok => !ok).length
 console.log(`\n${failed === 0 ? 'ALL PASS' : `${failed} FAILURES`} (${Object.keys(results).length} checks)`)
