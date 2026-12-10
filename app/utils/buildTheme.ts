@@ -59,6 +59,13 @@ export interface ReviewItem {
   stars: number
 }
 
+// One FAQ pair: question and answer spin with the same seed, so the
+// answer always matches its question.
+export interface FaqItem {
+  q: string
+  a: string
+}
+
 /** Values the editor holds for one page: manifest field key -> value. */
 export type PageState = Record<string, unknown>
 
@@ -294,6 +301,28 @@ export function renderReviews(items: ReviewItem[], brand: string, seedBase: stri
   return `<div class="dwtm__track">${cards}${cards}</div>`
 }
 
+/**
+ * Render FAQ pairs as one FAQPage JSON-LD object. Question and answer of
+ * one pair share a seed, so variant N of the answer matches variant N of
+ * the question. JSON.stringify escapes the spun text, so quotes and
+ * backslashes in a variant cannot break the script block.
+ */
+export function renderFaqJsonLd(items: FaqItem[], brand: string, seedBase: string, keyword: string, canonical: string): string {
+  if (!Array.isArray(items) || items.length === 0) {
+    return ''
+  }
+  const mainEntity = items.map((item, index) => {
+    const seed = `${seedBase}:${index}`
+    const q = applyBrand(spinTextSeeded(String(item.q ?? ''), seed, keyword), brand)
+    const a = applyBrand(spinTextSeeded(String(item.a ?? ''), seed, keyword), brand)
+    return { '@type': 'Question', 'name': q, 'acceptedAnswer': { '@type': 'Answer', 'text': a } }
+  })
+  // The token sits indented inside the @graph array, so indent every
+  // line after the first by 4 spaces to match the surrounding block.
+  return JSON.stringify({ '@type': 'FAQPage', '@id': canonical, mainEntity }, null, 2)
+    .split('\n').join('\n    ')
+}
+
 /** Resolve one manifest field to its final string for substitution. */
 function resolveFieldValue(
   field: ThemeField,
@@ -334,9 +363,16 @@ function resolveFieldValue(
   }
   if (field.type === 'reviews') {
     const items = typeof value === 'string'
-      ? (safeParseReviews(value) ?? [])
+      ? (safeParseJsonArray<ReviewItem>(value) ?? [])
       : (value as ReviewItem[])
     return renderReviews(items, brand, `${settings.slug}:${field.spinGroup ?? field.key}`, keyword)
+  }
+  if (field.type === 'faq') {
+    const items = typeof value === 'string'
+      ? (safeParseJsonArray<FaqItem>(value) ?? [])
+      : (value as FaqItem[])
+    const canonical = resolved.get('canonical') ?? canonicalUrlFor(settings)
+    return renderFaqJsonLd(items, brand, `${settings.slug}:${field.spinGroup ?? field.key}`, keyword, canonical)
   }
   if (typeof value !== 'string') {
     return String(value)
@@ -356,10 +392,10 @@ function resolveFieldValue(
   return text
 }
 
-function safeParseReviews(text: string): ReviewItem[] | null {
+function safeParseJsonArray<T>(text: string): T[] | null {
   try {
     const parsed: unknown = JSON.parse(text)
-    return Array.isArray(parsed) ? (parsed as ReviewItem[]) : null
+    return Array.isArray(parsed) ? (parsed as T[]) : null
   } catch {
     return null
   }
@@ -392,8 +428,20 @@ export function buildTheme(
   }
 
   let out = templateText
-  for (const field of manifest.fields) {
-    out = out.split(field.token).join(resolved.get(field.key) ?? '')
+  // A field value can carry a nested token (an article paragraph links
+  // with {{canonical}}), so repeat the pass until no manifest token is
+  // left. Three passes cap the loop; one pass covers the plain case.
+  for (let pass = 0; pass < 3; pass++) {
+    let replaced = false
+    for (const field of manifest.fields) {
+      if (out.includes(field.token)) {
+        out = out.split(field.token).join(resolved.get(field.key) ?? '')
+        replaced = true
+      }
+    }
+    if (!replaced) {
+      break
+    }
   }
 
   // If the manifest declares a gtag_id field and it resolves empty, the

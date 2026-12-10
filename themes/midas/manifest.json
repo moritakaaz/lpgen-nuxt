@@ -220,21 +220,29 @@
       "label": "Judul informasi",
       "token": "{{b_info_title}}",
       "type": "text",
-      "default": "INFORMASI SITUS SLOT GACOR"
+      "default": "{INFORMASI|INFO} SITUS SLOT GACOR"
+    },
+    {
+      "key": "b_info_badge",
+      "label": "Lencana informasi",
+      "token": "{{b_info_badge}}",
+      "type": "text",
+      "default": "{Informasi|Info|Data} Situs Slot Gacor Hari Ini",
+      "hint": "Lencana di atas judul artikel; bawaan teks dari template asli."
     },
     {
       "key": "b_review_title",
       "label": "Judul ulasan",
       "token": "{{b_review_title}}",
       "type": "text",
-      "default": "Testimoni Member {brand}"
+      "default": "{Testimoni|Ulasan} Member {brand}"
     },
     {
       "key": "b_info1_label",
       "label": "Info 1 label",
       "token": "{{b_info1_label}}",
       "type": "text",
-      "default": "Penilaian Pengguna"
+      "default": "{Penilaian|Rating} Pengguna"
     },
     {
       "key": "b_info1_value",
@@ -248,28 +256,28 @@
       "label": "Info 2 label",
       "token": "{{b_info2_label}}",
       "type": "text",
-      "default": "Minimal Deposit"
+      "default": "{Minimal Deposit|Deposit Minimal}"
     },
     {
       "key": "b_info3_label",
       "label": "Info 3 label",
       "token": "{{b_info3_label}}",
       "type": "text",
-      "default": "Minimal Withdraw"
+      "default": "{Minimal Withdraw|Penarikan Minimal}"
     },
     {
       "key": "b_info4_label",
       "label": "Info 4 label",
       "token": "{{b_info4_label}}",
       "type": "text",
-      "default": "Layanan Live Chat"
+      "default": "{Layanan|Dukungan} Live Chat"
     },
     {
       "key": "b_info5_label",
       "label": "Info 5 label",
       "token": "{{b_info5_label}}",
       "type": "text",
-      "default": "Platform"
+      "default": "{Platform|Situs}"
     },
     {
       "key": "b_info5_value",
@@ -283,98 +291,145 @@
       "label": "Judul penawaran",
       "token": "{{b_offer_title}}",
       "type": "text",
-      "default": "BENEFIT SITUS SLOT GACOR HARI INI"
+      "default": "{BENEFIT|KEUNTUNGAN} SITUS SLOT GACOR HARI INI"
     },
     {
       "key": "b_offer1",
       "label": "Penawaran 1",
       "token": "{{b_offer1}}",
       "type": "text",
-      "default": "BONUS NEW MEMBER 100%"
+      "default": "{BONUS|PROMO} NEW MEMBER 100%"
     },
     {
       "key": "b_offer2",
       "label": "Penawaran 2",
       "token": "{{b_offer2}}",
       "type": "text",
-      "default": "LOMBA TURNOVER SLOT GACOR"
+      "default": "{LOMBA|KOMPETISI} TURNOVER SLOT GACOR"
     },
     {
       "key": "b_offer3",
       "label": "Penawaran 3",
       "token": "{{b_offer3}}",
       "type": "text",
-      "default": "GRAND PRIZE 1 UNIT MOBIL"
+      "default": "{GRAND PRIZE|HADIAH UTAMA} 1 UNIT MOBIL"
     },
     {
       "key": "b_offer4",
       "label": "Penawaran 4",
       "token": "{{b_offer4}}",
       "type": "text",
-      "default": "EVENT EXTRA SPIN SLOT777"
+      "default": "{EVENT|PROMO} EXTRA SPIN SLOT777"
     },
     {
       "key": "b_article_title",
       "label": "Judul artikel",
       "token": "{{b_article_title}}",
       "type": "text",
-      "default": "ARTIKEL {brand}"
+      "default": "{ARTIKEL|ULASAN} {brand}"
     },
     {
       "key": "b_art_h1",
       "label": "Subjudul artikel 1",
       "token": "{{b_art_h1}}",
       "type": "text",
-      "default": "Informasi Slot Gacor Viral Hari Ini dan Koleksi Permainan Slot777 Populer"
+      "default": "{Informasi|Pembahasan} Slot Gacor Viral Hari Ini dan Koleksi Permainan Slot777 {Populer|Terpopuler}"
     },
     {
       "key": "b_art_h2",
       "label": "Subjudul artikel 2",
       "token": "{{b_art_h2}}",
       "type": "text",
-      "default": "Slot Gacor Hari Ini dengan Beragam Tema, Fitur Interaktif, dan Bonus Permainan"
+      "default": "Slot Gacor Hari Ini dengan {Beragam|Banyak} Tema, Fitur {Interaktif|Menarik}, dan Bonus Permainan"
     },
     {
       "key": "b_art_h3",
       "label": "Subjudul artikel 3",
       "token": "{{b_art_h3}}",
       "type": "text",
-      "default": "Kemudahan Mengakses Situs Slot777 Melalui Smartphone, Tablet, dan Desktop"
+      "default": "{Kemudahan|Cara Mudah} Mengakses Situs Slot777 Melalui Smartphone, Tablet, dan Desktop"
+    },
+    {
+      "key": "b_art_h0",
+      "label": "Subjudul artikel pembuka",
+      "token": "{{b_art_h0}}",
+      "type": "text",
+      "default": "{Platform|Portal} Slot Online Modern dengan Pilihan Game Populer dan Menu {Terstruktur|Tertata}"
+    },
+    {
+      "key": "art_p1",
+      "label": "Paragraf artikel 1",
+      "token": "{{art_p1}}",
+      "type": "textarea",
+      "default": "Sebagai platform <a href=\"{{canonical}}\" style=\"color: #f1cd00;\">slot online</a> yang {mengutamakan|menekankan|memprioritaskan} kemudahan penggunaan, {{brand}} menghadirkan {beragam|berbagai|banyak} pilihan permainan melalui antarmuka modern dengan susunan kategori yang rapi dan mudah dipahami. Setiap koleksi game slot populer dikelompokkan secara sistematis sehingga pengguna dapat {menjelajahi|menelusuri|mengeksplorasi} berbagai jenis permainan, mengenali fitur yang ditawarkan, serta menemukan kategori sesuai minat melalui satu halaman yang {terorganisir|tertata|tersusun rapi} tanpa proses navigasi yang rumit.",
+      "hint": "Paragraf pembuka artikel dari template asli; {a|b} memutar varian."
+    },
+    {
+      "key": "art_p2",
+      "label": "Paragraf artikel 2",
+      "token": "{{art_p2}}",
+      "type": "textarea",
+      "default": "{{brand}} {menyajikan|menghadirkan|menyediakan} pembahasan mengenai <a href=\"{{canonical}}\" style=\"color: #f1cd00;\">slot gacor</a> viral hari ini dengan berbagai pilihan permainan yang memiliki tema visual, fitur tambahan, serta mekanisme permainan yang beragam. Penyajian informasi yang tertata membantu pengguna {mengenali|memahami|mengetahui} karakteristik setiap game, memahami variasi fitur yang tersedia, dan menelusuri pilihan permainan slot populer melalui desain halaman responsif yang {nyaman|mudah} digunakan pada perangkat mobile maupun komputer.",
+      "hint": "Paragraf artikel dari template asli; {a|b} memutar varian."
+    },
+    {
+      "key": "art_p3",
+      "label": "Paragraf artikel 3",
+      "token": "{{art_p3}}",
+      "type": "textarea",
+      "default": "Melalui kategori <a href=\"{{canonical}}\" style=\"color: #f1cd00;\">slot777</a> yang tersedia, {{brand}} menghadirkan informasi mengenai {beragam|berbagai|banyak} pilihan Slot 777 dengan pengelompokan menu yang jelas dan struktur halaman yang sederhana. Dukungan desain adaptif serta {optimalisasi|peningkatan} kecepatan pemuatan konten memudahkan pengguna menjelajahi kategori permainan secara lebih {fleksibel|leluasa} melalui smartphone, tablet, laptop, maupun komputer desktop dengan pengalaman navigasi yang praktis.",
+      "hint": "Paragraf artikel dari template asli; {a|b} memutar varian."
+    },
+    {
+      "key": "art_p4",
+      "label": "Paragraf artikel 4",
+      "token": "{{art_p4}}",
+      "type": "textarea",
+      "default": "<a href=\"{{canonical}}\" style=\"color: #f1cd00;\">Slot Gacor Hari Ini</a> menjadi salah satu kategori yang {sering dicari|paling banyak dicari|banyak dicari} karena mencakup berbagai permainan dengan konsep grafis, sistem putaran, serta fitur bonus yang memiliki karakteristik berbeda. Melalui {{brand}}, informasi mengenai slot gacor hari ini disusun berdasarkan kategori agar pengguna dapat {mengenali|memahami} keunikan setiap tema, mempelajari mekanisme fitur tambahan, serta menjelajahi berbagai game populer melalui tampilan yang teratur, ringan, dan responsif tanpa menganggap istilah gacor sebagai jaminan kemenangan.",
+      "hint": "Paragraf artikel dari template asli; {a|b} memutar varian."
+    },
+    {
+      "key": "art_p5",
+      "label": "Paragraf artikel 5",
+      "token": "{{art_p5}}",
+      "type": "textarea",
+      "default": "Sebagai <a href=\"{{canonical}}\" style=\"color: #f1cd00;\">situs slot777</a> yang {berfokus|menitikberatkan} pada kemudahan navigasi, {{brand}} menghadirkan pengaturan halaman yang sistematis dengan kategori permainan yang tertata dan mudah ditemukan. Perpaduan desain responsif, struktur menu yang intuitif, {optimalisasi|peningkatan} waktu pemuatan halaman, serta variasi informasi permainan membantu pengguna menelusuri layanan Slot 777 secara lebih {praktis, fleksibel, dan nyaman|mudah, leluasa, dan praktis} melalui berbagai jenis perangkat.",
+      "hint": "Paragraf artikel dari template asli; {a|b} memutar varian."
     },
     {
       "key": "b_card1_label",
       "label": "Kartu info 1 label",
       "token": "{{b_card1_label}}",
       "type": "text",
-      "default": "Penilaian Pengguna"
+      "default": "{Penilaian|Rating} Pengguna"
     },
     {
       "key": "b_card2_label",
       "label": "Kartu info 2 label",
       "token": "{{b_card2_label}}",
       "type": "text",
-      "default": "Minimal Deposit"
+      "default": "{Minimal Deposit|Deposit Minimal}"
     },
     {
       "key": "b_card3_label",
       "label": "Kartu info 3 label",
       "token": "{{b_card3_label}}",
       "type": "text",
-      "default": "Minimal Withdraw"
+      "default": "{Minimal Withdraw|Penarikan Minimal}"
     },
     {
       "key": "b_card4_label",
       "label": "Kartu info 4 label",
       "token": "{{b_card4_label}}",
       "type": "text",
-      "default": "Layanan Support"
+      "default": "{Layanan Support|Customer Support}"
     },
     {
       "key": "b_review_note",
       "label": "Label ulasan",
       "token": "{{b_review_note}}",
       "type": "text",
-      "default": "Ulasan Terverifikasi"
+      "default": "{Ulasan|Testimoni} Terverifikasi"
     },
     {
       "key": "b_score_value",
@@ -388,7 +443,7 @@
       "label": "Label skor",
       "token": "{{b_score_label}}",
       "type": "text",
-      "default": "Skor rata-rata"
+      "default": "{Skor|Nilai} rata-rata"
     },
     {
       "key": "b_review_items",
@@ -399,47 +454,105 @@
         {
           "name": "Valko",
           "role": "Member {brand}",
-          "quote": "Awalnya gue cuma penasaran sama {brand} karena sering lihat istilah Slot777. Pas buka halamannya, ternyata susunan informasinya lumayan enak dilihat. Mulai dari penjelasan slot online sampai pilihan game populer ditampilkan dengan rapi. Yang paling gue suka, tampilannya nggak terlalu ribet, jadi gampang buat cari informasi yang dibutuhkan.",
+          "quote": "Awalnya gue cuma penasaran sama {brand} karena sering lihat istilah Slot777. Pas buka halamannya, ternyata susunan informasinya {lumayan enak|nyaman} dilihat. Mulai dari penjelasan slot online sampai pilihan game populer ditampilkan dengan rapi. Yang paling gue suka, tampilannya nggak terlalu ribet, jadi {gampang|mudah} buat cari informasi yang dibutuhkan.",
           "date": "17 November 2026",
           "stars": 5
         },
         {
           "name": "Anata",
           "role": "Member {brand}",
-          "quote": "Menurut aku, bagian yang paling menarik dari {brand} itu pilihan permainan Slot777 yang disusun berdasarkan kategori. Jadi kalau lagi pengen lihat tema game tertentu, nggak perlu bingung harus mulai dari mana. Informasi setiap permainan juga cukup mudah dipahami, apalagi tampilannya sederhana dan nggak kebanyakan menu yang bikin pusing.",
+          "quote": "Menurut aku, bagian yang paling menarik dari {brand} itu pilihan permainan Slot777 yang disusun berdasarkan kategori. Jadi kalau lagi pengen lihat tema game tertentu, nggak perlu bingung harus mulai dari mana. Informasi setiap permainan juga cukup mudah dipahami, apalagi tampilannya {sederhana|simpel} dan nggak kebanyakan menu yang bikin pusing.",
           "date": "12 November 2026",
           "stars": 5
         },
         {
           "name": "Hideo",
           "role": "Member {brand}",
-          "quote": "Gue lebih sering browsing lewat HP daripada komputer, makanya tampilan mobile penting banget. Pas lihat halaman {brand}, tulisan sama navigasinya cukup nyaman digunakan. Mau cari kategori slot gacor hari ini atau baca informasi Slot777 juga nggak harus zoom sana-sini. Lumayan praktis buat yang terbiasa buka website lewat smartphone.",
+          "quote": "Gue lebih sering browsing lewat HP daripada komputer, makanya tampilan mobile penting banget. Pas lihat halaman {brand}, tulisan sama navigasinya cukup {nyaman|enak} digunakan. Mau cari kategori slot gacor hari ini atau baca informasi Slot777 juga nggak harus zoom sana-sini. {Lumayan praktis|Praktis banget} buat yang terbiasa buka website lewat smartphone.",
           "date": "07 November 2026",
           "stars": 4
         },
         {
           "name": "Gekko",
           "role": "Member {brand}",
-          "quote": "Jujur, awalnya gue kira istilah slot gacor viral hari ini cuma bakal dijelasin sekilas. Ternyata di {brand} ada beberapa pembahasan tentang pilihan permainan dan karakteristiknya. Gue suka karena bisa lihat informasi berbagai kategori tanpa harus pindah-pindah halaman. Bahasanya juga gampang dimengerti, nggak terlalu banyak istilah teknis.",
+          "quote": "Jujur, awalnya gue kira istilah slot gacor viral hari ini cuma bakal dijelasin sekilas. Ternyata di {brand} ada beberapa pembahasan tentang pilihan permainan dan karakteristiknya. Gue suka karena bisa lihat informasi berbagai kategori tanpa harus pindah-pindah halaman. Bahasanya juga {gampang|mudah} dimengerti, nggak terlalu banyak istilah teknis.",
           "date": "01 November 2026",
           "stars": 5
         },
         {
           "name": "Philip",
           "role": "Member {brand}",
-          "quote": "Kalau gue pribadi lebih tertarik lihat tema sama fitur permainan daripada sekadar ikut-ikutan yang lagi viral. Di {brand}, pilihan Slot777 ditampilkan dengan variasi kategori yang cukup menarik buat dijelajahi. Penjelasan fitur game juga membantu gue memahami perbedaan setiap permainan. Jadi nggak cuma lihat nama game, tapi bisa cari tahu karakteristiknya dulu.",
+          "quote": "Kalau gue pribadi lebih tertarik lihat tema sama fitur permainan daripada sekadar ikut-ikutan yang lagi viral. Di {brand}, pilihan Slot777 ditampilkan dengan variasi kategori yang {cukup menarik|menarik banget} buat dijelajahi. Penjelasan fitur game juga membantu gue memahami perbedaan setiap permainan. Jadi nggak cuma lihat nama game, tapi bisa cari tahu karakteristiknya dulu.",
           "date": "31 Oktober 2026",
           "stars": 5
         },
         {
           "name": "Sato",
           "role": "Member {brand}",
-          "quote": "Yang gue perhatiin pertama kali dari {brand} itu susunan websitenya. Judul setiap bagian cukup jelas, jadi mau cari game Slot777, slot online, atau slot gacor hari ini bisa langsung ketemu. Bagian FAQ juga membantu banget menjawab pertanyaan saya. Menurut gue, website yang informasinya tertata begini lebih nyaman dijelajahi daripada yang terlalu ramai.",
+          "quote": "Yang gue perhatiin pertama kali dari {brand} itu susunan websitenya. Judul setiap bagian cukup jelas, jadi mau cari game Slot777, slot online, atau slot gacor hari ini bisa langsung ketemu. Bagian FAQ juga {membantu banget|sangat membantu} menjawab pertanyaan saya. Menurut gue, website yang informasinya tertata begini lebih nyaman dijelajahi daripada yang terlalu ramai.",
           "date": "27 Oktober 2026",
           "stars": 4
         }
       ],
       "hint": "Kartu testimoni di lajur ulasan; bawaan 6 member dari template asli."
+    },
+    {
+      "key": "b_faq_items",
+      "label": "FAQ (JSON-LD)",
+      "token": "{{b_faq_items}}",
+      "type": "faq",
+      "spinGroup": "faq",
+      "default": [
+        {
+          "q": "{Apa itu|Apa yang dimaksud dengan} {{brand}}?",
+          "a": "{{brand}} merupakan platform yang {menyediakan|menghadirkan} informasi dan akses menuju berbagai pilihan permainan Slot777 serta slot gacor hari ini. Dengan tampilan responsif, navigasi sederhana, dan kategori permainan yang tersusun rapi, pengguna dapat {menjelajahi|menelusuri} beragam pilihan slot online melalui smartphone, tablet, laptop, maupun desktop dengan lebih praktis."
+        },
+        {
+          "q": "{Apa yang dimaksud dengan|Apa itu} Slot777 di {{brand}}?",
+          "a": "Slot777 merupakan istilah yang digunakan untuk {menggambarkan|menjelaskan} kategori permainan slot online dengan beragam tema, simbol, dan fitur permainan. Melalui {{brand}}, informasi Slot777 disajikan secara terstruktur agar pengguna lebih mudah {mengenali|memahami} pilihan permainan, memahami karakteristik setiap game, serta menemukan kategori yang sesuai dengan minat masing-masing."
+        },
+        {
+          "q": "{Apa saja pilihan permainan slot online yang tersedia|Pilihan permainan slot online apa saja yang bisa ditemukan} di {{brand}}?",
+          "a": "{{brand}} {menghadirkan|menyajikan} informasi berbagai kategori permainan slot online dengan variasi tema, tampilan, dan mekanisme yang berbeda. Pengguna dapat {menjelajahi|menelusuri} pilihan Slot777, slot gacor viral, serta kategori slot gacor hari ini melalui susunan menu yang praktis. Setiap permainan memiliki karakteristik tersendiri yang dapat dipelajari sebelum menentukan pilihan."
+        },
+        {
+          "q": "{Apa yang dimaksud dengan|Apa arti} Slot Gacor Hari Ini?",
+          "a": "Slot Gacor Hari Ini merupakan istilah populer yang {sering digunakan|banyak dipakai} untuk menyebut permainan slot online yang sedang ramai dibicarakan atau banyak dicari oleh pengguna. Istilah tersebut tidak menjamin hasil kemenangan karena setiap permainan memiliki mekanisme dan aturan masing-masing. Informasi kategori slot gacor dapat digunakan sebagai {referensi|panduan} untuk mengenali pilihan permainan yang tersedia."
+        },
+        {
+          "q": "{Bagaimana cara menemukan|Di mana menemukan} slot gacor viral hari ini di {{brand}}?",
+          "a": "Pengguna dapat {menjelajahi|menelusuri} informasi slot gacor viral hari ini melalui kategori permainan yang tersedia di halaman {{brand}}. Susunan menu yang {terorganisir|tertata} membantu pengguna menemukan berbagai pilihan Slot777, melihat informasi tema permainan, serta mengenali fitur yang ditawarkan tanpa perlu membuka terlalu banyak halaman."
+        },
+        {
+          "q": "{Apa keunggulan|Apa kelebihan} tampilan situs Slot777 {{brand}}?",
+          "a": "{{brand}} {mengutamakan|menekankan} penyajian informasi Slot777 melalui tampilan yang responsif, susunan kategori yang jelas, serta navigasi yang sederhana. Pengguna dapat menelusuri berbagai bagian halaman dengan lebih mudah, mulai dari informasi slot online, pilihan permainan populer, hingga pertanyaan umum mengenai layanan yang tersedia."
+        },
+        {
+          "q": "{Apakah|Bisakah} Slot777 {{brand}} {bisa diakses|bisa dibuka} melalui HP Android dan iPhone?",
+          "a": "Halaman Slot777 {{brand}} dirancang dengan tampilan responsif yang {menyesuaikan|mengikuti} ukuran layar perangkat mobile, termasuk Android dan iPhone. Pengguna dapat membaca informasi permainan, membuka kategori slot gacor hari ini, serta {menjelajahi|menelusuri} menu yang tersedia langsung melalui browser smartphone tanpa memerlukan tampilan khusus desktop."
+        },
+        {
+          "q": "{Apakah|Bisakah} situs Slot777 juga nyaman digunakan melalui laptop dan komputer?",
+          "a": "Ya, desain halaman {{brand}} dibuat agar dapat {menyesuaikan|mengikuti} berbagai ukuran layar, termasuk laptop dan komputer desktop. Susunan judul, informasi permainan, serta menu navigasi ditampilkan secara {terorganisir|tertata} sehingga pengguna dapat menjelajahi kategori Slot777 dan slot online dengan lebih nyaman melalui browser perangkat masing-masing."
+        },
+        {
+          "q": "{Apa saja fitur permainan yang biasanya ditemukan pada|Fitur apa saja yang biasanya ada pada} Slot777?",
+          "a": "Permainan dalam kategori Slot777 dapat memiliki berbagai fitur seperti simbol wild, scatter, putaran gratis atau free spin, serta mekanisme bonus lainnya. Ketersediaan fitur {bergantung|tergantung} pada masing-masing permainan. Pengguna sebaiknya membaca informasi dan aturan game terlebih dahulu agar memahami cara kerja fitur yang tersedia sebelum bermain."
+        },
+        {
+          "q": "{Bagaimana cara memilih|Cara memilih} permainan Slot777 yang sesuai dengan minat pengguna?",
+          "a": "Pengguna dapat {mempertimbangkan|memikirkan} beberapa hal sebelum memilih permainan Slot777, seperti tema game, tampilan visual, mekanisme permainan, dan fitur bonus yang tersedia. Melalui informasi kategori di {{brand}}, berbagai pilihan permainan dapat ditelusuri dengan lebih mudah sehingga pengguna bisa mengenali karakteristik game tanpa hanya mengikuti popularitasnya."
+        },
+        {
+          "q": "{Apakah|Benarkah} slot gacor viral dan Slot777 menjamin kemenangan?",
+          "a": "Tidak. Istilah slot gacor viral maupun Slot777 tidak menjamin bahwa suatu permainan akan memberikan kemenangan. Hasil permainan {bergantung|tergantung} pada mekanisme serta aturan yang berlaku pada setiap game. Popularitas permainan, fitur bonus, atau informasi yang beredar tidak dapat dijadikan kepastian hasil, sehingga pengguna perlu memahami risiko sebelum bermain."
+        },
+        {
+          "q": "{Mengapa|Kenapa} {{brand}} menyediakan informasi Slot777 dan slot gacor dalam satu halaman?",
+          "a": "{{brand}} {menyusun|mengumpulkan} berbagai informasi Slot777, slot online, serta slot gacor hari ini dalam satu halaman untuk memudahkan pengguna menemukan pembahasan yang dibutuhkan. Mulai dari pengenalan kategori permainan, informasi fitur, hingga FAQ, setiap bagian disajikan melalui navigasi yang praktis agar pengguna dapat {menjelajahi|menelusuri} informasi dengan lebih terarah melalui perangkat mobile maupun desktop."
+        }
+      ],
+      "hint": "12 tanya jawab dari template asli; tiap pasangan tanya jawab memutar bersama."
     }
   ]
 }

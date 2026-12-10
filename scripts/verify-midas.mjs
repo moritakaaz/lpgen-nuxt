@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 
 import { createRequire } from 'node:module'
 import { buildTheme, ampPathFor, ampPlacementFor, ampUrlFor, buildSharedAmp, findRemainingBindings, findUnresolvedManifestTokens, resolveAmpUrl } from '../app/utils/buildTheme.ts'
 import { buildBot } from '../app/utils/buildBot.ts'
+import { spinTextSeeded } from '../app/utils/copyPool.ts'
 import { buildHtaccess, geoHtaccessLines, injectHumanRedirect, isBotUserAgent, parseCountryList } from '../app/utils/geoCloak.ts'
 import { extractLocs, pagesToCsv, parseArrayText, parseCsv, slugFromUrl, slugify } from '../app/utils/importExport.ts'
 import { buildOutputsZip, globalSitemapXml, pageSitemapXml } from '../app/utils/zipExport.ts'
@@ -94,9 +95,9 @@ check('amp: logo amp-img carries object-fit=contain attribute (logo shows whole,
   && /\.site-logo \{[^}]*object-fit: contain/.test(ampHtml))
 const ampAnchors = [...ampHtml.matchAll(/<a[^>]+href="([^"]+)"/g)].map(m => m[1])
 const ampToTujuan = ampAnchors.filter(h => h === 'https://tujuan.example').length
-// The article opening paragraph is the {{description}} slot, and the
-// description default links its brand to the canonical URL instead of
-// the destination, so the template holds one fewer {{domain_tujuan}}.
+// The article paragraphs and the description slot link their keywords
+// to the canonical URL instead of the destination, so those anchors do
+// not count toward the {{domain_tujuan}} total below.
 const ampTujuanExpected = (amp.match(/\{\{domain_tujuan\}\}/g) ?? []).length
 check('amp: all {{domain_tujuan}} substituted', ampToTujuan === ampTujuanExpected, `${ampToTujuan}/${ampTujuanExpected} anchors to tujuan.example`)
 // The remaining anchors are NOT builder misses: 5 use the manifest's
@@ -125,9 +126,14 @@ check('bot: has rel="amphtml"', botHtml.includes('rel="amphtml"') && botHtml.inc
 check('bot: meta lpgen-variant="bot"', botHtml.includes('name="lpgen-variant" content="bot"'))
 check('bot: 0 unresolved manifest tokens', findUnresolvedManifestTokens(botHtml, manifest).length === 0)
 check('bot: no {{bot_sections}} left', !botHtml.includes('{{bot_sections}}'))
-check('bot: info section renders', botHtml.includes('id="info"') && botHtml.includes('INFORMASI SITUS SLOT GACOR') && botHtml.includes('777+ JUTA PENGGUNA'))
-check('bot: offers section renders', botHtml.includes('id="pilihan"') && botHtml.includes('BONUS NEW MEMBER 100%'))
-check('bot: article section renders', botHtml.includes('id="artikel"') && botHtml.includes('Informasi Slot Gacor Viral Hari Ini'))
+// Headings and labels carry inline spintax, so the expected text is the
+// spun default for this slug, not the first variant. Same seed the
+// builder uses: slug + field key, keyword = slug words.
+const fieldDefault = key => manifest.fields.find(f => f.key === key)?.default ?? ''
+const spun = key => spinTextSeeded(fieldDefault(key), `${settings.slug}:${key}`, 'toto 4d')
+check('bot: info section renders', botHtml.includes('id="info"') && botHtml.includes(spun('b_info_title')) && botHtml.includes('777+ JUTA PENGGUNA'))
+check('bot: offers section renders', botHtml.includes('id="pilihan"') && botHtml.includes(spun('b_offer1')))
+check('bot: article section renders', botHtml.includes('id="artikel"') && botHtml.includes(spun('b_art_h1')))
 check('bot: games section renders (6 games)', (botHtml.match(/<figure>/g) ?? []).length === 6 && botHtml.includes('Zeus') && botHtml.includes('Gatotkaca'))
 check('bot: game alt is "<game> - <keyword> di <brand>"',
   botHtml.includes('alt="Zeus - toto 4d di Brand Kamu"')
