@@ -17,14 +17,16 @@
       "key": "title",
       "label": "Judul (title)",
       "token": "{{title}}",
-      "type": "text"
+      "type": "text",
+      "spinGroup": "title"
     },
     {
       "default": "{brand} adalah situs toto slot yang menyediakan link slot gacor hari ini dengan peluang menang Konstan dan memberikan maxwin besar disetiap free spin dengan dukungan server thailand terpercaya.",
       "key": "meta_description",
       "label": "Meta description",
       "token": "{{meta_description}}",
-      "type": "textarea"
+      "type": "textarea",
+      "spinGroup": "longDesc"
     },
     {
       "default": "<strong><a style=\"color: #ff69b4;\" href=\"{{canonical_url}}\">{brand}</a></strong> hadir dengan situs toto slot yang mengangkat pembahasan slot gacor hari ini dari sisi karakteristik dan mekanisme permainan. Istilah gacor saja rasanya belum cukup kalau karakter setiap permainan masih belum dipahami. Karena itu, pembahasan mengenai fitur scatter, free spin, hingga multiplier dikemas dengan informasi yang lebih terarah dan mudah dipahami. Konsep tersebut menjadi bagian dari identitas {brand} dalam menyajikan informasi seputar slot gacor dengan sudut pandang yang nggak monoton.",
@@ -34,12 +36,34 @@
       "type": "textarea"
     },
     {
+      "default": "Menariknya, koleksi <strong><a style=\"color: #ff69b4;\" href=\"{{canonical_url}}\">toto slot</a></strong> memiliki karakteristik permainan yang cukup {beragam|bervariasi}. Ada yang mengusung kombinasi scatter dan free spin, ada pula yang {menghadirkan|menawarkan} multiplier bertingkat hingga mekanisme maxwin. Setiap judul punya ciri khasnya sendiri, baik dari susunan simbol, pola pembayaran, maupun cara kerja fitur bonus. Jadi, bukan sekadar {beda|berbeda} gambar dan animasi saja, tetapi juga memiliki karakteristik yang mendasari berbagai pembahasan seputar slot gacor.",
+      "key": "art_p1",
+      "label": "Paragraf artikel 1",
+      "token": "{{art_p1}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Kalau bicara soal kenyamanan akses, tentu nggak ada yang {betah|tahan} dengan halaman yang loading terlalu lama. {{brand}} mengangkat konsep <strong><a style=\"color: #ff69b4;\" href=\"{{canonical_url}}\">slot Thailand</a></strong> dari sisi responsivitas halaman dan penyajian informasi permainan. Struktur situs yang ringkas menjadi bagian penting agar setiap kategori lebih mudah {dikenali|ditemukan}. Meski begitu, karakteristik server dan kecepatan akses merupakan aspek teknis yang {berbeda|terpisah} dari mekanisme hasil permainan.",
+      "key": "art_p2",
+      "label": "Paragraf artikel 2",
+      "token": "{{art_p2}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Di tengah ramainya pembahasan <strong><a style=\"color: #ff69b4;\" href=\"{{canonical_url}}\">slot gacor</a></strong> hari ini, {{brand}} mengangkat konsep yang nggak melulu berkutat pada istilah {populer|viral}. Karakteristik permainan, kemunculan scatter, variasi free spin, hingga mekanisme multiplier menjadi bagian dari informasi yang dibahas. Sebab, setiap permainan yang ramai diperbincangkan punya karakter dan mekanisme yang belum tentu {sama|serupa}. Perpaduan pembahasan fitur permainan, karakteristik toto slot, dan penyajian informasi seputar slot gacor tersebut membentuk identitas {{brand}} dengan karakter {tersendiri|khas}.",
+      "key": "art_p3",
+      "label": "Paragraf artikel 3",
+      "token": "{{art_p3}}",
+      "type": "textarea"
+    },
+    {
       "default": "{brand} 🏆 Univer Situs Toto Slot Gacor #1 Server Thailand Gampang Maxwin Hari Ini",
       "hint": "Kosongkan bila ingin memakai Judul sebagai H1.",
       "key": "h1",
       "label": "H1",
       "token": "{{h1}}",
-      "type": "text"
+      "type": "text",
+      "spinGroup": "title"
     },
     {
       "default": "LOGIN",
@@ -125,108 +149,164 @@
       "type": "image"
     },
     {
-      "default": "FAQ {brand} (Pertanyaan Umum)",
+      "default": "FAQ {brand} ({Pertanyaan Umum|Pertanyaan yang Sering Diajukan})",
       "key": "faq_title",
       "label": "Judul FAQ",
       "token": "{{faq_title}}",
       "type": "text"
     },
     {
-      "default": "1. Apa sih {brand} itu?",
+      "default": "1. {Apa sih|Apa sebenarnya} {brand} itu?",
       "key": "faq_q1",
       "label": "FAQ 1",
       "token": "{{faq_q1}}",
-      "type": "text"
+      "type": "text",
+      "spinGroup": "faq-1"
     },
     {
-      "default": "{brand} merupakan platform toto slot yang menghadirkan berbagai pilihan permainan dengan dukungan server Thailand. Nggak cuma mengandalkan koleksi game yang beragam, platform ini juga mengusung akses praktis dan tampilan yang gampang dipahami. Ada berbagai permainan dengan fitur scatter, free spin, sampai mekanisme maxwin yang bisa dijelajahi sesuai selera.",
+      "default": "{brand} merupakan platform toto slot yang {menghadirkan|menyediakan} berbagai pilihan permainan dengan dukungan server Thailand. Nggak cuma mengandalkan koleksi game yang beragam, platform ini juga mengusung akses {praktis|mudah} dan tampilan yang gampang dipahami. Ada berbagai permainan dengan fitur scatter, free spin, sampai mekanisme maxwin yang bisa dijelajahi sesuai selera.",
       "key": "faq_a1",
       "label": "Jawaban FAQ 1",
       "token": "{{faq_a1}}",
-      "type": "textarea"
+      "type": "textarea",
+      "spinGroup": "faq-1"
     },
     {
-      "default": "2. Apa itu fitur scatter di {brand}?",
+      "default": "2. {Apa itu|Apa maksud} fitur scatter di {brand}?",
       "key": "faq_q2",
       "label": "FAQ 2",
       "token": "{{faq_q2}}",
-      "type": "text"
+      "type": "text",
+      "spinGroup": "faq-2"
     },
     {
-      "default": "Scatter merupakan simbol khusus yang punya peran penting dalam mekanisme bonus permainan. Kalau simbolnya muncul sesuai ketentuan game, fitur seperti free spin atau bonus tambahan bisa aktif. Tapi jangan asal mengira semua scatter punya fungsi sama, bro. Setiap permainan punya aturan dan jumlah simbol yang berbeda.",
+      "default": "Scatter merupakan simbol {khusus|istimewa} yang punya peran penting dalam mekanisme bonus permainan. Kalau simbolnya muncul sesuai ketentuan game, fitur seperti free spin atau bonus {tambahan|ekstra} bisa aktif. Tapi jangan asal mengira semua scatter punya fungsi sama, bro. Setiap permainan punya aturan dan jumlah simbol yang berbeda.",
       "key": "faq_a2",
       "label": "Jawaban FAQ 2",
       "token": "{{faq_a2}}",
-      "type": "textarea"
+      "type": "textarea",
+      "spinGroup": "faq-2"
     },
     {
-      "default": "3. Apa maksud fitur maxwin di {brand}?",
+      "default": "3. {Apa maksud|Apa arti} fitur maxwin di {brand}?",
       "key": "faq_q3",
       "label": "FAQ 3",
       "token": "{{faq_q3}}",
-      "type": "text"
+      "type": "text",
+      "spinGroup": "faq-3"
     },
     {
-      "default": "Maxwin adalah istilah buat batas kemenangan maksimum yang ditetapkan dalam sebuah permainan. Besarannya nggak selalu sama karena setiap game punya mekanisme, fitur bonus, dan batas pembayaran tersendiri. Jadi, jangan cuma terpaku sama tulisan maxwin yang kelihatan gede, pahami juga karakteristik permainan yang mau dijelajahi.",
+      "default": "Maxwin adalah istilah buat batas kemenangan {maksimum|terbesar} yang ditetapkan dalam sebuah permainan. Besarannya nggak selalu sama karena setiap game punya mekanisme, fitur bonus, dan batas pembayaran tersendiri. Jadi, jangan cuma {terpaku|terfokus} sama tulisan maxwin yang kelihatan gede, pahami juga karakteristik permainan yang mau dijelajahi.",
       "key": "faq_a3",
       "label": "Jawaban FAQ 3",
       "token": "{{faq_a3}}",
-      "type": "textarea"
+      "type": "textarea",
+      "spinGroup": "faq-3"
     },
     {
-      "default": "4. Apa keunggulan server Thailand di {brand}?",
+      "default": "4. {Apa keunggulan|Apa kelebihan} server Thailand di {brand}?",
       "key": "faq_q4",
       "label": "FAQ 4",
       "token": "{{faq_q4}}",
-      "type": "text"
+      "type": "text",
+      "spinGroup": "faq-4"
     },
     {
-      "default": "{brand} mengusung dukungan server Thailand untuk menghadirkan akses halaman dan navigasi permainan yang responsif. Mulai dari membuka katalog, berpindah menu, sampai menjelajahi fitur game bisa dilakukan dengan praktis pada koneksi yang memadai. Soalnya, siapa juga yang betah kalau baru buka halaman aja udah bikin emosi gara-gara loading kelamaan?",
+      "default": "{brand} mengusung dukungan server Thailand untuk {menghadirkan|menyediakan} akses halaman dan navigasi permainan yang responsif. Mulai dari membuka katalog, berpindah menu, sampai menjelajahi fitur game bisa dilakukan dengan {praktis|mudah} pada koneksi yang memadai. Soalnya, siapa juga yang betah kalau baru buka halaman aja udah bikin emosi gara-gara loading kelamaan?",
       "key": "faq_a4",
       "label": "Jawaban FAQ 4",
       "token": "{{faq_a4}}",
-      "type": "textarea"
+      "type": "textarea",
+      "spinGroup": "faq-4"
     },
     {
-      "default": "5. Apa aja koleksi toto slot yang tersedia di {brand}?",
+      "default": "5. {Apa aja|Apa saja} koleksi toto slot yang tersedia di {brand}?",
       "key": "faq_q5",
       "label": "FAQ 5",
       "token": "{{faq_q5}}",
-      "type": "text"
+      "type": "text",
+      "spinGroup": "faq-5"
     },
     {
-      "default": "Koleksi toto slot di {brand} hadir dengan berbagai tema visual dan mekanisme permainan yang nggak itu-itu aja. Ada game dengan fitur scatter, free spin, multiplier, sampai bonus maxwin sesuai aturan masing-masing permainan. Jadi, pengguna punya banyak alternatif buat mengenali karakteristik game tanpa harus terpaku pada satu pilihan.",
+      "default": "Koleksi toto slot di {brand} hadir dengan berbagai tema visual dan mekanisme permainan yang nggak itu-itu aja. Ada game dengan fitur scatter, free spin, multiplier, sampai bonus maxwin sesuai aturan masing-masing permainan. Jadi, pengguna punya {banyak|beragam} alternatif buat mengenali karakteristik game tanpa harus {terpaku|terfokus} pada satu pilihan.",
       "key": "faq_a5",
       "label": "Jawaban FAQ 5",
       "token": "{{faq_a5}}",
-      "type": "textarea"
+      "type": "textarea",
+      "spinGroup": "faq-5"
     },
     {
-      "default": "6. Apakah slot gacor di {brand} bisa dapet maxwin?",
+      "default": "6. Apakah slot gacor di {brand} bisa {dapet|dapat} maxwin?",
       "key": "faq_q6",
       "label": "FAQ 6",
       "token": "{{faq_q6}}",
-      "type": "text"
+      "type": "text",
+      "spinGroup": "faq-6"
     },
     {
-      "default": "Istilah slot gacor sering dipakai buat menyebut permainan yang dianggap menarik dari sisi fitur dan potensi kemenangan. Beberapa game memang punya mekanisme scatter, free spin, dan batas maxwin tertentu. Namun, adanya fitur tersebut nggak otomatis bikin kemenangan maksimum selalu muncul. Setiap permainan tetap berjalan mengikuti mekanisme dan aturan yang berlaku.",
+      "default": "Istilah slot gacor sering dipakai buat menyebut permainan yang dianggap {menarik|menggiurkan} dari sisi fitur dan potensi kemenangan. Beberapa game memang punya mekanisme scatter, free spin, dan batas maxwin tertentu. Namun, adanya fitur tersebut nggak {otomatis|langsung} bikin kemenangan maksimum selalu muncul. Setiap permainan tetap berjalan mengikuti mekanisme dan aturan yang berlaku.",
       "key": "faq_a6",
       "label": "Jawaban FAQ 6",
       "token": "{{faq_a6}}",
-      "type": "textarea"
+      "type": "textarea",
+      "spinGroup": "faq-6"
     },
     {
-      "default": "7. Bisa akses {brand} pake HP?",
+      "default": "7. Bisa akses {brand} {pake|pakai} HP?",
       "key": "faq_q7",
       "label": "FAQ 7",
       "token": "{{faq_q7}}",
-      "type": "text"
+      "type": "text",
+      "spinGroup": "faq-7"
     },
     {
-      "default": "Bisa, bro. {brand} dirancang supaya bisa dijelajahi lewat HP, tablet, maupun desktop yang kompatibel. Pengguna dapat membuka katalog toto slot, mengenali fitur scatter, sampai mencari informasi maxwin tanpa harus bergantung pada satu jenis perangkat. Praktis, jadi nggak perlu ribet pindah perangkat cuma buat melihat pilihan game.",
+      "default": "Bisa, bro. {brand} dirancang supaya bisa {dijelajahi|diakses} lewat HP, tablet, maupun desktop yang kompatibel. Pengguna dapat membuka katalog toto slot, mengenali fitur scatter, sampai mencari informasi maxwin tanpa harus bergantung pada satu jenis perangkat. Praktis, jadi nggak perlu {ribet|repot} pindah perangkat cuma buat melihat pilihan game.",
       "key": "faq_a7",
       "label": "Jawaban FAQ 7",
       "token": "{{faq_a7}}",
+      "type": "textarea",
+      "spinGroup": "faq-7"
+    },
+    {
+      "default": "{brand} merupakan kombinasi kata kunci yang digunakan untuk {menemukan|mencari} informasi mengenai situs toto slot, kategori permainan slot gacor hari ini, serta layanan yang {berkaitan|berhubungan} dengan server Thailand.",
+      "key": "review1",
+      "label": "Ulasan 1",
+      "token": "{{review1}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Informasi link {brand} sebaiknya {diperiksa|dicek} berdasarkan sumber yang jelas. Perhatikan keamanan koneksi, kebijakan privasi, dan legalitas layanan sebelum {memberikan|membagikan} informasi pribadi.",
+      "key": "review2",
+      "label": "Ulasan 2",
+      "token": "{{review2}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Istilah slot gacor hari ini sering {muncul|dibahas} dalam pembahasan permainan toto slot dengan beragam karakteristik. Setiap permainan memiliki mekanisme berbeda dan hasil kemenangan tidak dapat {dipastikan|dijamin}.",
+      "key": "review3",
+      "label": "Ulasan 3",
+      "token": "{{review3}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Free spin merupakan salah satu fitur dalam permainan toto slot yang memiliki mekanisme dan ketentuan {berbeda|bervariasi} pada setiap judul. Kemunculan fitur tersebut tidak selalu {menghasilkan|memberikan} maxwin.",
+      "key": "review4",
+      "label": "Ulasan 4",
+      "token": "{{review4}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Keyword slot Thailand dapat {digunakan|dipakai} untuk mencari informasi terkait konsep server dan katalog permainan {brand}. Detail layanan perlu {diperiksa|dicek} agar tidak keliru memahami karakteristik situs dan permainannya.",
+      "key": "review5",
+      "label": "Ulasan 5",
+      "token": "{{review5}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Maxwin merupakan batas {maksimum|terbesar} kemenangan berdasarkan ketentuan masing-masing permainan slot. Popularitas situs maupun dukungan server Thailand tidak {menentukan|memengaruhi} hasil setiap putaran atau free spin.",
+      "key": "review6",
+      "label": "Ulasan 6",
+      "token": "{{review6}}",
       "type": "textarea"
     },
     {

@@ -7,7 +7,7 @@
  * description from the next pool variation when the theme has pools).
  * When a theme has no pool files, the field falls back to the theme
  * manifest default and is never left blank. Covers all three themes:
- * Midas has pools (200 lines each), Vesper and Aurum have none yet.
+ * All three themes have pools now (Vesper and Aurum 200 lines each).
  *
  * Also covers the per-theme pool index (one index across a theme's pools,
  * brand has its own shared index), the wrap to line 1 when a pool is
@@ -89,14 +89,14 @@ check('pools: Midas title pool has 200 lines', midasPools.title.length === 200, 
 check('pools: Midas meta pool has 200 lines', midasPools.meta.length === 200, `${midasPools.meta.length}`)
 check('pools: Midas description pool has 200 lines', midasPools.description.length === 200, `${midasPools.description.length}`)
 check('pools: shared brand pool loads', brand.length > 0, `${brand.length} brands`)
-check('pools: Vesper has no theme pools yet (missing files load empty)',
-  loadThemePool('vesper', 'title').length === 0
-  && loadThemePool('vesper', 'meta-description').length === 0
-  && loadThemePool('vesper', 'deskripsi').length === 0)
-check('pools: Aurum has no theme pools yet (missing files load empty)',
-  loadThemePool('aurum', 'title').length === 0
-  && loadThemePool('aurum', 'meta-description').length === 0
-  && loadThemePool('aurum', 'deskripsi').length === 0)
+check('pools: Vesper theme pools have 200 lines each',
+  loadThemePool('vesper', 'title').length === 200
+  && loadThemePool('vesper', 'meta-description').length === 200
+  && loadThemePool('vesper', 'deskripsi').length === 200)
+check('pools: Aurum theme pools have 200 lines each',
+  loadThemePool('aurum', 'title').length === 200
+  && loadThemePool('aurum', 'meta-description').length === 200
+  && loadThemePool('aurum', 'deskripsi').length === 200)
 
 // --- Pool index: theme pools share one index, brand has its own ---
 // Spins are random, so the index split is proven with fixed lines (no

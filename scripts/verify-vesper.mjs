@@ -10,7 +10,8 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { buildTheme, buildSharedAmp, findUnresolvedManifestTokens } from '../app/utils/buildTheme.ts'
+import { buildTheme, buildSharedAmp, findUnresolvedManifestTokens, applyBrand } from '../app/utils/buildTheme.ts'
+import { spinTextSeeded, slugKeyword } from '../app/utils/copyPool.ts'
 import { buildBot } from '../app/utils/buildBot.ts'
 import { buildOutputsZip } from '../app/utils/zipExport.ts'
 import JSZip from 'jszip'
@@ -75,13 +76,48 @@ check('html: title/H1 use the brand', html.includes('<title>Brand Kamu 🏆 Univ
 && html.includes('>Brand Kamu 🏆 Univer Situs Toto Slot Gacor'))
 check('html: meta description uses the brand',
   html.includes('Brand Kamu adalah situs toto slot yang menyediakan link slot gacor hari ini'))
-check('html: FAQ title + questions use the brand',
-  html.includes('FAQ Brand Kamu (Pertanyaan Umum)')
-  && html.includes('1. Apa sih Brand Kamu itu?')
-  && html.includes('7. Bisa akses Brand Kamu pake HP?'))
-check('html: FAQ answers render (tokenised, unchanged text)',
-  html.includes('merupakan platform toto slot yang menghadirkan berbagai pilihan permainan')
-  && html.includes('Bisa, bro. Brand Kamu dirancang supaya bisa dijelajahi lewat HP'))
+// FAQ title, questions, and answers spin per page from the manifest
+// defaults, so the expected text comes from the real seeded spin.
+const keyword = slugKeyword(settings.slug)
+const spunField = (key, seed) => applyBrand(spinTextSeeded(String(pageState[key]), seed, keyword), 'Brand Kamu')
+const spunFaqTitle = spunField('faq_title', `${settings.slug}:faq_title`)
+const spunFaqQ1 = spunField('faq_q1', `${settings.slug}:faq-1`)
+const spunFaqA1 = spunField('faq_a1', `${settings.slug}:faq-1`)
+const spunFaqQ7 = spunField('faq_q7', `${settings.slug}:faq-7`)
+const spunFaqA7 = spunField('faq_a7', `${settings.slug}:faq-7`)
+check('html: FAQ title + questions spin per page',
+  html.includes(spunFaqTitle) && html.includes(spunFaqQ1) && html.includes(spunFaqQ7))
+check('html: FAQ answers spin per page',
+  html.includes(spunFaqA1) && html.includes(spunFaqA7))
+// Title and H1 share spinGroup title, so they render identically.
+const spunTitle = spunField('title', `${settings.slug}:title`)
+check('html: title and H1 render identically',
+  html.includes(`<title>${spunTitle}</title>`) && (html.split(spunTitle).length - 1) >= 2)
+// Article paragraphs and review quotes are manifest fields now.
+const fieldByKey = key => manifest.fields.find(field => field.key === key)
+check('manifest: 48 fields (39 + 3 article + 6 reviews)',
+  manifest.fields.length === 48, `${manifest.fields.length} fields`)
+check('manifest: title + h1 share spinGroup title',
+  fieldByKey('title')?.spinGroup === 'title' && fieldByKey('h1')?.spinGroup === 'title')
+check('manifest: meta_description spins as longDesc',
+  fieldByKey('meta_description')?.spinGroup === 'longDesc')
+check('manifest: FAQ pairs share one spinGroup each',
+  [1, 2, 3, 4, 5, 6, 7].every(n => fieldByKey(`faq_q${n}`)?.spinGroup === `faq-${n}`
+    && fieldByKey(`faq_a${n}`)?.spinGroup === `faq-${n}`))
+check('manifest: article + review fields are textarea tokens',
+  [1, 2, 3].every(n => fieldByKey(`art_p${n}`)?.type === 'textarea' && fieldByKey(`art_p${n}`)?.token === `{{art_p${n}}}`)
+  && [1, 2, 3, 4, 5, 6].every(n => fieldByKey(`review${n}`)?.type === 'textarea' && fieldByKey(`review${n}`)?.token === `{{review${n}}}`))
+check('template: og:description is the meta description token',
+  template.includes('<meta property="og:description" content="{{meta_description}}">'))
+check('template: article paragraphs and reviews are tokens, hardcode gone',
+  template.includes('{{art_p1}}') && template.includes('{{art_p2}}') && template.includes('{{art_p3}}')
+  && template.includes('{{review1}}') && template.includes('{{review6}}')
+  && !template.includes('Menariknya, koleksi') && !template.includes('merupakan kombinasi kata kunci'))
+const spunArt1 = spunField('art_p1', `${settings.slug}:art_p1`)
+  .split('{{canonical_url}}').join('https://brandkamu.id/toto-4d/')
+check('html: article paragraph spins per page', html.includes(spunArt1))
+check('html: review quote spins per page',
+  html.includes(spunField('review1', `${settings.slug}:review1`)))
 check('html: exactly one popupOverlay, no gacorPopup',
   (html.match(/id="popupOverlay"/g) ?? []).length === 1 && !html.includes('id="gacorPopup"'))
 check('html: popup wiring present (lpgen-popup + Escape + closed report)',
@@ -116,12 +152,12 @@ check('bot: 0 unresolved manifest tokens', findUnresolvedManifestTokens(botHtml,
 check('bot: pink accent (not Midas gold)', botHtml.includes('#e75480') && !botHtml.includes('#b8860b'))
 const faqSection = botHtml.match(/<section id="faq">([\s\S]*?)<\/section>/)?.[1] ?? ''
 check('bot: FAQ section renders (title + 7 Q&A)',
-  botHtml.includes('id="faq"') && botHtml.includes('FAQ Brand Kamu (Pertanyaan Umum)')
+  botHtml.includes('id="faq"') && botHtml.includes(spunFaqTitle)
   && (faqSection.match(/<h3>/g) ?? []).length === 7
-  && faqSection.includes('1. Apa sih Brand Kamu itu?')
-  && faqSection.includes('7. Bisa akses Brand Kamu pake HP?')
-  && faqSection.includes('merupakan platform toto slot yang menghadirkan berbagai pilihan permainan')
-  && faqSection.includes('Bisa, bro. Brand Kamu dirancang supaya bisa dijelajahi lewat HP'))
+  && faqSection.includes(spunFaqQ1)
+  && faqSection.includes(spunFaqQ7)
+  && faqSection.includes(spunFaqA1)
+  && faqSection.includes(spunFaqA7))
 
 // --- Shared AMP fallback for this no-AMP theme ---
 check('shared-amp: 0 unresolved manifest tokens', findUnresolvedManifestTokens(sharedAmpHtml, manifest).length === 0)

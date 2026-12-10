@@ -5,7 +5,7 @@
             <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>{{title}}</title>
-        <meta content="{{brand}} - Apa Itu Slot777? Kenali Slot Gacor Hari Ini Bisa Jadi Kaya!" name="title" />
+        <meta content="{{title}}" name="title" />
         <meta content="{{meta_description}}" name="description" />
         <meta content="id_ID" property="og:locale" />
         <meta content="WEBSITE" property="og:type" />
@@ -1421,13 +1421,13 @@
                     <div class="announcement-container">
         <div data-section="title">
             <i data-icon="announcement" style="--image-src: url(https://dsuown9evwz4y.cloudfront.net/Images/_normad-alph a/dark-gold/desktop/layout/icon-spritee252.png?v=20250528);"></i>
-            Pemberitahuan
+            {{b_offer_title}}
         </div>
         <div data-section="announcements">
             <ul class="announcement-list" id="announcement_list">
-                    <li>Welcome to {{brand}}</li>
-                    <li>Selamat datang di situs {{brand}}, link resmi slot gacor hari ini dengan berbagai pengalaman bermain slot online gampang menang.</li>
-                    <li>Nikmati pengalaman bermain slot yang seru dan menguntungkan.</li>
+                    <li>{{b_offer1}}</li>
+                    <li>{{b_offer2}}</li>
+                    <li>{{b_offer3}}</li>
             </ul>
         </div>
         <div data-section="date">
@@ -1475,7 +1475,7 @@
 
     <div class="popular-game-title-container">
         <div class="container-title">
-            <span>Game Populer</span>
+            <span>{{b_games_title}}</span>
         </div>
         <div class="container-content">
             <div class="game-list">
@@ -1737,12 +1737,12 @@
         <div data-section="left" style="--image-src: url(../dsuown9evwz4y.cloudfront.net/Images/_normad-alpha/blue-magenta/desktop/layout/icon-spritee252.png?v=20250528);">
             <div class="section-title">
                 <i data-icon="play" style="--image-src: url(../dsuown9evwz4y.cloudfront.net/Images/_normad-alpha/blue-magenta/desktop/layout/icon-spritee252.png?v=20250528);"></i>
-                Video Slots Popular
+                {{b_slots_title}}
             </div>
             <div class="jackpot-winners">
         <div class="jackpot-winner-title">
             <i data-icon="trophy" style="--image-src: url(../dsuown9evwz4y.cloudfront.net/Images/_normad-alpha/blue-magenta/desktop/jackpot/trophye252.png?v=20250528);"></i>
-            PEMENANG MESIN SLOT
+            {{b_winners_title}}
         </div>
         <div class="winners-ticker-container">
             <div class="winners-ticker" id="winners_ticker">
@@ -4438,10 +4438,10 @@
                                 <i data-icon="service" style="background-image: url({{asset_base}}Images/_normad-alpha/dark-gold/desktop/layout/icon-spritee252.png);"></i>
                                 <div>
                                     <h3>
-                                        PELAYANAN
+                                        {{b_sec_pelayanan}}
                                     </h3>
                                     <p>
-                                        Keunggulan Pelayanan
+                                        {{b_feat_service}}
                                     </p>
                                 </div>
                             </div>
@@ -4450,7 +4450,7 @@
                                     DEPOSIT
                                 </h4>
                                 <p>
-                                    Rata-Rata Waktu
+                                    {{b_avg_time_label}}
                                 </p>
                                 <div>
                                     <div id="deposit_progress" data-average-time="1.000000000000"></div>
@@ -4461,7 +4461,7 @@
                                     PENARIKAN
                                 </h4>
                                 <p>
-                                    Rata-Rata Waktu
+                                    {{b_avg_time_label}}
                                 </p>
                                 <div>
                                     <div id="withdrawal_progress" data-average-time="5.000000000000"></div>
@@ -4475,10 +4475,10 @@
                                 <i data-icon="product" style="background-image: url({{asset_base}}Images/_normad-alpha/dark-gold/desktop/layout/icon-spritee252.png);"></i>
                                 <div>
                                     <h3>
-                                        PRODUK
+                                        {{b_sec_produk}}
                                     </h3>
                                     <p>
-                                        Keunggulan Produk
+                                        {{b_feat_product}}
                                     </p>
                                 </div>
                             </div>
@@ -4487,7 +4487,7 @@
                                         TARUHAN SLOT
                                     </h4>
                                     <p>
-                                        Penyedia slot online dengan beragam pilihan game menarik yang memudahkan pemain untuk mencapai jackpot
+                                        {{b_info3_value}}
                                     </p>
                                 </div>
                                                         <div class="site-info-description with-seperator">
@@ -4503,7 +4503,7 @@
                                         TARUHAN LIVE KASINO
                                     </h4>
                                     <p>
-                                        Platform Pilihan bagi perusahaan-perusahaan terbaik di dunia, dengan pilihan variasi game terbanyak
+                                        {{b_info5_value}}
                                     </p>
                                 </div>
                                                         <div class="site-info-description with-seperator">
@@ -4511,7 +4511,7 @@
                                         TARUHAN OLAHRAGA
                                     </h4>
                                     <p>
-                                        Sportsbook Gaming Platform Terbaik menawarkan lebih banyak game, odds yang lebih tinggi, dan menyediakan pilihan yang lebih banyak untuk pemain.
+                                        {{b_info6_value}}
                                     </p>
                                 </div>
                         </div>
@@ -4522,10 +4522,10 @@
                                 <i data-icon="help-and-service" style="background-image: url({{asset_base}}Images/_normad-alpha/dark-gold/desktop/layout/icon-spritee252.png);"></i>
                                 <div>
                                     <h3>
-                                        BANTUAN &amp; DUKUNGAN
+                                        {{b_sec_bantuan}}
                                     </h3>
                                     <p>
-                                        Servis Lainnya
+                                        {{b_feat_other}}
                                     </p>
                                 </div>
                             </div>

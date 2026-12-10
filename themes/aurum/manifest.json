@@ -17,14 +17,16 @@
       "key": "title",
       "label": "Judul (title)",
       "token": "{{title}}",
-      "type": "text"
+      "type": "text",
+      "spinGroup": "title"
     },
     {
       "default": "Apa itu Slot777? Yuk bersama {brand} mengenali situs slot gacor hari ini yang memberikan banyak pengalaman bermain slot online yang bisa membawamu mendapatkan kekayaan yang luar biasa. Nikmati pelayanan profesional 24 jam nonstop hanya di situs gacor {brand}.",
       "key": "meta_description",
       "label": "Meta description",
       "token": "{{meta_description}}",
-      "type": "textarea"
+      "type": "textarea",
+      "spinGroup": "longDesc"
     },
     {
       "default": "Apa itu Slot777? Yuk bersama {brand} mengenali situs slot gacor hari ini yang memberikan banyak pengalaman bermain slot online yang bisa membawamu mendapatkan kekayaan yang luar biasa. Nikmati pelayanan profesional 24 jam nonstop hanya di situs gacor {brand}.",
@@ -39,6 +41,28 @@
       "key": "h1",
       "label": "H1",
       "token": "{{h1}}",
+      "type": "text",
+      "spinGroup": "title"
+    },
+    {
+      "default": "{Game|Permainan} Populer",
+      "key": "b_games_title",
+      "label": "Judul Game Populer",
+      "token": "{{b_games_title}}",
+      "type": "text"
+    },
+    {
+      "default": "{Video Slots Popular|Video Slot Populer}",
+      "key": "b_slots_title",
+      "label": "Judul Video Slots",
+      "token": "{{b_slots_title}}",
+      "type": "text"
+    },
+    {
+      "default": "{PEMENANG MESIN SLOT|PEMENANG SLOT}",
+      "key": "b_winners_title",
+      "label": "Judul Pemenang Slot",
+      "token": "{{b_winners_title}}",
       "type": "text"
     },
     {
@@ -133,28 +157,28 @@
       "type": "image"
     },
     {
-      "default": "Pemberitahuan",
+      "default": "{Pemberitahuan|Pengumuman}",
       "key": "b_offer_title",
       "label": "Judul penawaran",
       "token": "{{b_offer_title}}",
       "type": "text"
     },
     {
-      "default": "Welcome to {brand}",
+      "default": "{Welcome to|Selamat datang di} {brand}",
       "key": "b_offer1",
       "label": "Penawaran 1",
       "token": "{{b_offer1}}",
       "type": "text"
     },
     {
-      "default": "Selamat datang di situs {brand}, link resmi slot gacor hari ini dengan berbagai pengalaman bermain slot online gampang menang.",
+      "default": "Selamat datang di situs {brand}, link resmi slot gacor hari ini dengan {berbagai|beragam} pengalaman bermain slot online {gampang menang|mudah menang}.",
       "key": "b_offer2",
       "label": "Penawaran 2",
       "token": "{{b_offer2}}",
       "type": "text"
     },
     {
-      "default": "Nikmati pengalaman bermain slot yang seru dan menguntungkan.",
+      "default": "{Nikmati|Rasakan} pengalaman bermain slot yang {seru|menyenangkan} dan menguntungkan.",
       "key": "b_offer3",
       "label": "Penawaran 3",
       "token": "{{b_offer3}}",
@@ -165,6 +189,55 @@
       "key": "b_info_title",
       "label": "Judul info",
       "token": "{{b_info_title}}",
+      "type": "text"
+    },
+    {
+      "default": "{PELAYANAN|LAYANAN}",
+      "key": "b_sec_pelayanan",
+      "label": "Judul Seksi Pelayanan",
+      "token": "{{b_sec_pelayanan}}",
+      "type": "text"
+    },
+    {
+      "default": "{Keunggulan|Kelebihan} Pelayanan",
+      "key": "b_feat_service",
+      "label": "Deskripsi Keunggulan Pelayanan",
+      "token": "{{b_feat_service}}",
+      "type": "text"
+    },
+    {
+      "default": "{Rata-Rata|Rata-rata} Waktu",
+      "key": "b_avg_time_label",
+      "label": "Label Rata-Rata Waktu",
+      "token": "{{b_avg_time_label}}",
+      "type": "text"
+    },
+    {
+      "default": "{PRODUK|PERMAINAN}",
+      "key": "b_sec_produk",
+      "label": "Judul Seksi Produk",
+      "token": "{{b_sec_produk}}",
+      "type": "text"
+    },
+    {
+      "default": "{Keunggulan|Kelebihan} Produk",
+      "key": "b_feat_product",
+      "label": "Deskripsi Keunggulan Produk",
+      "token": "{{b_feat_product}}",
+      "type": "text"
+    },
+    {
+      "default": "{BANTUAN & DUKUNGAN|PUSAT BANTUAN}",
+      "key": "b_sec_bantuan",
+      "label": "Judul Seksi Bantuan",
+      "token": "{{b_sec_bantuan}}",
+      "type": "text"
+    },
+    {
+      "default": "{Servis|Layanan} Lainnya",
+      "key": "b_feat_other",
+      "label": "Deskripsi Servis Lainnya",
+      "token": "{{b_feat_other}}",
       "type": "text"
     },
     {
@@ -203,7 +276,7 @@
       "type": "text"
     },
     {
-      "default": "Penyedia slot online dengan beragam pilihan game menarik yang memudahkan pemain untuk mencapai jackpot",
+      "default": "Penyedia slot online dengan {beragam|berbagai} pilihan game {menarik|seru} yang memudahkan pemain untuk mencapai jackpot",
       "key": "b_info3_value",
       "label": "Info 3 nilai",
       "token": "{{b_info3_value}}",
@@ -231,7 +304,7 @@
       "type": "text"
     },
     {
-      "default": "Platform Pilihan bagi perusahaan-perusahaan terbaik di dunia, dengan pilihan variasi game terbanyak",
+      "default": "Platform {Pilihan|Terbaik} bagi perusahaan-perusahaan terbaik di dunia, dengan pilihan variasi game {terbanyak|paling banyak}",
       "key": "b_info5_value",
       "label": "Info 5 nilai",
       "token": "{{b_info5_value}}",
@@ -245,7 +318,7 @@
       "type": "text"
     },
     {
-      "default": "Sportsbook Gaming Platform Terbaik menawarkan lebih banyak game, odds yang lebih tinggi, dan menyediakan pilihan yang lebih banyak untuk pemain.",
+      "default": "Sportsbook Gaming Platform {Terbaik|Pilihan} menawarkan lebih banyak game, odds yang {lebih tinggi|tinggi}, dan menyediakan pilihan yang lebih banyak untuk pemain.",
       "key": "b_info6_value",
       "label": "Info 6 nilai",
       "token": "{{b_info6_value}}",

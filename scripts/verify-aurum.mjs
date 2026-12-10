@@ -10,7 +10,8 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { buildTheme, buildSharedAmp, findUnresolvedManifestTokens } from '../app/utils/buildTheme.ts'
+import { buildTheme, buildSharedAmp, findUnresolvedManifestTokens, applyBrand } from '../app/utils/buildTheme.ts'
+import { spinTextSeeded, slugKeyword } from '../app/utils/copyPool.ts'
 import { buildBot } from '../app/utils/buildBot.ts'
 import { buildOutputsZip } from '../app/utils/zipExport.ts'
 import JSZip from 'jszip'
@@ -75,9 +76,58 @@ check('html: title/H1 use the brand', html.includes('<title>Brand Kamu - Apa Itu
 && html.includes('>Brand Kamu - Apa Itu Slot777? Kenali Slot Gacor Hari Ini Bisa Jadi Kaya!</h1>'))
 check('html: meta description uses the brand',
   html.includes('Apa itu Slot777? Yuk bersama Brand Kamu mengenali situs slot gacor hari ini'))
-check('html: announcements use the brand',
-  html.includes('Welcome to Brand Kamu')
-  && html.includes('Selamat datang di situs Brand Kamu, link resmi slot gacor hari ini'))
+// Announcements spin per page from the manifest defaults, so the
+// expected text comes from the real seeded spin.
+const keyword = slugKeyword(settings.slug)
+const spunField = (key, seed) => applyBrand(spinTextSeeded(String(pageState[key]), seed, keyword), 'Brand Kamu')
+const spunOfferTitle = spunField('b_offer_title', `${settings.slug}:b_offer_title`)
+const spunOffer1 = spunField('b_offer1', `${settings.slug}:b_offer1`)
+const spunOffer2 = spunField('b_offer2', `${settings.slug}:b_offer2`)
+const spunOffer3 = spunField('b_offer3', `${settings.slug}:b_offer3`)
+check('html: announcements spin per page',
+  html.includes(spunOffer1)
+  && html.includes(spunOffer2)
+  && html.includes(spunOffer3))
+check('html: announcement heading spins per page', html.includes(spunOfferTitle))
+// Title and H1 share spinGroup title, so they render identically.
+const spunTitle = spunField('title', `${settings.slug}:title`)
+check('html: title and H1 render identically',
+  html.includes(`<title>${spunTitle}</title>`) && (html.split(spunTitle).length - 1) >= 2)
+// Section titles and info copy are manifest fields now.
+const fieldByKey = key => manifest.fields.find(field => field.key === key)
+check('manifest: 52 fields (42 + 10 section labels)',
+  manifest.fields.length === 52, `${manifest.fields.length} fields`)
+check('manifest: title + h1 share spinGroup title',
+  fieldByKey('title')?.spinGroup === 'title' && fieldByKey('h1')?.spinGroup === 'title')
+check('manifest: meta_description spins as longDesc',
+  fieldByKey('meta_description')?.spinGroup === 'longDesc')
+const newSectionFields = ['b_games_title', 'b_slots_title', 'b_winners_title', 'b_sec_pelayanan',
+  'b_feat_service', 'b_avg_time_label', 'b_sec_produk', 'b_feat_product', 'b_sec_bantuan', 'b_feat_other']
+check('manifest: section label fields are text tokens',
+  newSectionFields.every(key => fieldByKey(key)?.type === 'text' && fieldByKey(key)?.token === `{{${key}}}`))
+check('template: meta title is the title token',
+  template.includes('<meta content="{{title}}" name="title" />'))
+check('template: announcements are offer tokens, hardcode gone',
+  template.includes('{{b_offer_title}}') && template.includes('{{b_offer1}}')
+  && template.includes('{{b_offer2}}') && template.includes('{{b_offer3}}')
+  && !template.includes('Welcome to {{brand}}') && !template.includes('Pemberitahuan\n'))
+check('template: section titles are tokens, hardcode gone',
+  newSectionFields.every(key => template.includes(`{{${key}}}`))
+  && !template.includes('<span>Game Populer</span>') && !template.includes('Video Slots Popular')
+  && !template.includes('PEMENANG MESIN SLOT'))
+check('template: info h4 labels stay hardcoded (ALL-CAPS, bot labels are title-case)',
+  ['DEPOSIT', 'PENARIKAN', 'TARUHAN SLOT', 'TARUHAN TOGEL', 'TARUHAN LIVE KASINO', 'TARUHAN OLAHRAGA']
+    .every(label => template.includes(label)))
+check('template: b_info4_value stays hardcoded (template perusahan vs manifest perusahaan)',
+  template.includes('perusahan'))
+check('html: section titles spin per page',
+  html.includes(spunField('b_games_title', `${settings.slug}:b_games_title`))
+  && html.includes(spunField('b_slots_title', `${settings.slug}:b_slots_title`))
+  && html.includes(spunField('b_winners_title', `${settings.slug}:b_winners_title`)))
+check('html: info values spin per page',
+  html.includes(spunField('b_info3_value', `${settings.slug}:b_info3_value`))
+  && html.includes(spunField('b_info5_value', `${settings.slug}:b_info5_value`))
+  && html.includes(spunField('b_info6_value', `${settings.slug}:b_info6_value`)))
 check('html: login/register buttons use the placeholder URLs',
   html.includes('href="https://example.com/login"') && html.includes('href="https://example.com/daftar"'))
 check('html: login/register button labels from the template',
@@ -135,9 +185,9 @@ check('bot: info section renders (Deposit + Penarikan + 4 products)',
   && infoSection.includes('Taruhan Olahraga'))
 const offerSection = botHtml.match(/<section id="pilihan">([\s\S]*?)<\/section>/)?.[1] ?? ''
 check('bot: offers section renders the 3 announcements',
-  botHtml.includes('id="pilihan"') && botHtml.includes('Pemberitahuan')
-  && offerSection.includes('Welcome to Brand Kamu')
-  && offerSection.includes('Selamat datang di situs Brand Kamu'))
+  botHtml.includes('id="pilihan"') && offerSection.includes(spunOfferTitle)
+  && offerSection.includes(spunOffer1)
+  && offerSection.includes(spunOffer2))
 const gamesSection = botHtml.match(/<section id="permainan">([\s\S]*?)<\/section>/)?.[1] ?? ''
 check('bot: games section renders 6 representative games',
   botHtml.includes('id="permainan"') && (gamesSection.match(/<figure>/g) ?? []).length === 6

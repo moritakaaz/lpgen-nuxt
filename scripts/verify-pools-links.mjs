@@ -195,8 +195,8 @@ check('fix1: Midas declares 58 fields with a description field',
   manifest.fields.length === 58 && midasDesc?.label === 'Deskripsi'
   && midasDesc?.token === '{{description}}' && midasDesc?.type === 'textarea',
   `${manifest.fields.length} fields`)
-check('fix1: Vesper declares 39 fields with a description field',
-  vesperManifest.fields.length === 39 && vesperDesc?.label === 'Deskripsi'
+check('fix1: Vesper declares 48 fields with a description field',
+  vesperManifest.fields.length === 48 && vesperDesc?.label === 'Deskripsi'
   && vesperDesc?.token === '{{description}}' && vesperDesc?.type === 'textarea',
   `${vesperManifest.fields.length} fields`)
 check('fix1: description sits right after meta_description in both manifests',
@@ -482,7 +482,7 @@ const faqPages = faqSlugs.map((slug) => {
   const faqHtml = buildTheme(vesperTemplate, vesperManifest, faqState, pageSettings)
   const faqBot = buildBot(vesperBot, vesperManifest, faqState, pageSettings)
   const pick = doc => doc.match(/merupakan platform (terbaik|terpercaya|paling gacor|paling mantap|paling cuan) untuk [a-z0-9 ]+\./)?.[0] ?? ''
-  const expected = spinTextSeeded(faqAnswerLine, `${slug}:faq_a1`, slugKeyword(slug))
+  const expected = spinTextSeeded(faqAnswerLine, `${slug}:faq-1`, slugKeyword(slug))
     .replace('{brand}', 'BAJAWATOTO')
   return { slug, lp: pick(faqHtml), bot: pick(faqBot), expected: expected.match(/merupakan platform [^.]*\./)?.[0] ?? '' }
 })
