@@ -59,12 +59,15 @@ check('pools: 210 brand variants', pools.brand.length === 210, `${pools.brand.le
 check('pools: BOM stripped from the first line', !pools.title[0].startsWith('\uFEFF') && !pools.brand[0].startsWith('\uFEFF'))
 check('pools: no empty lines kept', Object.values(pools).every(lines => lines.every(line => line !== '')))
 check('pools: brands are the owner brands', pools.brand.includes('MANCINGDFUIT') && pools.brand.includes('ROBOPRAGMA'))
-// Every Midas line carries 2 to 4 spintax groups, and no line repeats
-// another line in its file.
+// Midas lines carry spintax groups within the per-file range. Title lines
+// are short, meta and description lines are denser after the enrichments.
+// No line repeats another line in its file.
 const spintaxGroups = line => (line.match(/\{[^{}]*\|[^{}]*\}/g) ?? []).length
+const groupRange = { title: [2, 6], meta: [10, 20], description: [12, 20] }
 for (const key of ['title', 'meta', 'description']) {
-  check(`pools: Midas ${key} lines carry 2 to 4 spintax groups each`,
-    pools[key].every(line => spintaxGroups(line) >= 2 && spintaxGroups(line) <= 4),
+  const [min, max] = groupRange[key]
+  check(`pools: Midas ${key} lines carry ${min} to ${max} spintax groups each`,
+    pools[key].every(line => spintaxGroups(line) >= min && spintaxGroups(line) <= max),
     `min ${Math.min(...pools[key].map(spintaxGroups))}, max ${Math.max(...pools[key].map(spintaxGroups))}`)
   check(`pools: no duplicate ${key} lines`, new Set(pools[key]).size === pools[key].length)
 }
