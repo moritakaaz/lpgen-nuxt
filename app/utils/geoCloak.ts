@@ -151,11 +151,12 @@ export interface HtaccessOptions {
 }
 
 // Full .htaccess for the outputs/ root, generated from the current
-// settings: geo blocking, mobile AMP redirect, cloaking, then the folder
-// rewrite rules. Change a setting and the generated file changes with it.
-// The rewrite rules come last on purpose: the redirect rules above are
-// [R=302,L] and stop processing, so a redirect always fires before the
-// request is rewritten to its deployed file location.
+// settings: geo blocking, mobile AMP redirect, cloaking, trailing slash
+// redirect, then the folder rewrite rules. Change a setting and the
+// generated file changes with it. The rewrite rules come last on
+// purpose: the redirect rules above are [R=302,L] and stop processing,
+// so a redirect always fires before the request is rewritten to its
+// deployed file location.
 export function buildHtaccess(opts: HtaccessOptions): string {
   const lines: string[] = [
     '# LPGen .htaccess — auto-generated from the current editor settings.',
@@ -185,9 +186,39 @@ export function buildHtaccess(opts: HtaccessOptions): string {
   } else {
     lines.push('# Cloaking off')
   }
+  // Trailing slash redirect. A slash-less clean URL that maps to a
+  // deployed directory would otherwise be rewritten to the folder path
+  // first, and Apache DirectorySlash then redirects to the deployed
+  // path with the slash added, exposing the folder in the address bar.
+  // Redirect the clean URL to its slashed version first, before any
+  // rewrite runs. Only foldered pages need this: without a folder
+  // there is no deployed path to expose.
+  const foldered = opts.pages.filter(page => normalizeFolder(page.folder))
+  if (foldered.length > 0) {
+    lines.push('', '# Trailing slash: redirect the clean URL without a slash to the slashed')
+    lines.push('# version first. Without this, Apache DirectorySlash redirects to the')
+    lines.push('# real deployment path and exposes the folder in the address bar.')
+    const seen = new Set<string>()
+    for (const page of foldered) {
+      const ampPath = String(page.ampPath || 'amp').replace(/^\/+|\/+$/g, '') || 'amp'
+      const underSlugDir = `${page.slug}/${ampPath}`
+      // An external AMP lives on another domain, so no directory for
+      // it exists here and it needs no redirect. A custom same-domain
+      // AMP has its own directory; otherwise the AMP lives under the
+      // slug, so its directory gets a redirect too.
+      const ampDir = isAbsoluteHttpUrl(page.ampTarget ?? '')
+        ? ''
+        : (page.ampDir && page.ampDir !== underSlugDir ? page.ampDir : underSlugDir)
+      for (const dir of [page.slug, ampDir]) {
+        if (dir && !seen.has(dir)) {
+          seen.add(dir)
+          lines.push(`RewriteRule ^${dir}$ /${dir}/ [R=301,L]`)
+        }
+      }
+    }
+  }
   lines.push('', '# Custom deployment path: map the clean slug URL to the')
   lines.push('# deployed file location. The URL stays slug only.')
-  const foldered = opts.pages.filter(page => normalizeFolder(page.folder))
   if (foldered.length === 0) {
     lines.push('# No custom deployment folders')
   } else {

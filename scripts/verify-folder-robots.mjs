@@ -102,6 +102,35 @@ const memekRe = memekPattern ? new RegExp(memekPattern) : null
 check('htaccess: mobile redirect target resolves through AMP rewrite', htRoot.includes('RewriteRule ^rootamp/?$ /memek/ [R=302,L]') && memekRe !== null && memekRe.test('memek') && memekRe.test('memek/') && !memekRe.test('memek123'))
 const htNoFolder = buildHtaccess({ geoMode: 'off', geoCountries: [], cloakOn: false, cloakUrl: '', mobileAmpOn: false, pages: [{ slug: 'toto-4d', ampPath: 'amp' }] })
 check('htaccess: no folder means no rewrite rules', htNoFolder.includes('# No custom deployment folders') && !htNoFolder.includes('RewriteRule'))
+// Trailing slash redirect: a slash-less clean URL that maps to a
+// deployed directory must 301 to its slashed version before any
+// rewrite runs, or Apache DirectorySlash exposes the folder path.
+// The `ht` setup above has order (foldered, under-slug AMP) and
+// toto-4d (folder-less), so only order gets the redirects.
+check('htaccess: trailing slash redirect for foldered slug', ht.includes('RewriteRule ^order$ /order/ [R=301,L]'))
+check('htaccess: trailing slash redirect for under-slug AMP', ht.includes('RewriteRule ^order/amp$ /order/amp/ [R=301,L]'))
+check('htaccess: no trailing slash redirect for folder-less page', !ht.includes('RewriteRule ^toto-4d$ /toto-4d/'))
+check('htaccess: trailing slash redirects come before rewrites', ht.indexOf('RewriteRule ^order$ /order/ [R=301,L]') !== -1 && ht.indexOf('RewriteRule ^order$ /order/ [R=301,L]') < ht.indexOf('RewriteRule ^order(/.*)?$ /promo/order$1 [L]'))
+// The root-level AMP setup: rootamp and its custom AMP dir memek get
+// redirects, but no under-slug AMP redirect for rootamp.
+check('htaccess: trailing slash redirect for custom AMP dir', htRoot.includes('RewriteRule ^memek$ /memek/ [R=301,L]'))
+check('htaccess: trailing slash redirect for root AMP page slug', htRoot.includes('RewriteRule ^rootamp$ /rootamp/ [R=301,L]'))
+check('htaccess: no under-slug AMP redirect for custom AMP page', !htRoot.includes('RewriteRule ^rootamp/amp$'))
+check('htaccess: no folder means no trailing slash redirects', !htNoFolder.includes('[R=301,L]'))
+// External AMP: the AMP lives on another domain, so no directory for
+// it exists here and it gets no redirect; the page slug still does.
+const htExt = buildHtaccess({ geoMode: 'off', geoCountries: [], cloakOn: false, cloakUrl: '', mobileAmpOn: false, pages: [{ slug: 'order', folder: 'promo', ampPath: 'amp', ampTarget: 'https://amp.contoh.id/x/', ampDir: 'order/amp' }] })
+check('htaccess: external AMP gets no trailing slash redirect', htExt.includes('RewriteRule ^order$ /order/ [R=301,L]') && !htExt.includes('RewriteRule ^order/amp$'))
+// Duplicate dirs are emitted once: a custom AMP dir that equals
+// another page's slug shares one redirect with that page.
+const htDup = buildHtaccess({ geoMode: 'off', geoCountries: [], cloakOn: false, cloakUrl: '', mobileAmpOn: false, pages: [{ slug: 'faq', folder: 'promo', ampPath: 'amp', ampTarget: '/slot/', ampDir: 'slot' }, { slug: 'slot', folder: 'promo', ampPath: 'amp' }] })
+check('htaccess: duplicate trailing slash redirect emitted once', htDup.split('\n').filter(l => l === 'RewriteRule ^slot$ /slot/ [R=301,L]').length === 1 && htDup.includes('RewriteRule ^faq$ /faq/ [R=301,L]'))
+// DIAN's live setup: 3 foldered pages with custom AMP dirs. The
+// generator must emit exactly these 6 redirects, before the rewrites.
+const htDian = buildHtaccess({ geoMode: 'off', geoCountries: [], cloakOn: false, cloakUrl: '', mobileAmpOn: true, pages: [{ slug: 'contact-us', folder: 'wp-content/directions', ampPath: 'amp', ampTarget: '/public/', ampDir: 'public' }, { slug: 'layanan', folder: 'wp-content/directions', ampPath: 'amp', ampTarget: '/slot/', ampDir: 'slot' }, { slug: 'about-us', folder: 'wp-content/directions', ampPath: 'amp', ampTarget: '/mistral/', ampDir: 'mistral' }] })
+const dianRules = ['RewriteRule ^contact-us$ /contact-us/ [R=301,L]', 'RewriteRule ^public$ /public/ [R=301,L]', 'RewriteRule ^layanan$ /layanan/ [R=301,L]', 'RewriteRule ^slot$ /slot/ [R=301,L]', 'RewriteRule ^about-us$ /about-us/ [R=301,L]', 'RewriteRule ^mistral$ /mistral/ [R=301,L]']
+check('htaccess: DIAN setup has all 6 trailing slash redirects', dianRules.every(r => htDian.includes(r)), htDian.split('\n').filter(l => l.includes('[R=301,L]')).join(', '))
+check('htaccess: DIAN redirects come before deployment rewrites', dianRules.every(r => htDian.indexOf(r) !== -1 && htDian.indexOf(r) < htDian.indexOf('RewriteRule ^contact-us(/.*)?$ /wp-content/directions/contact-us$1 [L]')))
 const htOld = buildHtaccess({ geoMode: 'block', geoCountries: ['ID'], cloakOn: false, cloakUrl: '', mobileAmpOn: true, pages: [{ slug: 'toto-4d', ampPath: 'amp' }] })
 check('htaccess: no-path pages still work', htOld.includes('RewriteRule ^toto-4d/?$ /toto-4d/amp/ [R=302,L]'))
 
