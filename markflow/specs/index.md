@@ -65,5 +65,7 @@ Add one row per spec. Write the file name in the File column. Doctor checks the 
 | 49 | TBD | Aurum charset fix | Done |
 | 50 | TBD | Editor cleanup | Done |
 | 51 | TBD | AMP URL fix | Done |
+| 52 | TBD | Trailing slash redirects in generated .htaccess | Done |
+| 53 | TBD | Delete last page and delete all | Done |
 
-Note. Every spec above marked Done is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 50 of 50 checks. `scripts/verify-midas.mjs` passes 120 of 120 checks. `scripts/verify-vesper.mjs` passes 63 of 63 checks. `scripts/verify-aurum.mjs` passes 66 of 66 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 74 of 74 checks. `scripts/verify-amp-accent.mjs` passes 102 of 102 checks. `scripts/verify-array.mjs` passes 62 of 62 checks. `scripts/verify-per-page-theme.mjs` passes 44 of 44 checks. `scripts/verify-amp-url.mjs` passes 32 of 32 checks.
+Note. Every spec above marked Done is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 50 of 50 checks. `scripts/verify-midas.mjs` passes 120 of 120 checks. `scripts/verify-vesper.mjs` passes 63 of 63 checks. `scripts/verify-aurum.mjs` passes 66 of 66 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-folder-robots.mjs` passes 86 of 86 checks. `scripts/verify-amp-accent.mjs` passes 102 of 102 checks. `scripts/verify-array.mjs` passes 62 of 62 checks. `scripts/verify-per-page-theme.mjs` passes 44 of 44 checks. `scripts/verify-amp-url.mjs` passes 32 of 32 checks. `scripts/verify-delete-pages.mjs` passes 33 of 33 checks.

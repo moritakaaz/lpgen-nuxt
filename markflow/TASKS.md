@@ -33,7 +33,7 @@ Do not read when. You only need one spec. Open that spec directly instead.
 - Google Analytics field. A gtag ID field in the SEO tab. Empty means the analytics block is omitted from the built AMP. Status. Done.
 - Bun migration. The project uses Bun with bun.lock. Status. Done.
 - Markflow init. Docs started with the minimal template. Status. Done.
-- Add and delete page. Pages are added from manifest defaults and deleted with a two step confirm. Status. Done.
+- Add and delete page. Pages are added from manifest defaults and deleted with a two step confirm. Status. Done. Amended 2026-12-10. The last page can be deleted, and a Hapus semua button deletes all pages with the same two step confirm. A 0-page list is allowed, so Array can start from 0 pages.
 - Draft persistence. Edits autosave to localStorage with a backup copy. Status. Done.
 - Geo blocking and cloaking. Region blocking by country code and a human redirect. Status. Done.
 - Sitemap generator. A global sitemap plus a sitemap per page. Status. Done.
@@ -83,3 +83,6 @@ Do not read when. You only need one spec. Open that spec directly instead.
 - Per-page theme. Each page keeps its own theme. The Desain picker changes only the active page. Switching pages syncs the picker, the field lists, and the preview. The ZIP builds each page with its own theme and shares one outputs/assets folder. Status. Done.
 - Aurum charset fix. The Aurum template declares UTF-8 as the first element in head. Brand emoji no longer renders as mojibake. Status. Done.
 - Markflow docs sync 2026-12-10. PRD, architecture, tasks, and specs match the current code. Status. Done.
+- Trailing slash redirects in generated .htaccess. buildHtaccess emits a 301 redirect for each foldered page slug and AMP directory before the deployment rewrite rules. Without it, Apache DirectorySlash redirected a slash-less clean URL to the deployed folder path and exposed the folder in the address bar. Verified live on ideas.or.id/contact-us. Commit ae3e36b. Status. Done.
+- Delete last page and delete all. The last page can be deleted. A Hapus semua button in the Halaman card deletes all pages with a two step confirm. At 0 pages the preview shows an empty message, the field panels show an empty card, the Array tab stays available, and exports are blocked with a Belum ada halaman message. A saved empty pages list loads as 0 pages. Commit fbaa00f. Status. Done.
+- Markflow docs re-sync 2026-12-10. Trailing slash redirects and delete last page and delete all are now in the docs. PRD, architecture, tasks, and specs match the current code. Status. Done.
