@@ -12,7 +12,7 @@ Do not read when. You only need one specific spec. Open that spec directly inste
 - `specs/_template.md`. Template for a new spec.
 - `TASKS.md`. Active work and progress.
 
-Synced 2026-12-10. PRD, architecture, tasks, and specs match the current code.
+Synced 2026-12-11. PRD, architecture, tasks, and specs match the current code.
 
 ## Docs not started yet
 

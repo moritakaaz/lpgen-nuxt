@@ -111,7 +111,7 @@ try {
   await page.setContent(html, { waitUntil: 'domcontentloaded' })
   await new Promise(r => setTimeout(r, 500))
   const probe = await page.evaluate(() => ({
-    midas: document.body.textContent.includes('Judul 200'),
+    midas: document.body.textContent.includes('Judul 220'),
     vesperMissing: document.body.textContent.includes('Pool Vesper belum ada'),
     brand: document.body.textContent.includes('Brand (bersama): 210 variasi')
   }))
@@ -119,7 +119,7 @@ try {
     console.log(`FAIL  pool status card renders Midas counts, Vesper missing note, brand count — ${JSON.stringify(probe)}`)
     process.exit(1)
   }
-  console.log('PASS  pool status card renders Midas 200/200/200, Vesper/Aurum missing, brand 210')
+  console.log('PASS  pool status card renders Midas 220/220/220, Vesper/Aurum missing, brand 210')
   await page.screenshot({ path: `${root}shot-array-pools.png` })
   console.log('wrote shot-array-pools.png')
 } finally {
