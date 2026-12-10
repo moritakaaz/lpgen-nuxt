@@ -2,9 +2,10 @@
  * Verify the Vesper and Aurum per-theme copy pools: each theme keeps its
  * own title, meta description, and description pools under
  * /pools/<theme>/, 200 lines each, one topical set per line number, 2-4
- * spintax groups per line. Checks file shape, spin behaviour, and that a
- * page built from the spun pool values renders the same copy in the human
- * LP and the shared AMP fallback.
+ * spintax groups per line, and title lines that spin to at least 13 words
+ * at minimum. Checks file shape, spin behaviour, and that a page built
+ * from the spun pool values renders the same copy in the human LP and the
+ * shared AMP fallback.
  *
  * Usage: node scripts/verify-theme-pools.mjs
  */
@@ -21,6 +22,12 @@ const check = (name, ok, detail = '') => {
 }
 
 const groupCount = line => (line.match(/\{[^{}]*\|[^{}]*\}/g) ?? []).length
+// Title rule: minimum spun word count. Each {a|b} group contributes its
+// fewest-word option, {brand} counts as 1 word, a token that is pure
+// punctuation (':' after {brand}, '-', the trophy emoji) counts as 0.
+const wordCount = text => text.split(/\s+/).filter(t => /[A-Za-z0-9]/.test(t)).length
+const minSpunWords = line => wordCount(line.replace(/\{([^{}]*)\}/g, (_m, g) =>
+  g.split('|').reduce((a, b) => (wordCount(a) <= wordCount(b) ? a : b))))
 // A spun line is clean when the only braces left are the {brand}
 // placeholder and {{...}} template tokens. hasUnresolvedSpintax flags
 // any single-brace group, so strip those two forms first.
@@ -97,6 +104,11 @@ for (const [theme, spec] of Object.entries(THEMES)) {
     const groups = lines[key].map(groupCount)
     check(`${theme}: ${key} pool lines carry 2-4 spintax groups`,
       groups.every(n => n >= 2 && n <= 4), `min ${Math.min(...groups)}, max ${Math.max(...groups)}`)
+    if (key === 'title') {
+      check(`${theme}: title pool lines spin to at least 13 words`,
+        lines.title.every(line => minSpunWords(line) >= 13),
+        `min ${Math.min(...lines.title.map(minSpunWords))} words`)
+    }
     check(`${theme}: ${key} pool lines all carry {brand}`,
       lines[key].every(line => line.includes('{brand}')))
     check(`${theme}: ${key} pool line 1 is the theme original`,

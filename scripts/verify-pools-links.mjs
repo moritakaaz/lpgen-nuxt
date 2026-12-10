@@ -63,6 +63,13 @@ check('pools: brands are the owner brands', pools.brand.includes('MANCINGDFUIT')
 // are short, meta and description lines are denser after the enrichments.
 // No line repeats another line in its file.
 const spintaxGroups = line => (line.match(/\{[^{}]*\|[^{}]*\}/g) ?? []).length
+// Title rule: every title line spins to at least 13 words at minimum.
+// Each {a|b} group contributes its fewest-word option, {brand} counts as
+// 1 word, a token that is pure punctuation (':' after {brand}, '-', the
+// trophy emoji) counts as 0.
+const wordCount = text => text.split(/\s+/).filter(t => /[A-Za-z0-9]/.test(t)).length
+const minSpunWords = line => wordCount(line.replace(/\{([^{}]*)\}/g, (_m, g) =>
+  g.split('|').reduce((a, b) => (wordCount(a) <= wordCount(b) ? a : b))))
 const groupRange = { title: [2, 6], meta: [10, 20], description: [12, 20] }
 for (const key of ['title', 'meta', 'description']) {
   const [min, max] = groupRange[key]
@@ -71,6 +78,9 @@ for (const key of ['title', 'meta', 'description']) {
     `min ${Math.min(...pools[key].map(spintaxGroups))}, max ${Math.max(...pools[key].map(spintaxGroups))}`)
   check(`pools: no duplicate ${key} lines`, new Set(pools[key]).size === pools[key].length)
 }
+check('pools: every Midas title line spins to at least 13 words',
+  pools.title.every(line => minSpunWords(line) >= 13),
+  `min ${Math.min(...pools.title.map(minSpunWords))} words`)
 
 // --- Spintax engine ---
 check('spintax: plain text is unchanged', spinText('no spintax here') === 'no spintax here')
