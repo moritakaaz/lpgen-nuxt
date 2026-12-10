@@ -178,7 +178,7 @@ check('editor: setActivePageTheme resets only the active page', /function setAct
 check('editor: draft saves the per-page theme', editor.includes('theme: page.theme'))
 check('editor: draft load reads the stored theme with fallback', editor.includes('resolvePageThemeSlug(entry.theme, fallbackTheme'))
 check('editor: switching pages syncs the theme', editor.includes('activeThemeSlug.value = themeSlugOf(entry)'))
-check('editor: new pages inherit the active theme', editor.includes('theme: activeThemeSlug.value'))
+check('editor: new pages inherit the active theme', /const themeSlug = \(entry\?\.theme && themeBySlug\(entry\.theme\)\) \? entry\.theme : activeThemeSlug\.value/.test(editor))
 check('editor: ZIP pages carry their theme', editor.includes('theme: themeSlugOf(page)'))
 check('editor: ZIP passes per-theme content', editor.includes('themes: themeContents'))
 check('editor: theme change reloads the theme documents', /watch\(activeThemeSlug, \(\) => \{\n\s*loadThemeContent\(\)\n\}\)/.test(editor))

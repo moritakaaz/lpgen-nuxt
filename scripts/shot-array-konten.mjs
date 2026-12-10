@@ -1,9 +1,9 @@
 /**
  * Screenshot proof for the Array fix: the Konten tab of an Array-created
  * page, BEFORE (sparse state, most fields empty) vs AFTER (merged over the
- * manifest defaults, all fields filled). Uses DIAN's pool setup (title/meta/
- * description pools empty, brand/image loaded) and the REAL utils
- * (previewArrayPages, mergePageState, fieldByKey), one row per theme.
+ * manifest defaults, all fields filled). Uses DIAN's pool setup (theme
+ * pools empty, brand loaded) and the REAL utils (previewArrayPages,
+ * mergePageState, fieldByKey), one row per theme.
  * The Konten card is staged (same pattern as shot-theme-cards.mjs): the
  * sandboxed browser cannot hydrate the live editor, so the card mirrors
  * index.vue's Konten rendering (label + input per field) with the real
@@ -29,18 +29,16 @@ function loadPool(name) {
     return []
   }
 }
-// DIAN's setup: title/meta/description pools empty.
+// DIAN's setup: theme pools empty, brand loaded.
 const pools = {
   title: [],
   meta: [],
   description: [],
-  brand: loadPool('210-brand.txt'),
-  image: loadPool('gambar.txt')
+  brand: loadPool('210-brand.txt')
 }
 
 function sparseArrayState(manifest, row) {
   const descField = fieldByKey(manifest, 'description') ?? fieldByKey(manifest, 'deskripsi')
-  const heroField = fieldByKey(manifest, 'hero_image_url')
   const h1Field = fieldByKey(manifest, 'h1')
   const state = { title: row.title }
   if (h1Field) {
@@ -52,13 +50,10 @@ function sparseArrayState(manifest, row) {
   if (row.description && descField) {
     state[descField.key] = row.description
   }
-  if (row.image && heroField) {
-    state.hero_image_url = row.image
-  }
   return state
 }
 
-const rows = previewArrayPages(pools, parseArrayText(phrase), 0, true, 'Brand Kamu')
+const rows = previewArrayPages(pools, parseArrayText(phrase), 0, 0, 'Brand Kamu')
 const row = rows[0]
 const shownKeys = ['title', 'meta_description', 'description', 'h1', 'button1_text', 'button2_text', 'button1_url', 'button2_url']
 

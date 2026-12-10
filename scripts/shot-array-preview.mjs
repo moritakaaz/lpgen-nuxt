@@ -6,8 +6,8 @@
  * gated on the active tab, so SSR never renders it either. This script
  * follows the staged-card precedent from shot-folder-robots.mjs: it builds
  * the preview rows with the REAL previewArrayPages helper and the REAL
- * 300-line pools, then renders them into the same table markup the editor
- * uses (same classes, same "Preview spin" heading, same "Spin ulang"
+ * Midas 200-line pools, then renders them into the same table markup the
+ * editor uses (same classes, same "Preview spin" heading, same "Spin ulang"
  * button, same "H1 mengikuti judul" note), and screenshots it.
  *
  * Usage: node scripts/shot-array-preview.mjs
@@ -20,14 +20,13 @@ import { parsePoolText, previewArrayPages } from '../app/utils/copyPool.ts'
 const root = new URL('..', import.meta.url).pathname
 
 const pools = {
-  title: parsePoolText(readFileSync(`${root}public/pools/300-title.txt`, 'utf8')),
-  meta: parsePoolText(readFileSync(`${root}public/pools/300-meta-description.txt`, 'utf8')),
-  description: parsePoolText(readFileSync(`${root}public/pools/300-deskripsi.txt`, 'utf8')),
-  brand: parsePoolText(readFileSync(`${root}public/pools/210-brand.txt`, 'utf8')),
-  image: parsePoolText(readFileSync(`${root}public/pools/gambar.txt`, 'utf8'))
+  title: parsePoolText(readFileSync(`${root}public/pools/midas/midas-title.txt`, 'utf8')),
+  meta: parsePoolText(readFileSync(`${root}public/pools/midas/midas-meta-description.txt`, 'utf8')),
+  description: parsePoolText(readFileSync(`${root}public/pools/midas/midas-deskripsi.txt`, 'utf8')),
+  brand: parsePoolText(readFileSync(`${root}public/pools/210-brand.txt`, 'utf8'))
 }
 const phrases = ['toto 4d', 'slot gacor hari ini', 'toto macau', 'link alternatif', 'situs toto']
-const rows = previewArrayPages(pools, phrases, 0, true, 'BAJAWATOTO')
+const rows = previewArrayPages(pools, phrases, 0, 0, 'BAJAWATOTO')
 
 const escapeHtml = value => value
   .replace(/&/g, '&amp;')
@@ -40,7 +39,7 @@ const rowsHtml = rows.map(row => `
                             <td class="px-2 py-1">${escapeHtml(row.phrase)}</td>
                             <td class="px-2 py-1">${escapeHtml(row.title)}</td>
                             <td class="whitespace-nowrap px-2 py-1">${escapeHtml(row.brand)}</td>
-                            <td class="max-w-40 truncate px-2 py-1 text-muted">${escapeHtml(row.image || '—')}</td>
+                            <td class="whitespace-nowrap px-2 py-1 text-muted">Midas</td>
                           </tr>`).join('')
 
 const html = `<!DOCTYPE html>
@@ -70,7 +69,7 @@ const html = `<!DOCTYPE html>
   <div class="head"><span>Preview spin (5 halaman)</span><button type="button">Spin ulang</button></div>
   <p class="note">H1 mengikuti judul. Buat halaman memakai nilai di bawah ini.</p>
   <table>
-    <thead><tr><th>Keyword</th><th>Judul</th><th>Brand</th><th>Gambar</th></tr></thead>
+    <thead><tr><th>Keyword</th><th>Judul</th><th>Brand</th><th>Tema</th></tr></thead>
     <tbody>${rowsHtml}
     </tbody>
   </table>

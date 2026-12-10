@@ -1,35 +1,43 @@
 // Copy pools for LPGen (Nuxt).
-// A pool is a plain .txt file, one variant per line, with spintax {a|b|c}.
+// One theme = one pool: each theme keeps its own title, meta description,
+// and description pools under /pools/<theme>/, one variant per line, with
+// spintax {a|b|c}. The brand pool is shared across themes. Images are
+// manual, so there is no image pool.
 // Each page created from the Array tab takes the next variant from every
-// pool (one shared sequential index, modulo the pool length) and spins it
-// once. The spun values fill only fields the active manifest declares.
+// theme pool (one shared sequential index per theme, modulo the pool
+// length) and spins it once. The spun values fill only fields the theme's
+// manifest declares. The brand pool has its own shared index.
 
-export type PoolKey = 'title' | 'meta' | 'description' | 'brand' | 'image'
+export type PoolKey = 'title' | 'meta' | 'description' | 'brand'
 
-export const POOL_KEYS: PoolKey[] = ['title', 'meta', 'description', 'brand', 'image']
+export const POOL_KEYS: PoolKey[] = ['title', 'meta', 'description', 'brand']
 
-export const POOL_FILES: Record<PoolKey, string> = {
-  title: '/pools/300-title.txt',
-  meta: '/pools/300-meta-description.txt',
-  description: '/pools/300-deskripsi.txt',
-  brand: '/pools/210-brand.txt',
-  image: '/pools/gambar.txt'
-}
+/** The pools that live per theme. Brand is shared, not per theme. */
+export const THEME_POOL_KEYS: Array<'title' | 'meta' | 'description'> = ['title', 'meta', 'description']
+
+export const BRAND_POOL_FILE = '/pools/210-brand.txt'
 
 export const POOL_LABELS: Record<PoolKey, string> = {
   title: 'Judul',
   meta: 'Meta description',
   description: 'Deskripsi',
-  brand: 'Brand',
-  image: 'Gambar'
+  brand: 'Brand'
 }
 
-export interface PoolSet {
+/** One theme's pool files: /pools/<theme>/<theme>-title.txt and friends. */
+export function themePoolFile(themeSlug: string, key: 'title' | 'meta' | 'description'): string {
+  const name = key === 'title' ? 'title' : key === 'meta' ? 'meta-description' : 'deskripsi'
+  return `/pools/${themeSlug}/${themeSlug}-${name}.txt`
+}
+
+export interface ThemePoolSet {
   title: string[]
   meta: string[]
   description: string[]
+}
+
+export interface PoolSet extends ThemePoolSet {
   brand: string[]
-  image: string[]
 }
 
 /** One spun value per pool: the copy for a single generated page. */
@@ -38,11 +46,14 @@ export interface SpunPoolValues {
   meta: string
   description: string
   brand: string
-  image: string
+}
+
+export function emptyThemePoolSet(): ThemePoolSet {
+  return { title: [], meta: [], description: [] }
 }
 
 export function emptyPoolSet(): PoolSet {
-  return { title: [], meta: [], description: [], brand: [], image: [] }
+  return { title: [], meta: [], description: [], brand: [] }
 }
 
 /** Split pool text into variants: strip a BOM, trim lines, skip empty lines. */
@@ -135,38 +146,54 @@ export async function fetchPool(url: string): Promise<string[]> {
   }
 }
 
-/** Fetch all five pools at once. A missing file loads as an empty pool. */
-export async function fetchPoolSet(): Promise<PoolSet> {
-  const [title, meta, description, brand, image] = await Promise.all([
-    fetchPool(POOL_FILES.title),
-    fetchPool(POOL_FILES.meta),
-    fetchPool(POOL_FILES.description),
-    fetchPool(POOL_FILES.brand),
-    fetchPool(POOL_FILES.image)
+/**
+ * Fetch one theme's three pools. A missing file loads as an empty pool,
+ * so a theme without pools yet still works and falls back to its defaults.
+ */
+export async function fetchThemePools(themeSlug: string): Promise<ThemePoolSet> {
+  const [title, meta, description] = await Promise.all([
+    fetchPool(themePoolFile(themeSlug, 'title')),
+    fetchPool(themePoolFile(themeSlug, 'meta')),
+    fetchPool(themePoolFile(themeSlug, 'description'))
   ])
-  return { title, meta, description, brand, image }
+  return { title, meta, description }
+}
+
+/** Fetch the shared brand pool. Empty on any fetch failure. */
+export async function fetchBrandPool(): Promise<string[]> {
+  return fetchPool(BRAND_POOL_FILE)
 }
 
 /**
- * One spun variant set for page `index`: the same index across pools,
- * modulo each pool length, so pools stay aligned until one wraps.
- * `keyword` is the page Array phrase, substituted for {keyword} in the
- * title, meta, and description pools only.
+ * One spun variant set for page `index`: the same index across the theme
+ * pools, modulo each pool length, so pools stay aligned until one wraps.
+ * The brand pool has its own shared `brandIndex`. `keyword` is the page
+ * Array phrase, substituted for {keyword} in the title, meta, and
+ * description pools only.
  */
-export function spinPoolSet(pools: PoolSet, index: number, keyword = ''): SpunPoolValues {
-  const pick = (lines: string[], withKeyword: boolean): string => {
+export function spinPoolSet(pools: PoolSet, index: number, brandIndex: number, keyword = ''): SpunPoolValues {
+  const pick = (lines: string[], lineIndex: number, withKeyword: boolean): string => {
     if (lines.length === 0) {
       return ''
     }
-    return spinText(lines[index % lines.length] ?? '', withKeyword ? keyword : '')
+    return spinText(lines[lineIndex % lines.length] ?? '', withKeyword ? keyword : '')
   }
   return {
-    title: pick(pools.title, true),
-    meta: pick(pools.meta, true),
-    description: pick(pools.description, true),
-    brand: pick(pools.brand, false),
-    image: pick(pools.image, false)
+    title: pick(pools.title, index, true),
+    meta: pick(pools.meta, index, true),
+    description: pick(pools.description, index, true),
+    brand: pick(pools.brand, brandIndex, false)
   }
+}
+
+/**
+ * True when the theme pool index reached the shortest non-empty theme
+ * pool: the next page wraps to line 1. Empty pools never wrap, they
+ * just fall back to the theme defaults.
+ */
+export function themePoolWrapped(pools: ThemePoolSet, index: number): boolean {
+  const lengths = THEME_POOL_KEYS.map(key => pools[key].length).filter(len => len > 0)
+  return lengths.length > 0 && index >= Math.min(...lengths)
 }
 
 /** One previewed Array page: the phrase plus its spun pool values. */
@@ -176,7 +203,6 @@ export interface ArrayPreviewRow {
   meta: string
   description: string
   brand: string
-  image: string
 }
 
 /**
@@ -184,27 +210,23 @@ export interface ArrayPreviewRow {
  * pool index onward. The rows are stored, so creating the pages uses
  * exactly the previewed values. Re-spinning the same rows re-rolls the
  * random picks without moving the pool index. Without pools, a row just
- * keeps the phrase as its title and the current brand.
+ * keeps the phrase as its title and the fallback brand.
  */
 export function previewArrayPages(
   pools: PoolSet,
   phrases: string[],
   startIndex: number,
-  usePool: boolean,
+  brandIndex: number,
   fallbackBrand: string
 ): ArrayPreviewRow[] {
   return phrases.map((phrase, offset) => {
-    if (!usePool) {
-      return { phrase, title: phrase, meta: '', description: '', brand: fallbackBrand, image: '' }
-    }
-    const spun = spinPoolSet(pools, startIndex + offset, phrase)
+    const spun = spinPoolSet(pools, startIndex + offset, brandIndex + offset, phrase)
     return {
       phrase,
       title: spun.title || phrase,
       meta: spun.meta,
       description: spun.description,
-      brand: spun.brand || fallbackBrand,
-      image: spun.image
+      brand: spun.brand || fallbackBrand
     }
   })
 }

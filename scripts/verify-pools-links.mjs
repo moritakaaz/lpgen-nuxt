@@ -21,9 +21,9 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { parsePoolText, spinText, hasUnresolvedSpintax, spinPoolSet, spinTextSeeded, slugKeyword, previewArrayPages } from '../app/utils/copyPool.ts'
+import { emptyPoolSet, parsePoolText, spinText, hasUnresolvedSpintax, spinPoolSet, spinTextSeeded, slugKeyword, previewArrayPages } from '../app/utils/copyPool.ts'
 import { injectRelatedLinks, pickRelatedPages, renderRelatedBlock, RELATED_BLOCK_MARKER } from '../app/utils/internalLinks.ts'
-import { buildTheme, buildSharedAmp, resolveAmpUrl } from '../app/utils/buildTheme.ts'
+import { buildTheme, buildSharedAmp, resolveAmpUrl, canonicalUrlFor } from '../app/utils/buildTheme.ts'
 import { buildBot } from '../app/utils/buildBot.ts'
 import { buildOutputsZip } from '../app/utils/zipExport.ts'
 import { slugify } from '../app/utils/importExport.ts'
@@ -39,38 +39,33 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`)
 }
 
-// --- Pool files on disk ---
+// --- Pool files on disk: one pool per theme (Midas first), brand shared ---
 const poolFiles = {
-  title: readFileSync(`${root}public/pools/300-title.txt`, 'utf8'),
-  meta: readFileSync(`${root}public/pools/300-meta-description.txt`, 'utf8'),
-  description: readFileSync(`${root}public/pools/300-deskripsi.txt`, 'utf8'),
-  brand: readFileSync(`${root}public/pools/210-brand.txt`, 'utf8'),
-  image: readFileSync(`${root}public/pools/gambar.txt`, 'utf8')
+  title: readFileSync(`${root}public/pools/midas/midas-title.txt`, 'utf8'),
+  meta: readFileSync(`${root}public/pools/midas/midas-meta-description.txt`, 'utf8'),
+  description: readFileSync(`${root}public/pools/midas/midas-deskripsi.txt`, 'utf8'),
+  brand: readFileSync(`${root}public/pools/210-brand.txt`, 'utf8')
 }
 const pools = {
   title: parsePoolText(poolFiles.title),
   meta: parsePoolText(poolFiles.meta),
   description: parsePoolText(poolFiles.description),
-  brand: parsePoolText(poolFiles.brand),
-  image: parsePoolText(poolFiles.image)
+  brand: parsePoolText(poolFiles.brand)
 }
-check('pools: 300 title variants', pools.title.length === 300, `${pools.title.length}`)
-check('pools: 300 meta variants', pools.meta.length === 300, `${pools.meta.length}`)
-check('pools: 300 description variants', pools.description.length === 300, `${pools.description.length}`)
+check('pools: 200 Midas title variants', pools.title.length === 200, `${pools.title.length}`)
+check('pools: 200 Midas meta variants', pools.meta.length === 200, `${pools.meta.length}`)
+check('pools: 200 Midas description variants', pools.description.length === 200, `${pools.description.length}`)
 check('pools: 210 brand variants', pools.brand.length === 210, `${pools.brand.length}`)
-check('pools: 10 image variants', pools.image.length === 10, `${pools.image.length}`)
 check('pools: BOM stripped from the first line', !pools.title[0].startsWith('\uFEFF') && !pools.brand[0].startsWith('\uFEFF'))
 check('pools: no empty lines kept', Object.values(pools).every(lines => lines.every(line => line !== '')))
 check('pools: brands are the owner brands', pools.brand.includes('MANCINGDFUIT') && pools.brand.includes('ROBOPRAGMA'))
-// The 90 lines added to reach 300 carry 2 to 4 spintax groups each, and
-// no line repeats another line in its file.
+// Every Midas line carries 2 to 4 spintax groups, and no line repeats
+// another line in its file.
 const spintaxGroups = line => (line.match(/\{[^{}]*\|[^{}]*\}/g) ?? []).length
 for (const key of ['title', 'meta', 'description']) {
-  const added = pools[key].slice(210)
-  check(`pools: 90 new ${key} lines`, added.length === 90, `${added.length}`)
-  check(`pools: new ${key} lines carry 2 to 4 spintax groups each`,
-    added.every(line => spintaxGroups(line) >= 2 && spintaxGroups(line) <= 4),
-    `min ${Math.min(...added.map(spintaxGroups))}, max ${Math.max(...added.map(spintaxGroups))}`)
+  check(`pools: Midas ${key} lines carry 2 to 4 spintax groups each`,
+    pools[key].every(line => spintaxGroups(line) >= 2 && spintaxGroups(line) <= 4),
+    `min ${Math.min(...pools[key].map(spintaxGroups))}, max ${Math.max(...pools[key].map(spintaxGroups))}`)
   check(`pools: no duplicate ${key} lines`, new Set(pools[key]).size === pools[key].length)
 }
 
@@ -82,7 +77,7 @@ const nested = spinText('A {x|{y|z}} B')
 check('spintax: nested groups resolve with no braces left', /^A [xyz] B$/.test(nested) && !hasUnresolvedSpintax(nested), nested)
 const spunMany = new Set(Array.from({ length: 30 }, () => spinText('Situs {Gacor|Maxwin|Jackpot} {Hari Ini|Sekarang|2026}')))
 check('spintax: repeated spins vary', spunMany.size >= 3, `${spunMany.size} distinct of 30 spins`)
-check('spintax: spun line has no unresolved group', !hasUnresolvedSpintax(spinText(pools.title[0])))
+check('spintax: spun line has no unresolved group', !/\{[^{}]*\|[^{}]*\}/.test(spinText(pools.title[0])))
 
 // --- Fix 2: {keyword} placeholder, replaced before spintax ---
 check('keyword: plain text keeps the phrase',
@@ -96,35 +91,34 @@ const kwPools = {
   title: ['{keyword} {Gacor|Maxwin} Terpercaya'],
   meta: ['Main {keyword} {hari ini|sekarang} di situs resmi'],
   description: ['Panduan {keyword} terlengkap untuk pemain baru'],
-  brand: ['ROBOPRAGMA'],
-  image: []
+  brand: ['ROBOPRAGMA']
 }
-const kwSet = spinPoolSet(kwPools, 0, 'toto 4d')
+const kwSet = spinPoolSet(kwPools, 0, 0, 'toto 4d')
 check('keyword: pool set puts the phrase in title, meta, and description',
   kwSet.title.startsWith('toto 4d') && kwSet.meta.includes('toto 4d') && kwSet.description.includes('toto 4d'),
   JSON.stringify(kwSet))
 check('keyword: no literal placeholder left in the spun set',
   !Object.values(kwSet).some(value => value.includes('{keyword}')))
-const kwSetNoPhrase = spinPoolSet(kwPools, 0)
+const kwSetNoPhrase = spinPoolSet(kwPools, 0, 0)
 check('keyword: no phrase means no placeholder left',
   !Object.values(kwSetNoPhrase).some(value => value.includes('{keyword}')))
 check('keyword: real spun values carry no placeholder',
-  [0, 1, 2, 3, 4].every(i => !Object.values(spinPoolSet(pools, i)).some(value => value.includes('{keyword}'))))
+  [0, 1, 2, 3, 4].every(i => !Object.values(spinPoolSet(pools, i, i)).some(value => value.includes('{keyword}'))))
 
 // --- Pool set: sequential index, distinct pages ---
-const spunFive = [0, 1, 2, 3, 4].map(i => spinPoolSet(pools, i))
+const spunFive = [0, 1, 2, 3, 4].map(i => spinPoolSet(pools, i, i))
 const distinct = key => new Set(spunFive.map(spun => spun[key])).size
 check('pool-set: 5 pages get 5 distinct titles', distinct('title') === 5)
 check('pool-set: 5 pages get 5 distinct metas', distinct('meta') === 5)
 check('pool-set: 5 pages get 5 distinct descriptions', distinct('description') === 5)
 check('pool-set: 5 pages get 5 distinct brands', distinct('brand') === 5)
-check('pool-set: index past the pool wraps instead of failing', spinPoolSet(pools, 211).title !== '' && spinPoolSet(pools, 211).brand !== '')
-check('pool-set: empty pools spin to empty strings', JSON.stringify(spinPoolSet({ title: [], meta: [], description: [], brand: [], image: [] })) === JSON.stringify({ title: '', meta: '', description: '', brand: '', image: '' }))
+check('pool-set: index past the pool wraps instead of failing', spinPoolSet(pools, 211, 211).title !== '' && spinPoolSet(pools, 211, 211).brand !== '')
+check('pool-set: empty pools spin to empty strings', JSON.stringify(spinPoolSet(emptyPoolSet(), 0, 0)) === JSON.stringify({ title: '', meta: '', description: '', brand: '' }))
 
 // --- Array simulation: phrase becomes the slug, pool fills the copy ---
 const phrases = ['toto 4d', 'slot gacor', 'toto macau', 'link alternatif', 'situs toto']
 const arrayPages = phrases.map((phrase, i) => {
-  const spun = spinPoolSet(pools, i)
+  const spun = spinPoolSet(pools, i, i)
   return { slug: slugify(phrase), title: spun.title, meta: spun.meta, brand: spun.brand }
 })
 check('array: phrase becomes the slug', arrayPages[0].slug === 'toto-4d' && arrayPages[3].slug === 'link-alternatif')
@@ -133,7 +127,7 @@ check('array: 5 pages get distinct brands', new Set(arrayPages.map(p => p.brand)
 
 // --- Fix 1 + Fix 2: Array pages take the phrase through spinPoolSet ---
 const arrayPagesKw = phrases.map((phrase, i) => {
-  const spun = spinPoolSet(pools, i, phrase)
+  const spun = spinPoolSet(pools, i, i, phrase)
   return { slug: slugify(phrase), title: spun.title, meta: spun.meta, description: spun.description, brand: spun.brand }
 })
 check('array: keyword pages get distinct descriptions',
@@ -157,13 +151,21 @@ function defaultState(extra = {}) {
   return { ...state, ...extra }
 }
 
-const spun0 = spinPoolSet(pools, 0)
+const spun0 = spinPoolSet(pools, 0, 0)
+// Pool lines carry {brand} and {{canonical}} as placeholders; the build
+// resolves both, so comparisons against built HTML use the resolved values.
+const canonical0 = canonicalUrlFor({ domainDasar: 'https://brandkamu.id', domainTujuan: 'https://tujuan.example', slug: 'toto-4d', assetBase: 'assets/' })
+for (const key of ['title', 'meta', 'description']) {
+  spun0[key] = spun0[key].split('{brand}').join(spun0.brand).split('{{canonical}}').join(canonical0)
+}
+// The description carries an HTML link, so browser textContent checks use
+// the tag-stripped form.
+const spunDescriptionText = spun0.description.replace(/<[^>]*>/g, '')
 const pageState = defaultState({
   brand: spun0.brand,
   title: spun0.title,
   meta_description: spun0.meta,
-  description: spun0.description,
-  hero_image_url: spun0.image
+  description: spun0.description
 })
 const settings = {
   domainDasar: 'https://brandkamu.id',
@@ -186,8 +188,8 @@ const midasDesc = descFieldOf(manifest)
 const vesperManifest = JSON.parse(readFileSync(`${root}themes/vesper/manifest.json`, 'utf8'))
 const vesperTemplate = readFileSync(`${root}themes/vesper/template.html`, 'utf8')
 const vesperDesc = descFieldOf(vesperManifest)
-check('fix1: Midas declares 50 fields with a description field',
-  manifest.fields.length === 50 && midasDesc?.label === 'Deskripsi'
+check('fix1: Midas declares 58 fields with a description field',
+  manifest.fields.length === 58 && midasDesc?.label === 'Deskripsi'
   && midasDesc?.token === '{{description}}' && midasDesc?.type === 'textarea',
   `${manifest.fields.length} fields`)
 check('fix1: Vesper declares 39 fields with a description field',
@@ -382,7 +384,9 @@ check('fix4: ZIP human block carries no literal placeholder',
 // title really came from the pool line at its index.
 function expandSpintax(text, keyword = '') {
   const out = text.split('{keyword}').join(keyword)
-  const match = out.match(/\{([^{}]*)\}/)
+  // Only {a|b|c} groups expand. Single-brace placeholders like {brand}
+  // stay untouched, like spinWith leaves them.
+  const match = out.match(/\{([^{}]*\|[^{}]*)\}/)
   if (!match) {
     return [out]
   }
@@ -390,28 +394,27 @@ function expandSpintax(text, keyword = '') {
     .flatMap(option => expandSpintax(out.replace(match[0], option), keyword))
 }
 const previewPhrases = ['toto 4d', 'slot gacor', 'toto macau', 'link alternatif', 'situs toto']
-const previewRows = previewArrayPages(pools, previewPhrases, 0, true, 'BAJAWATOTO')
+const previewRows = previewArrayPages(pools, previewPhrases, 0, 0, 'BAJAWATOTO')
 check('preview: one row per selected phrase', previewRows.length === previewPhrases.length)
 check('preview: rows keep the phrase and a spun title',
   previewRows.every(row => row.phrase !== '' && row.title !== ''))
 check('preview: 5 rows get 5 distinct titles', new Set(previewRows.map(row => row.title)).size === 5)
-check('preview: rows carry a pool brand and image',
-  previewRows.every(row => pools.brand.includes(row.brand)
-    && (row.image === '' || pools.image.includes(row.image))))
+check('preview: rows carry a pool brand',
+  previewRows.every(row => pools.brand.includes(row.brand)))
 check('preview: each row title is a valid spin of its pool line',
   previewRows.every((row, i) => expandSpintax(pools.title[i], row.phrase).includes(row.title)))
-const previewAgain = previewArrayPages(pools, previewPhrases, 0, true, 'BAJAWATOTO')
+const previewAgain = previewArrayPages(pools, previewPhrases, 0, 0, 'BAJAWATOTO')
 check('preview: re-spin stays on the same pool lines',
   previewAgain.every((row, i) => expandSpintax(pools.title[i], row.phrase).includes(row.title)))
-const previewNoPool = previewArrayPages(pools, previewPhrases, 0, false, 'BAJAWATOTO')
-check('preview: pools off keeps the phrase as the title',
+const previewNoPool = previewArrayPages(emptyPoolSet(), previewPhrases, 0, 0, 'BAJAWATOTO')
+check('preview: empty pools keep the phrase as the title',
   previewNoPool.every(row => row.title === row.phrase && row.brand === 'BAJAWATOTO'))
 // The editor sets H1 to the previewed title per page, so H1 equals the
 // spun title and stays unique across Array pages like the title.
 const h1Pages = previewRows.map(row => ({ slug: slugify(row.phrase), title: row.title, h1: row.title }))
 check('h1: H1 equals the spun title per Array page', h1Pages.every(p => p.h1 === p.title))
 check('h1: H1 is unique across Array pages', new Set(h1Pages.map(p => p.h1)).size === h1Pages.length)
-const h1State = defaultState({ brand: spun0.brand, title: spun0.title, h1: spun0.title, meta_description: spun0.meta, description: spun0.description, hero_image_url: spun0.image })
+const h1State = defaultState({ brand: spun0.brand, title: spun0.title, h1: spun0.title, meta_description: spun0.meta, description: spun0.description })
 const h1Html = buildTheme(template, manifest, h1State, settings)
 const h1Amp = buildTheme(amp, manifest, h1State, settings)
 const h1Bot = buildBot(bot, manifest, h1State, settings)
@@ -437,7 +440,6 @@ const spinState = defaultState({
   title: spun0.title,
   meta_description: spun0.meta,
   description: spun0.description,
-  hero_image_url: spun0.image,
   button2_text: 'DAFTAR {SEKARANG|DISINI|GRATIS}',
   h1: 'H1 {Gacor|Maxwin} Hari Ini'
 })
@@ -521,13 +523,13 @@ check('og: Midas template og:image uses the hero image token',
   && !midasTemplate.includes('og:image" content="{{gal0_image_url}}"'))
 const ogImage = html.match(/<meta property="og:image" content="([^"]*)">/)?.[1] ?? ''
 const twitterImage = html.match(/<meta name="twitter:image" content="([^"]*)">/)?.[1] ?? ''
-check('og: built og:image equals the hero image URL', ogImage === spun0.image, ogImage)
+check('og: built og:image equals the default hero image URL', ogImage === 'assets/placeholder-phone.jpg', ogImage)
 check('og: built og:image matches twitter:image', ogImage !== '' && ogImage === twitterImage)
 
 // --- Editor wiring (source checks) ---
 const editorSrc = readFileSync(`${root}app/pages/index.vue`, 'utf8')
 check('editor: Pool Copy card exists', editorSrc.includes('Pool copy (spintax)') && editorSrc.includes('previewArrayPages'))
-check('editor: Array loads the 10.057 keyword file', editorSrc.includes('array-10057.txt') && editorSrc.includes('loadBigArray'))
+check('editor: built-in 10.057 keyword button is gone', !editorSrc.includes('loadBigArray') && !editorSrc.includes('Muat array 10.057'))
 check('editor: internal link settings exist', editorSrc.includes('Internal link') && editorSrc.includes('internalLinksOn') && editorSrc.includes('internalLinkCount'))
 check('editor: ZIP passes the link settings', editorSrc.includes('internalLinksOn: internalLinksOn.value'))
 check('editor: Array preview shows spun values before creation',
@@ -535,7 +537,7 @@ check('editor: Array preview shows spun values before creation',
   && editorSrc.includes('Spin ulang') && editorSrc.includes('generateArrayPreview'))
 check('editor: Array creates pages from the previewed rows',
   editorSrc.includes('for (const row of arrayPreview.value)')
-  && editorSrc.includes('poolIndex.value += arrayPreview.value.length'))
+  && editorSrc.includes('brandPoolIndex.value += arrayPreview.value.length'))
 check('editor: Array applies the spun description when the theme declares it',
   editorSrc.includes('state[descField.key] = row.description'))
 check('editor: Array fills H1 from the pool title',
@@ -581,7 +583,7 @@ try {
       blockBorderTop: blockStyle?.borderTopColor ?? '',
       headingColor: heading ? getComputedStyle(heading).color : ''
     }
-  }, spun0.title, spun0.description)
+  }, spun0.title, spunDescriptionText)
   check('browser: related block renders with 5 links', probe.blockPresent && probe.linkCount === 5, JSON.stringify(probe.hrefs))
   check('browser: page title is the spun pool title', probe.titleMatchesPool, probe.title.slice(0, 80))
   check('browser: pool description shows in the article paragraph', probe.descriptionShown)
@@ -602,8 +604,7 @@ try {
     brand: kwSet.brand,
     title: kwSet.title,
     meta_description: kwSet.meta,
-    description: kwSet.description,
-    hero_image_url: spun0.image
+    description: kwSet.description
   })
   const kwInjected = injectRelatedLinks(buildTheme(template, manifest, kwState, settings), humanBlock)
   writeFileSync(`${outDir}/keyword-toto-4d.html`, kwInjected)
@@ -633,8 +634,7 @@ try {
     brand: 'OLLO4D X KASKUS777',
     title: brandPages[0].title,
     meta_description: spun0.meta,
-    description: spun0.description,
-    hero_image_url: spun0.image
+    description: spun0.description
   })
   const brandInjected = injectRelatedLinks(
     buildTheme(template, manifest, brandState, { ...settings, slug: 'about-us' }), brandHumanBlock)
@@ -678,7 +678,7 @@ try {
       h1MatchesPool: headings.some(text => text === expectedTitle),
       descriptionShown: [...document.querySelectorAll('p')].some(p => p.textContent.includes(expectedDescription))
     }
-  }, spun0.title, spun0.description)
+  }, spun0.title, spunDescriptionText)
   check('browser: H1 equals the spun pool title', h1Probe.titleMatchesPool && h1Probe.h1MatchesPool, h1Probe.title.slice(0, 80))
   check('browser: spun description shows under the H1', h1Probe.descriptionShown)
   await h1Page.evaluate(() => {

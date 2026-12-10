@@ -28,15 +28,15 @@ import {
 } from '~/utils/importExport'
 import { buildBot } from '~/utils/buildBot'
 import {
-  emptyPoolSet,
-  fetchPoolSet,
-  parsePoolText,
+  emptyThemePoolSet,
+  fetchBrandPool,
+  fetchThemePools,
   previewArrayPages,
-  POOL_KEYS,
-  POOL_LABELS,
+  themePoolWrapped,
+  THEME_POOL_KEYS,
   type ArrayPreviewRow,
-  type PoolKey,
-  type PoolSet
+  type PoolSet,
+  type ThemePoolSet
 } from '~/utils/copyPool'
 import {
   injectRelatedLinks,
@@ -75,6 +75,10 @@ function themeSlugOf(entry: PageEntry): string {
   return resolvePageThemeSlug(entry.theme, activeThemeSlug.value, themes.map(theme => theme.manifest.slug))
 }
 
+function themeName(slug: string): string {
+  return themeBySlug(slug)?.manifest.name ?? slug
+}
+
 // ---------------------------------------------------------------------------
 // Settings (top bar) + page state (from the active manifest's defaults).
 // Default preview values: brand "Brand Kamu", domain dasar
@@ -98,20 +102,30 @@ const geoCountriesText = ref('')
 const cloakOn = ref(false)
 const cloakUrl = ref(domainTarget.value)
 
-// Copy pools (spintax) + internal links. Pools load from /pools/*.txt at
-// runtime; internal links default off. Both persist in the draft.
-const pools = ref<PoolSet>(emptyPoolSet())
+// Copy pools (spintax) + internal links. One pool per theme, loaded from
+// /pools/<theme>/*.txt at runtime; the brand pool is shared. Each theme
+// has its own pool index, brand has its own shared index. Internal links
+// default off. Pool indexes and the Array theme choice persist in the draft.
+const themePools = ref<Record<string, ThemePoolSet>>({})
+const brandPool = ref<string[]>([])
 const poolsReady = ref(false)
-const usePool = ref(true)
-const poolIndex = ref(0)
+const poolIndexByTheme = ref<Record<string, number>>({})
+const brandPoolIndex = ref(0)
 const poolNote = ref('')
-const poolPasteText = ref('')
-const poolPasteKey = ref<PoolKey>('title')
 const internalLinksOn = ref(false)
 const internalLinkCount = ref(5)
 
-const CUSTOM_POOLS_KEY = 'lpgen-nuxt-pools-v1'
-const customPools = ref<Partial<PoolSet>>({})
+// The Array tab creates pages for one theme (default: the active page's
+// theme) or, when checked, one page per theme for each phrase.
+const arrayThemeSlug = ref(activeThemeSlug.value)
+const arrayAllThemes = ref(false)
+const arrayThemeTouched = ref(false)
+
+watch(activeThemeSlug, () => {
+  if (!arrayThemeTouched.value) {
+    arrayThemeSlug.value = activeThemeSlug.value
+  }
+})
 
 interface PageEntry {
   slug: string
@@ -121,24 +135,24 @@ interface PageEntry {
   theme: string
 }
 
-const reviewsDrafts = reactive<Record<string, string>>({})
-const reviewsError = ref('')
+const jsonDrafts = reactive<Record<string, string>>({})
+const jsonError = ref('')
 
 function cloneState(state: PageState): PageState {
   return JSON.parse(JSON.stringify(state)) as PageState
 }
 
-function syncReviewsDrafts() {
+function syncJsonDrafts() {
   const manifest = activeTheme.value?.manifest
   if (!manifest) {
     return
   }
   for (const field of manifest.fields) {
-    if (field.type === 'reviews') {
-      reviewsDrafts[field.key] = JSON.stringify(pageState.value[field.key] ?? [], null, 2)
+    if (field.type === 'reviews' || field.type === 'faq') {
+      jsonDrafts[field.key] = JSON.stringify(pageState.value[field.key] ?? [], null, 2)
     }
   }
-  reviewsError.value = ''
+  jsonError.value = ''
 }
 
 // Fresh editor state from a theme's manifest defaults. The demo brand is
@@ -169,7 +183,7 @@ const slug = ref(pages.value[0]?.slug ?? 'toto-4d')
 const folder = ref(pages.value[0]?.folder ?? '')
 const pageState = ref<PageState>(cloneState(pages.value[0]?.state ?? {}))
 
-syncReviewsDrafts()
+syncJsonDrafts()
 
 function saveCurrentPage() {
   const entry = pages.value[activePage.value]
@@ -201,7 +215,7 @@ function loadEntry(entry: PageEntry) {
   // picker, field lists, and preview follow the page being edited.
   activeThemeSlug.value = themeSlugOf(entry)
   pageState.value = cloneState(entry.state)
-  syncReviewsDrafts()
+  syncJsonDrafts()
 }
 
 // No page is active (the list is empty): clear the editor fields so the
@@ -240,7 +254,10 @@ function addPage(entry?: Partial<PageEntry>): number {
   saveCurrentPage()
   const brand = entry?.brand?.trim() || 'Brand Kamu'
   const folderValue = normalizeFolder(entry?.folder ?? '')
-  const manifest = activeTheme.value?.manifest
+  // A new page takes the theme passed in the entry (Array creates pages
+  // for a picked theme) or the theme that is active when it is created.
+  const themeSlug = (entry?.theme && themeBySlug(entry.theme)) ? entry.theme : activeThemeSlug.value
+  const manifest = themeBySlug(themeSlug)?.manifest ?? activeTheme.value?.manifest
   // A passed state is only a partial override (Array, sitemap import), so
   // it is merged over the manifest defaults instead of used as-is; a
   // sparse state must never leave fields blank.
@@ -248,9 +265,8 @@ function addPage(entry?: Partial<PageEntry>): number {
     slug: uniqueSlug(entry?.slug?.trim() || `halaman-${pages.value.length + 1}`, pages.value),
     folder: folderValue,
     brand,
-    state: manifest && entry?.state ? mergePageState(manifest, entry.state) : freshStateFor(brand),
-    // A new page inherits the theme that is active when it is created.
-    theme: activeThemeSlug.value
+    state: manifest && entry?.state ? mergePageState(manifest, entry.state) : freshStateFor(brand, themeSlug),
+    theme: themeSlug
   }
   newEntry.state.brand = brand
   pages.value.push(newEntry)
@@ -374,8 +390,12 @@ interface DraftData {
   cloakUrl?: string
   mobileAmpOn?: boolean
   compressImagesOn?: boolean
+  poolIndexes?: Record<string, number>
+  brandPoolIndex?: number
+  arrayThemeSlug?: string
+  arrayAllThemes?: boolean
+  // Legacy: old drafts kept one shared pool index. Read only, to migrate.
   poolIndex?: number
-  usePool?: boolean
   internalLinksOn?: boolean
   internalLinkCount?: number
 }
@@ -394,8 +414,10 @@ function serializeDraft(): DraftData {
     cloakUrl: cloakUrl.value,
     mobileAmpOn: mobileAmpOn.value,
     compressImagesOn: compressImagesOn.value,
-    poolIndex: poolIndex.value,
-    usePool: usePool.value,
+    poolIndexes: { ...poolIndexByTheme.value },
+    brandPoolIndex: brandPoolIndex.value,
+    arrayThemeSlug: arrayThemeSlug.value,
+    arrayAllThemes: arrayAllThemes.value,
     internalLinksOn: internalLinksOn.value,
     internalLinkCount: internalLinkCount.value,
     pages: pages.value.map(page => ({ slug: page.slug, folder: page.folder, brand: page.brand, state: cloneState(page.state), theme: page.theme }))
@@ -482,11 +504,32 @@ function applySavedState(data: unknown): boolean {
   if (typeof saved.compressImagesOn === 'boolean') {
     compressImagesOn.value = saved.compressImagesOn
   }
-  if (typeof saved.poolIndex === 'number' && saved.poolIndex >= 0) {
-    poolIndex.value = Math.floor(saved.poolIndex)
+  if (saved.poolIndexes && typeof saved.poolIndexes === 'object') {
+    const next: Record<string, number> = {}
+    for (const [themeSlug, index] of Object.entries(saved.poolIndexes)) {
+      if (typeof index === 'number' && index >= 0) {
+        next[themeSlug] = Math.floor(index)
+      }
+    }
+    poolIndexByTheme.value = next
+  } else if (typeof saved.poolIndex === 'number' && saved.poolIndex >= 0) {
+    // Old drafts kept one shared index; seed every theme with it.
+    const index = Math.floor(saved.poolIndex)
+    const next: Record<string, number> = {}
+    for (const theme of themes) {
+      next[theme.manifest.slug] = index
+    }
+    poolIndexByTheme.value = next
   }
-  if (typeof saved.usePool === 'boolean') {
-    usePool.value = saved.usePool
+  if (typeof saved.brandPoolIndex === 'number' && saved.brandPoolIndex >= 0) {
+    brandPoolIndex.value = Math.floor(saved.brandPoolIndex)
+  }
+  if (typeof saved.arrayThemeSlug === 'string' && themeBySlug(saved.arrayThemeSlug)) {
+    arrayThemeSlug.value = saved.arrayThemeSlug
+    arrayThemeTouched.value = true
+  }
+  if (typeof saved.arrayAllThemes === 'boolean') {
+    arrayAllThemes.value = saved.arrayAllThemes
   }
   if (typeof saved.internalLinksOn === 'boolean') {
     internalLinksOn.value = saved.internalLinksOn
@@ -557,8 +600,11 @@ function resetDraft() {
   cloakUrl.value = DEFAULT_DOMAIN_TARGET
   mobileAmpOn.value = false
   compressImagesOn.value = true
-  poolIndex.value = 0
-  usePool.value = true
+  poolIndexByTheme.value = {}
+  brandPoolIndex.value = 0
+  arrayThemeSlug.value = DEFAULT_THEME_SLUG
+  arrayAllThemes.value = false
+  arrayThemeTouched.value = false
   internalLinksOn.value = false
   internalLinkCount.value = 5
   pages.value = defaultPages()
@@ -610,7 +656,7 @@ function restoreBackup() {
 }
 
 watch(
-  [domainBase, domainTarget, slug, folder, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn, compressImagesOn, usePool, poolIndex, internalLinksOn, internalLinkCount],
+  [domainBase, domainTarget, slug, folder, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn, compressImagesOn, poolIndexByTheme, brandPoolIndex, arrayThemeSlug, arrayAllThemes, internalLinksOn, internalLinkCount],
   () => scheduleDraftSave(),
   { deep: true }
 )
@@ -624,7 +670,6 @@ onMounted(() => {
   } catch {
     hasBackup.value = false
   }
-  loadCustomPools()
   loadDraft()
 })
 
@@ -680,138 +725,49 @@ watch(activeThemeSlug, () => {
 })
 
 // ---------------------------------------------------------------------------
-// Copy pools (spintax). The built-in pools load from /pools/*.txt; a pool
-// replaced by upload or paste is kept in localStorage and wins over the
-// built-in file until it is reset.
+// Copy pools (spintax). One pool per theme, loaded from
+// /pools/<theme>/<theme>-*.txt; the brand pool is shared. A theme without
+// pool files loads empty pools and falls back to its manifest defaults.
 // ---------------------------------------------------------------------------
-const poolsLoaded = computed(() => POOL_KEYS.some(key => pools.value[key].length > 0))
-const poolSummary = computed(() => POOL_KEYS.map(key => `${POOL_LABELS[key]} ${pools.value[key].length}`).join(' · '))
-
-function loadCustomPools() {
-  if (!import.meta.client) {
-    return
-  }
-  try {
-    const raw = localStorage.getItem(CUSTOM_POOLS_KEY)
-    if (!raw) {
-      return
-    }
-    const parsed: unknown = JSON.parse(raw)
-    if (!parsed || typeof parsed !== 'object') {
-      return
-    }
-    const next: Partial<PoolSet> = {}
-    for (const key of POOL_KEYS) {
-      const lines = (parsed as Record<string, unknown>)[key]
-      if (Array.isArray(lines)) {
-        next[key] = lines.filter((line): line is string => typeof line === 'string')
-      }
-    }
-    customPools.value = next
-  } catch {
-    // A corrupt override is ignored; the built-in pools still load.
-  }
+interface ThemePoolStatus {
+  slug: string
+  name: string
+  title: number
+  meta: number
+  description: number
+  missing: boolean
+  wrapped: boolean
 }
 
-function saveCustomPools() {
-  if (!import.meta.client) {
-    return
+const themePoolStatuses = computed<ThemePoolStatus[]>(() => themes.map((theme) => {
+  const slug = theme.manifest.slug
+  const pools = themePools.value[slug] ?? emptyThemePoolSet()
+  const missing = THEME_POOL_KEYS.every(key => pools[key].length === 0)
+  return {
+    slug,
+    name: theme.manifest.name ?? slug,
+    title: pools.title.length,
+    meta: pools.meta.length,
+    description: pools.description.length,
+    missing,
+    wrapped: themePoolWrapped(pools, poolIndexByTheme.value[slug] ?? 0)
   }
-  try {
-    localStorage.setItem(CUSTOM_POOLS_KEY, JSON.stringify(customPools.value))
-  } catch {
-    // Storage errors must not block the editor.
-  }
+}))
+
+function poolSetFor(themeSlug: string): PoolSet {
+  const theme = themePools.value[themeSlug] ?? emptyThemePoolSet()
+  return { ...theme, brand: brandPool.value }
 }
 
 async function loadPools() {
-  const defaults = await fetchPoolSet()
-  const merged: PoolSet = { ...defaults }
-  for (const key of POOL_KEYS) {
-    const custom = customPools.value[key]
-    if (custom && custom.length > 0) {
-      merged[key] = custom
-    }
+  brandPool.value = await fetchBrandPool()
+  const next: Record<string, ThemePoolSet> = {}
+  for (const theme of themes) {
+    next[theme.manifest.slug] = await fetchThemePools(theme.manifest.slug)
   }
-  pools.value = merged
+  themePools.value = next
   poolsReady.value = true
-  if (!poolsLoaded.value) {
-    poolNote.value = 'Pool tidak ditemukan di /pools/.'
-  }
-}
-
-function isPoolCustom(key: PoolKey): boolean {
-  return (customPools.value[key]?.length ?? 0) > 0
-}
-
-function replacePool(key: PoolKey, lines: string[]) {
-  customPools.value = { ...customPools.value, [key]: lines }
-  pools.value = { ...pools.value, [key]: lines }
-  saveCustomPools()
-}
-
-function onPoolFile(key: PoolKey, event: Event) {
-  const file = (event.target as HTMLInputElement | null)?.files?.[0]
-  if (!file) {
-    return
-  }
-  file.text().then((text) => {
-    const lines = parsePoolText(text)
-    if (lines.length === 0) {
-      poolNote.value = `${POOL_LABELS[key]}: file kosong, pool tidak diganti.`
-      return
-    }
-    replacePool(key, lines)
-    poolNote.value = `${POOL_LABELS[key]} diganti dari file (${lines.length} variasi).`
-  })
-}
-
-function onPoolPaste() {
-  const lines = parsePoolText(poolPasteText.value)
-  if (lines.length === 0) {
-    poolNote.value = 'Tempelan kosong, pool tidak diganti.'
-    return
-  }
-  const key = poolPasteKey.value
-  replacePool(key, lines)
-  poolPasteText.value = ''
-  poolNote.value = `${POOL_LABELS[key]} diganti dari tempelan (${lines.length} variasi).`
-}
-
-function resetPoolToDefault(key: PoolKey) {
-  const next: Partial<PoolSet> = {}
-  for (const poolKey of POOL_KEYS) {
-    if (poolKey !== key) {
-      const lines = customPools.value[poolKey]
-      if (lines) {
-        next[poolKey] = lines
-      }
-    }
-  }
-  customPools.value = next
-  saveCustomPools()
-  loadPools()
-  poolNote.value = `${POOL_LABELS[key]} dikembalikan ke bawaan.`
-}
-
-const bigArrayNote = ref('')
-
-async function loadBigArray() {
-  try {
-    const res = await fetch('/pools/array-10057.txt')
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`)
-    }
-    const text = await res.text()
-    const lines = text.split(/\r?\n/)
-      .map(line => line.trim().replace(/,$/, '').replace(/^"|"$/g, '').trim())
-      .filter(line => line !== '')
-    arrayText.value = [...new Set(lines)].join('\n')
-    arrayFileName.value = 'array-10057.txt (bawaan, 10.057 keyword)'
-    bigArrayNote.value = ''
-  } catch {
-    bigArrayNote.value = 'Gagal memuat array-10057.txt.'
-  }
+  generateArrayPreview()
 }
 
 // ---------------------------------------------------------------------------
@@ -982,8 +938,8 @@ const seoFields = computed(() => manifestFields.value.filter(field => SEO_KEYS.i
 const desainFields = computed(() => manifestFields.value.filter(field => field.type === 'select'))
 
 function fieldString(field: ThemeField): string {
-  if (field.type === 'reviews') {
-    return reviewsDrafts[field.key] ?? ''
+  if (field.type === 'reviews' || field.type === 'faq') {
+    return jsonDrafts[field.key] ?? ''
   }
   const value = pageState.value[field.key]
   return typeof value === 'string' ? value : (value === undefined || value === null ? '' : String(value))
@@ -993,17 +949,17 @@ function setField(field: ThemeField, value: string) {
   pageState.value[field.key] = value
 }
 
-function onReviewsInput(field: ThemeField, value: string) {
-  reviewsDrafts[field.key] = value
+function onJsonInput(field: ThemeField, value: string) {
+  jsonDrafts[field.key] = value
   try {
     const parsed: unknown = JSON.parse(value)
     if (!Array.isArray(parsed)) {
       throw new Error('harus array')
     }
     pageState.value[field.key] = parsed
-    reviewsError.value = ''
+    jsonError.value = ''
   } catch {
-    reviewsError.value = `JSON ${field.label} tidak valid — perubahan belum diterapkan.`
+    jsonError.value = `JSON ${field.label} tidak valid — perubahan belum diterapkan.`
   }
 }
 
@@ -1366,24 +1322,40 @@ function selectNoPhrases() {
   selectedPhrases.value = new Set()
 }
 
-// The Array spin preview: one row per selected phrase with its spun pool
-// values. It regenerates when the selection or the pool switch changes, so
-// it always shows what creating the pages would use right now. Re-spinning
-// re-rolls the random picks without moving the pool index.
-const arrayPreview = ref<ArrayPreviewRow[]>([])
+// The Array spin preview: one row per selected phrase and theme, with its
+// spun pool values. It regenerates when the selection or the theme choice
+// changes, so it always shows what creating the pages would use right now.
+// Re-spinning re-rolls the random picks without moving the pool indexes.
+type ArrayPageRow = ArrayPreviewRow & { theme: string }
+const arrayPreview = ref<ArrayPageRow[]>([])
+
+function previewThemeSlugs(): string[] {
+  return arrayAllThemes.value
+    ? themes.map(theme => theme.manifest.slug)
+    : [arrayThemeSlug.value || activeThemeSlug.value]
+}
 
 function generateArrayPreview() {
   const selected = arrayPhrases.value.filter(phrase => selectedPhrases.value.has(phrase))
-  arrayPreview.value = previewArrayPages(
-    pools.value,
-    selected,
-    poolIndex.value,
-    usePool.value && poolsLoaded.value,
-    currentBrand.value
-  )
+  let brandOffset = 0
+  const rows: ArrayPageRow[] = []
+  for (const themeSlug of previewThemeSlugs()) {
+    const themeRows = previewArrayPages(
+      poolSetFor(themeSlug),
+      selected,
+      poolIndexByTheme.value[themeSlug] ?? 0,
+      brandPoolIndex.value + brandOffset,
+      currentBrand.value
+    )
+    for (const row of themeRows) {
+      rows.push({ ...row, theme: themeSlug })
+    }
+    brandOffset += themeRows.length
+  }
+  arrayPreview.value = rows
 }
 
-watch([selectedPhrases, usePool], () => {
+watch([selectedPhrases, arrayThemeSlug, arrayAllThemes], () => {
   generateArrayPreview()
 })
 
@@ -1392,16 +1364,22 @@ function createPagesFromArray() {
   if (selected.length === 0) {
     return
   }
-  if (arrayPreview.value.length !== selected.length
-    || !arrayPreview.value.every((row, i) => row.phrase === selected[i])) {
+  const expected = previewThemeSlugs().flatMap(themeSlug => selected.map(phrase => `${themeSlug}:${phrase}`))
+  const actual = arrayPreview.value.map(row => `${row.theme}:${row.phrase}`)
+  if (expected.length !== actual.length || !expected.every((key, i) => key === actual[i])) {
     generateArrayPreview()
   }
-  const manifest = activeTheme.value?.manifest
-  const descField = manifest ? (fieldByKey(manifest, 'description') ?? fieldByKey(manifest, 'deskripsi')) : undefined
-  const heroField = manifest ? fieldByKey(manifest, 'hero_image_url') : undefined
-  const h1Field = manifest ? fieldByKey(manifest, 'h1') : undefined
-  const poolsUsed = usePool.value && poolsLoaded.value
+  if (arrayPreview.value.length > 50) {
+    notify('Membuat banyak halaman', `${arrayPreview.value.length} halaman dibuat sekaligus. Draft dan ZIP bisa jadi berat di atas 50 halaman.`, 'i-lucide-triangle-alert')
+  }
+  const themeCounts: Record<string, number> = {}
   for (const row of arrayPreview.value) {
+    const manifest = themeBySlug(row.theme)?.manifest
+    if (!manifest) {
+      continue
+    }
+    const descField = fieldByKey(manifest, 'description') ?? fieldByKey(manifest, 'deskripsi')
+    const h1Field = fieldByKey(manifest, 'h1')
     const state: Partial<PageState> = { title: row.title }
     // The template uses identical title and H1 copy, so the spun title
     // fills both. Both stay editable on their own afterwards.
@@ -1414,13 +1392,18 @@ function createPagesFromArray() {
     if (row.description && descField) {
       state[descField.key] = row.description
     }
-    if (row.image && heroField) {
-      state.hero_image_url = row.image
-    }
-    addPage({ slug: slugify(row.phrase), brand: row.brand, state })
+    addPage({ slug: slugify(row.phrase), brand: row.brand, state, theme: row.theme })
+    themeCounts[row.theme] = (themeCounts[row.theme] ?? 0) + 1
   }
-  if (poolsUsed) {
-    poolIndex.value += arrayPreview.value.length
+  for (const [themeSlug, count] of Object.entries(themeCounts)) {
+    poolIndexByTheme.value[themeSlug] = (poolIndexByTheme.value[themeSlug] ?? 0) + count
+  }
+  brandPoolIndex.value += arrayPreview.value.length
+  // A theme whose index reached its shortest pool reuses line 1 from now on.
+  const wrapped = Object.keys(themeCounts).filter(themeSlug =>
+    themePoolWrapped(themePools.value[themeSlug] ?? emptyThemePoolSet(), poolIndexByTheme.value[themeSlug] ?? 0))
+  if (wrapped.length > 0) {
+    poolNote.value = wrapped.map(themeSlug => `Pool ${themeName(themeSlug)} habis, mengulang dari baris 1.`).join(' ')
   }
   selectedPhrases.value = new Set()
   arrayPreview.value = []
@@ -1810,11 +1793,11 @@ const activePanel = ref('konten')
                       @update:model-value="setField(field, String($event ?? ''))"
                     />
                     <UTextarea
-                      v-else-if="field.type === 'reviews'"
+                      v-else-if="field.type === 'reviews' || field.type === 'faq'"
                       :model-value="fieldString(field)"
                       :rows="8"
                       class="w-full font-mono text-xs"
-                      @update:model-value="onReviewsInput(field, String($event ?? ''))"
+                      @update:model-value="onJsonInput(field, String($event ?? ''))"
                     />
                     <UInput
                       v-else
@@ -1830,10 +1813,10 @@ const activePanel = ref('konten')
                     </p>
                   </div>
                   <p
-                    v-if="reviewsError"
+                    v-if="jsonError"
                     class="text-xs text-error"
                   >
-                    {{ reviewsError }}
+                    {{ jsonError }}
                   </p>
                 </div>
               </UCard>
@@ -2274,20 +2257,31 @@ const activePanel = ref('konten')
                       {{ arrayFileName }} dimuat ke kolom di atas.
                     </p>
                   </div>
-                  <UButton
-                    icon="i-lucide-database"
-                    label="Muat array 10.057 keyword (bawaan)"
-                    color="neutral"
-                    variant="outline"
-                    block
-                    @click="loadBigArray"
-                  />
-                  <p
-                    v-if="bigArrayNote"
-                    class="text-xs text-muted"
-                  >
-                    {{ bigArrayNote }}
-                  </p>
+                  <div>
+                    <label class="mb-1 block text-xs font-medium">Tema untuk halaman baru</label>
+                    <div class="flex flex-wrap gap-2">
+                      <button
+                        v-for="theme in themes"
+                        :key="theme.manifest.slug"
+                        type="button"
+                        class="rounded-lg border px-3 py-1.5 text-xs font-medium"
+                        :class="arrayThemeSlug === theme.manifest.slug && !arrayAllThemes ? 'border-primary bg-primary/10 text-primary' : 'border-default text-muted'"
+                        @click="arrayThemeSlug = theme.manifest.slug; arrayThemeTouched = true; arrayAllThemes = false"
+                      >
+                        {{ theme.manifest.name }}
+                      </button>
+                    </div>
+                    <label class="mt-2 flex cursor-pointer items-center gap-2 text-xs">
+                      <UCheckbox
+                        :model-value="arrayAllThemes"
+                        @update:model-value="arrayAllThemes = Boolean($event)"
+                      />
+                      Satu keyword ke semua tema
+                    </label>
+                    <p class="mt-1 text-xs text-muted">
+                      Satu frasa membuat satu halaman per tema, tiap tema memakai pool-nya sendiri.
+                    </p>
+                  </div>
                   <div v-if="arrayPhrases.length">
                     <div class="mb-1 flex items-center justify-between">
                       <span class="text-xs font-medium">{{ arrayPhrases.length }} frasa · {{ selectedPhrases.size }} dipilih</span>
@@ -2332,7 +2326,6 @@ const activePanel = ref('konten')
                     <div class="mb-1 flex items-center justify-between">
                       <span class="text-xs font-medium">Preview spin ({{ arrayPreview.length }} halaman)</span>
                       <button
-                        v-if="usePool && poolsLoaded"
                         type="button"
                         class="text-xs text-primary"
                         @click="generateArrayPreview"
@@ -2357,14 +2350,14 @@ const activePanel = ref('konten')
                               Brand
                             </th>
                             <th class="px-2 py-1 font-medium">
-                              Gambar
+                              Tema
                             </th>
                           </tr>
                         </thead>
                         <tbody>
                           <tr
                             v-for="row in arrayPreview"
-                            :key="row.phrase"
+                            :key="`${row.theme}:${row.phrase}`"
                             class="border-b border-default align-top last:border-b-0"
                           >
                             <td class="px-2 py-1">
@@ -2376,8 +2369,8 @@ const activePanel = ref('konten')
                             <td class="whitespace-nowrap px-2 py-1">
                               {{ row.brand }}
                             </td>
-                            <td class="max-w-40 truncate px-2 py-1 text-muted">
-                              {{ row.image || '—' }}
+                            <td class="whitespace-nowrap px-2 py-1 text-muted">
+                              {{ themeName(row.theme) }}
                             </td>
                           </tr>
                         </tbody>
@@ -2400,67 +2393,52 @@ const activePanel = ref('konten')
                     Pool copy (spintax)
                   </h3>
                   <p class="mt-0.5 text-xs text-muted">
-                    Satu variasi per baris. Tiap halaman dari Array mengambil variasi berikutnya lalu di-spin {a|b|c} satu kali. Hasil spin dipakai sama untuk LP dan AMP.
+                    Satu pool per tema, satu variasi per baris. Tiap halaman dari Array mengambil variasi berikutnya lalu di-spin {a|b|c} satu kali. Hasil spin dipakai sama untuk LP dan AMP.
                   </p>
                 </template>
                 <div class="space-y-3">
-                  <p class="text-xs text-muted">
-                    {{ poolsReady ? poolSummary : 'Memuat pool…' }}
-                  </p>
-                  <div
-                    v-for="key in POOL_KEYS"
-                    :key="key"
-                    class="flex items-center gap-2"
-                  >
-                    <span class="w-28 shrink-0 text-xs font-medium">{{ POOL_LABELS[key] }}</span>
-                    <span class="w-20 shrink-0 text-xs text-muted">{{ pools[key].length }} variasi</span>
-                    <input
-                      type="file"
-                      accept=".txt,text/plain"
-                      class="min-w-0 flex-1 text-xs"
-                      @change="onPoolFile(key, $event)"
+                  <div v-if="poolsReady">
+                    <div
+                      v-for="status in themePoolStatuses"
+                      :key="status.slug"
+                      class="mb-2 rounded-lg border border-default p-2"
                     >
-                    <button
-                      v-if="isPoolCustom(key)"
-                      type="button"
-                      class="shrink-0 text-xs text-primary"
-                      @click="resetPoolToDefault(key)"
-                    >
-                      Bawaan
-                    </button>
-                  </div>
-                  <div>
-                    <label class="mb-1 block text-xs font-medium">Tempel pool (satu variasi per baris)</label>
-                    <UTextarea
-                      v-model="poolPasteText"
-                      :rows="3"
-                      class="w-full"
-                    />
-                    <div class="mt-2 flex gap-2">
-                      <USelect
-                        v-model="poolPasteKey"
-                        :items="POOL_KEYS.map(key => ({ label: POOL_LABELS[key], value: key }))"
-                        class="w-40"
-                      />
-                      <UButton
-                        label="Ganti pool dari tempelan"
-                        color="primary"
-                        variant="soft"
-                        :disabled="!poolPasteText.trim()"
-                        @click="onPoolPaste"
-                      />
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium">{{ status.name }}</span>
+                        <span class="text-xs text-muted">{{ status.missing ? 'pool belum ada' : 'pool siap' }}</span>
+                      </div>
+                      <p class="mt-0.5 text-xs text-muted">
+                        Judul {{ status.title }} · Meta description {{ status.meta }} · Deskripsi {{ status.description }}
+                      </p>
+                      <p
+                        v-if="status.missing"
+                        class="mt-0.5 text-xs text-warning"
+                      >
+                        Pool {{ status.name }} belum ada, halaman memakai default tema.
+                      </p>
+                      <p
+                        v-if="status.wrapped"
+                        class="mt-0.5 text-xs text-warning"
+                      >
+                        Pool {{ status.name }} habis, mengulang dari baris 1.
+                      </p>
                     </div>
+                    <p class="text-xs text-muted">
+                      Brand (bersama): {{ brandPool.length }} variasi
+                    </p>
                   </div>
-                  <USwitch
-                    v-model="usePool"
-                    label="Gunakan pool copy saat membuat halaman dari Array"
-                  />
+                  <p
+                    v-else
+                    class="text-xs text-muted"
+                  >
+                    Memuat pool…
+                  </p>
                   <p class="text-xs text-muted">
-                    Deskripsi hanya dipakai bila tema mendeklarasikan kolom description/deskripsi. Gambar pool mengisi gambar hero.
+                    Satu indeks per tema menjaga judul, meta, dan deskripsi tetap satu set (baris N yang sama di ketiga file). Deskripsi hanya dipakai bila tema mendeklarasikan kolom description/deskripsi. Gambar diisi manual per halaman.
                   </p>
                   <p
                     v-if="poolNote"
-                    class="text-xs text-muted"
+                    class="text-xs text-warning"
                   >
                     {{ poolNote }}
                   </p>
