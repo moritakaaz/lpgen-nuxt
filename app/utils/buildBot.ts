@@ -35,7 +35,9 @@ function brandOf(manifest: ThemeManifest, pageState: PageState, settings: BuildS
 }
 
 function applyBrand(value: string, brand: string): string {
-  return value.split('{brand}').join(brand)
+  // Same as buildTheme: replace the double form first, so {{brand}} in
+  // a field value does not leave stray braces behind.
+  return value.split('{{brand}}').join(brand).split('{brand}').join(brand)
 }
 
 /** Resolve one manifest field to its final display string. */
@@ -67,8 +69,9 @@ function fieldText(
   }
   let text = String(value)
   // Same seeded spin as buildTheme, so the BOT copy matches LP and AMP.
+  // Fields in one spin group share a seed, like title and H1 do.
   if (field.type === 'text' || field.type === 'textarea') {
-    text = spinTextSeeded(text, `${settings.slug}:${key}`, slugKeyword(settings.slug))
+    text = spinTextSeeded(text, `${settings.slug}:${field.spinGroup ?? key}`, slugKeyword(settings.slug))
   }
   text = applyBrand(text, brand)
   if (field.type === 'image') {
@@ -189,10 +192,13 @@ function renderReviews(manifest: ThemeManifest, pageState: PageState, settings: 
   const score = scoreValue !== ''
     ? `<p>${escapeHtml(scoreLabel !== '' ? scoreLabel : 'Skor')}: ${escapeHtml(scoreValue)}</p>`
     : ''
-  const cards = items.map((item) => {
+  const cards = items.map((item, index) => {
     const name = escapeHtml(applyBrand(String(item.name ?? ''), brand))
     const role = escapeHtml(applyBrand(String(item.role ?? ''), brand))
-    const quote = escapeHtml(applyBrand(String(item.quote ?? ''), brand))
+    // Same seed per review as the human build, so the BOT quote matches
+    // the LP quote on the same page.
+    const quoteSeed = `${settings.slug}:${reviewsField?.spinGroup ?? reviewsField?.key ?? 'reviews'}:${index}`
+    const quote = escapeHtml(applyBrand(spinTextSeeded(String(item.quote ?? ''), quoteSeed, slugKeyword(settings.slug)), brand))
     const date = escapeHtml(String(item.date ?? ''))
     const meta = [name, role, date].filter(part => part !== '').join(' — ')
     return `<blockquote><p>${quote}</p><footer>${meta} ${starsText(Number(item.stars ?? 5))}</footer></blockquote>`

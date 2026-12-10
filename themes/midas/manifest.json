@@ -40,14 +40,16 @@
       "label": "Judul (title)",
       "token": "{{title}}",
       "type": "text",
-      "default": "{brand}: Link Situs Slot777 Resmi & Slot Gacor Online Viral Gampang Menang Hari Ini"
+      "default": "{brand}: Link Situs Slot777 Resmi & Slot Gacor Online Viral Gampang Menang Hari Ini",
+      "spinGroup": "title"
     },
     {
       "key": "meta_description",
       "label": "Meta description",
       "token": "{{meta_description}}",
       "type": "textarea",
-      "default": "{brand} hadir sebagai situs Slot777 resmi yang menyediakan link slot gacor paling viral gampang menang hari ini dengan akses cepat serta sistem responsif untuk pengalaman bermain slot 777 yang lancar dan praktis."
+      "default": "{brand} hadir sebagai situs Slot777 resmi yang menyediakan link slot gacor paling viral gampang menang hari ini dengan akses cepat serta sistem responsif untuk pengalaman bermain slot 777 yang lancar dan praktis.",
+      "spinGroup": "longDesc"
     },
     {
       "key": "description",
@@ -62,7 +64,8 @@
       "token": "{{h1}}",
       "type": "text",
       "default": "{brand}: Link Situs Slot777 Resmi & Slot Gacor Online Viral Gampang Menang Hari Ini",
-      "hint": "Kosongkan bila ingin memakai Judul sebagai H1."
+      "hint": "Kosongkan bila ingin memakai Judul sebagai H1.",
+      "spinGroup": "title"
     },
     {
       "key": "button1_text",

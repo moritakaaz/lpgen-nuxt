@@ -23,6 +23,9 @@ export interface ThemeField {
   default?: unknown
   hint?: string
   options?: Array<{ label: string, value: string }>
+  // Fields in one spin group share a seed, so one concept spins once:
+  // title and H1 stay identical, FAQ question and answer stay paired.
+  spinGroup?: string
 }
 
 export interface ThemePopup {
@@ -228,7 +231,10 @@ export function resolvePageThemeSlug(entryTheme: unknown, fallbackTheme: string,
 }
 
 export function applyBrand(value: string, brand: string): string {
-  return value.split('{brand}').join(brand)
+  // A field value can carry the brand as {{brand}} (the template form)
+  // or {brand} (the pool form). Replace the double form first: a plain
+  // {brand} split on {{brand}} would leave stray braces behind.
+  return value.split('{{brand}}').join(brand).split('{brand}').join(brand)
 }
 
 function isAbsoluteUrl(value: string): boolean {
@@ -270,14 +276,14 @@ function starsHtml(stars: number): string {
  * markup (`.dwtm-b` cards). The set is duplicated once so the CSS
  * `translate3d(-50%)` loop is seamless.
  */
-export function renderReviews(items: ReviewItem[], brand: string): string {
+export function renderReviews(items: ReviewItem[], brand: string, seedBase: string, keyword: string): string {
   if (!Array.isArray(items) || items.length === 0) {
     return ''
   }
-  const cards = items.map((item) => {
+  const cards = items.map((item, index) => {
     const name = escapeHtml(applyBrand(String(item.name ?? ''), brand))
     const role = escapeHtml(applyBrand(String(item.role ?? ''), brand))
-    const quote = escapeHtml(applyBrand(String(item.quote ?? ''), brand))
+    const quote = escapeHtml(applyBrand(spinTextSeeded(String(item.quote ?? ''), `${seedBase}:${index}`, keyword), brand))
     const date = escapeHtml(String(item.date ?? ''))
     return `<figure class="dwtm-b"><blockquote class="dwtm-b__bubble">${quote}</blockquote>`
       + `<figcaption class="dwtm-b__foot"><span class="dwtm-b__avatar">${escapeHtml(initials(item.name ?? ''))}</span>`
@@ -330,16 +336,18 @@ function resolveFieldValue(
     const items = typeof value === 'string'
       ? (safeParseReviews(value) ?? [])
       : (value as ReviewItem[])
-    return renderReviews(items, brand)
+    return renderReviews(items, brand, `${settings.slug}:${field.spinGroup ?? field.key}`, keyword)
   }
   if (typeof value !== 'string') {
     return String(value)
   }
   let text = value
   // A text field typed with {a|b|c} spins once per page, seeded by the
-  // page slug and field key, so LP, AMP, and BOT all pick the same option.
+  // page slug and the field's spin group (or its key when it has none),
+  // so LP, AMP, and BOT all pick the same option, and fields in one
+  // group (title and H1) spin to the same value.
   if (field.type === 'text' || field.type === 'textarea') {
-    text = spinTextSeeded(text, `${settings.slug}:${field.key}`, keyword)
+    text = spinTextSeeded(text, `${settings.slug}:${field.spinGroup ?? field.key}`, keyword)
   }
   text = applyBrand(text, brand)
   if (field.type === 'image') {
