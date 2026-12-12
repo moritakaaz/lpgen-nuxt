@@ -74,5 +74,11 @@ Add one row per spec. Write the file name in the File column. Doctor checks the 
 | 58 | TBD | Random pool order | Done |
 | 59 | TBD | Array theme sync | Done |
 | 60 | TBD | Slot gacor copywriting research | Done |
+| 61 | TBD | Vesper and Aurum pools and tokenisation | Done |
+| 62 | TBD | Title pool length rule | Done |
+| 63 | TBD | Keyword rule | Done |
+| 64 | TBD | Array brand choice | Done |
+| 65 | TBD | Midas popup speed | Done |
+| 66 | TBD | Garnet theme | Done |
 
-Note. Every spec above marked Done is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 50 of 50 checks. `scripts/verify-midas.mjs` passes 120 of 120 checks. `scripts/verify-vesper.mjs` passes 63 of 63 checks. `scripts/verify-aurum.mjs` passes 66 of 66 checks. `scripts/verify-pools-links.mjs` passes 147 of 147 checks. `scripts/verify-folder-robots.mjs` passes 86 of 86 checks. `scripts/verify-amp-accent.mjs` passes 102 of 102 checks. `scripts/verify-array.mjs` passes 115 of 115 checks. `scripts/verify-spingroup.mjs` passes 57 of 57 checks. `scripts/verify-per-page-theme.mjs` passes 44 of 44 checks. `scripts/verify-amp-url.mjs` passes 32 of 32 checks. `scripts/verify-delete-pages.mjs` passes 33 of 33 checks.
+Note. Every spec above marked Done is implemented and verified, but no per feature spec file is written yet. The verify scripts are the check record. `scripts/verify-images.mjs` passes 50 of 50 checks. `scripts/verify-midas.mjs` passes 120 of 120 checks. `scripts/verify-vesper.mjs` passes 73 of 73 checks. `scripts/verify-aurum.mjs` passes 79 of 79 checks. `scripts/verify-garnet.mjs` passes 81 of 81 checks. `scripts/verify-pools-links.mjs` passes 151 of 151 checks. `scripts/verify-theme-pools.mjs` passes 117 of 117 checks. `scripts/verify-folder-robots.mjs` passes 86 of 86 checks. `scripts/verify-amp-accent.mjs` passes 103 of 103 checks. `scripts/verify-array.mjs` passes 146 of 146 checks. `scripts/verify-spingroup.mjs` passes 57 of 57 checks. `scripts/verify-per-page-theme.mjs` passes 44 of 44 checks. `scripts/verify-amp-url.mjs` passes 32 of 32 checks. `scripts/verify-delete-pages.mjs` passes 33 of 33 checks.
