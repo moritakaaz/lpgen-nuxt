@@ -7,7 +7,7 @@
     "type": "gacor-card",
     "id": "gacorPopup",
     "close_function": "closeGacorPopup",
-    "show_delay_ms": 1200,
+    "show_delay_ms": 12,
     "banner_token": "{{hero_image_url}}",
     "banner_alt": "SLOT88",
     "buttons": [
