@@ -4,6 +4,7 @@ import { fetchSharedAmp, fetchThemeContent, loadThemes, type LoadedTheme } from 
 import {
   ampPathFor,
   ampPlacementFor,
+  applyBrand,
   assetBaseFor,
   buildSharedAmp,
   buildTheme,
@@ -37,6 +38,7 @@ import {
   themePoolWrapped,
   THEME_POOL_KEYS,
   type ArrayPreviewRow,
+  type BrandMode,
   type PoolOrder,
   type PoolSet,
   type ThemePoolSet
@@ -130,6 +132,14 @@ const arrayAllThemes = ref(false)
 // mode persists in the draft, so a reload never changes it silently.
 const poolOrder = ref<PoolOrder>('sequential')
 const randomReshuffled = ref(false)
+
+// The Array brand comes from the shared pool (default) or from one typed
+// brand for the whole batch. A blank typed brand falls back to the pool,
+// so a batch never ends up brand-less. Both persist in the draft.
+const brandMode = ref<BrandMode>('pool')
+const customBrand = ref('')
+const activeCustomBrand = computed(() =>
+  brandMode.value === 'custom' ? customBrand.value.trim() : '')
 
 watch(activeThemeSlug, () => {
   arrayThemeSlug.value = activeThemeSlug.value
@@ -403,6 +413,8 @@ interface DraftData {
   arrayThemeSlug?: string
   arrayAllThemes?: boolean
   poolOrder?: PoolOrder
+  brandMode?: BrandMode
+  customBrand?: string
   // Legacy: old drafts kept one shared pool index. Read only, to migrate.
   poolIndex?: number
   internalLinksOn?: boolean
@@ -428,6 +440,8 @@ function serializeDraft(): DraftData {
     arrayThemeSlug: arrayThemeSlug.value,
     arrayAllThemes: arrayAllThemes.value,
     poolOrder: poolOrder.value,
+    brandMode: brandMode.value,
+    customBrand: customBrand.value,
     internalLinksOn: internalLinksOn.value,
     internalLinkCount: internalLinkCount.value,
     pages: pages.value.map(page => ({ slug: page.slug, folder: page.folder, brand: page.brand, state: cloneState(page.state), theme: page.theme }))
@@ -543,6 +557,12 @@ function applySavedState(data: unknown): boolean {
   if (saved.poolOrder === 'sequential' || saved.poolOrder === 'random') {
     poolOrder.value = saved.poolOrder
   }
+  if (saved.brandMode === 'pool' || saved.brandMode === 'custom') {
+    brandMode.value = saved.brandMode
+  }
+  if (typeof saved.customBrand === 'string') {
+    customBrand.value = saved.customBrand
+  }
   if (typeof saved.internalLinksOn === 'boolean') {
     internalLinksOn.value = saved.internalLinksOn
   }
@@ -617,6 +637,8 @@ function resetDraft() {
   arrayThemeSlug.value = DEFAULT_THEME_SLUG
   arrayAllThemes.value = false
   poolOrder.value = 'sequential'
+  brandMode.value = 'pool'
+  customBrand.value = ''
   randomReshuffled.value = false
   internalLinksOn.value = false
   internalLinkCount.value = 5
@@ -669,7 +691,7 @@ function restoreBackup() {
 }
 
 watch(
-  [domainBase, domainTarget, slug, folder, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn, compressImagesOn, poolIndexByTheme, brandPoolIndex, arrayThemeSlug, arrayAllThemes, poolOrder, internalLinksOn, internalLinkCount],
+  [domainBase, domainTarget, slug, folder, pageState, activePage, activeThemeSlug, geoMode, geoCountriesText, cloakOn, cloakUrl, mobileAmpOn, compressImagesOn, poolIndexByTheme, brandPoolIndex, arrayThemeSlug, arrayAllThemes, poolOrder, brandMode, customBrand, internalLinksOn, internalLinkCount],
   () => scheduleDraftSave(),
   { deep: true }
 )
@@ -1358,7 +1380,8 @@ function generateArrayPreview() {
     const total = selected.length * themeSlugs.length
     const brandDeal = dealLineIndexes(brandPool.value.length, total)
     let brandCursor = 0
-    let reshuffled = brandDeal.reshuffled
+    // A typed brand ignores the brand deck, so its reshuffle never warns.
+    let reshuffled = activeCustomBrand.value ? false : brandDeal.reshuffled
     const rows: ArrayPageRow[] = []
     for (const themeSlug of themeSlugs) {
       const pools = poolSetFor(themeSlug)
@@ -1374,7 +1397,8 @@ function generateArrayPreview() {
         currentBrand.value,
         {
           themeIndexes: themeDeal.indexes,
-          brandIndexes: brandDeal.indexes.slice(brandCursor, brandCursor + selected.length)
+          brandIndexes: brandDeal.indexes.slice(brandCursor, brandCursor + selected.length),
+          customBrand: activeCustomBrand.value
         }
       )
       for (const row of themeRows) {
@@ -1395,7 +1419,8 @@ function generateArrayPreview() {
       selected,
       poolIndexByTheme.value[themeSlug] ?? 0,
       brandPoolIndex.value + brandOffset,
-      currentBrand.value
+      currentBrand.value,
+      { customBrand: activeCustomBrand.value }
     )
     for (const row of themeRows) {
       rows.push({ ...row, theme: themeSlug })
@@ -1405,8 +1430,23 @@ function generateArrayPreview() {
   arrayPreview.value = rows
 }
 
-watch([selectedPhrases, arrayThemeSlug, arrayAllThemes, poolOrder], () => {
+watch([selectedPhrases, arrayThemeSlug, arrayAllThemes, poolOrder, brandMode], () => {
   generateArrayPreview()
+})
+
+// Typing the brand only relabels the preview rows. Re-spinning on every
+// keystroke would re-roll the titles too. Clearing the field deals pool
+// brands again, which needs a fresh preview.
+watch(customBrand, () => {
+  if (brandMode.value !== 'custom') {
+    return
+  }
+  const brand = activeCustomBrand.value
+  if (brand) {
+    arrayPreview.value = arrayPreview.value.map(row => ({ ...row, brand }))
+  } else {
+    generateArrayPreview()
+  }
 })
 
 function createPagesFromArray() {
@@ -1455,7 +1495,10 @@ function createPagesFromArray() {
     for (const [themeSlug, count] of Object.entries(themeCounts)) {
       poolIndexByTheme.value[themeSlug] = (poolIndexByTheme.value[themeSlug] ?? 0) + count
     }
-    brandPoolIndex.value += arrayPreview.value.length
+    // A typed brand never consumed the pool, so its index stays put.
+    if (!activeCustomBrand.value) {
+      brandPoolIndex.value += arrayPreview.value.length
+    }
     // A theme whose index reached its shortest pool reuses line 1 from now on.
     const wrapped = Object.keys(themeCounts).filter(themeSlug =>
       themePoolWrapped(themePools.value[themeSlug] ?? emptyThemePoolSet(), poolIndexByTheme.value[themeSlug] ?? 0))
@@ -2370,6 +2413,60 @@ const activePanel = ref('konten')
                       Acak: halaman lebih banyak dari isi pool, baris diulang setelah diacak ulang.
                     </p>
                   </div>
+                  <div>
+                    <label class="mb-1 block text-xs font-medium">Brand</label>
+                    <div class="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        class="rounded-lg border px-3 py-1.5 text-xs font-medium"
+                        :class="brandMode === 'pool' ? 'border-primary bg-primary/10 text-primary' : 'border-default text-muted'"
+                        @click="brandMode = 'pool'"
+                      >
+                        Dari pool
+                      </button>
+                      <button
+                        type="button"
+                        class="rounded-lg border px-3 py-1.5 text-xs font-medium"
+                        :class="brandMode === 'custom' ? 'border-primary bg-primary/10 text-primary' : 'border-default text-muted'"
+                        @click="brandMode = 'custom'"
+                      >
+                        Brand tertentu
+                      </button>
+                    </div>
+                    <template v-if="brandMode === 'custom'">
+                      <UInput
+                        v-model="customBrand"
+                        list="array-brand-suggestions"
+                        placeholder="Nama brand untuk semua halaman"
+                        class="mt-2 w-full"
+                      />
+                      <datalist id="array-brand-suggestions">
+                        <option
+                          v-for="name in brandPool"
+                          :key="name"
+                          :value="name"
+                        />
+                      </datalist>
+                      <p
+                        v-if="activeCustomBrand"
+                        class="mt-1 text-xs text-muted"
+                      >
+                        Semua halaman di batch ini memakai brand {{ activeCustomBrand }}.
+                      </p>
+                      <p
+                        v-else
+                        class="mt-1 text-xs text-warning"
+                      >
+                        Kolom kosong, brand diambil dari pool seperti biasa.
+                      </p>
+                    </template>
+                    <p
+                      v-else
+                      class="mt-1 text-xs text-muted"
+                    >
+                      Brand dibagi dari pool brand bersama, mengikuti urutan pool.
+                    </p>
+                  </div>
                   <div v-if="arrayPhrases.length">
                     <div class="mb-1 flex items-center justify-between">
                       <span class="text-xs font-medium">{{ arrayPhrases.length }} frasa · {{ selectedPhrases.size }} dipilih</span>
@@ -2452,7 +2549,7 @@ const activePanel = ref('konten')
                               {{ row.phrase }}
                             </td>
                             <td class="px-2 py-1">
-                              {{ row.title }}
+                              {{ applyBrand(row.title, row.brand) }}
                             </td>
                             <td class="whitespace-nowrap px-2 py-1">
                               {{ row.brand }}

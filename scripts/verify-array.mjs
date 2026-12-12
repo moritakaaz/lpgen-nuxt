@@ -15,7 +15,9 @@
  * exhausted, multi-theme creation (one phrase, one page per theme), the
  * random pool order (shuffled decks, no repeat inside one deck, reshuffle
  * with a warning when the batch is bigger than the pool, mode persisted
- * in the draft), and the removals: no Gambar pool, no pool upload/paste/
+ * in the draft), the brand choice (dealt from the pool by default, or one
+ * typed brand for the whole batch with a blank field falling back to the
+ * pool), and the removals: no Gambar pool, no pool upload/paste/
  * reset, no "Gunakan pool copy" toggle, no built-in 10.057 keyword button.
  *
  * The page state is resolved through the REAL mergePageState (the same
@@ -27,7 +29,7 @@
  * Writes: nothing (prints PASS/FAIL per check, exits 1 on any failure).
  */
 import { readFileSync } from 'node:fs'
-import { defaultPageState, fieldByKey, mergePageState } from '../app/utils/buildTheme.ts'
+import { applyBrand, defaultPageState, fieldByKey, mergePageState } from '../app/utils/buildTheme.ts'
 import {
   dealLineIndexes,
   emptyPoolSet,
@@ -426,7 +428,7 @@ check('random: mode persists in the draft',
 check('random: reshuffle warning text exists',
   indexVue.includes('Acak: halaman lebih banyak dari isi pool'))
 check('random: preview regenerates when the mode changes',
-  /watch\(\[selectedPhrases, arrayThemeSlug, arrayAllThemes, poolOrder\]/.test(indexVue))
+  /watch\(\[selectedPhrases, arrayThemeSlug, arrayAllThemes, poolOrder, brandMode\]/.test(indexVue))
 check('random: creation skips the sequential index advance in random mode',
   /if \(poolOrder\.value === 'random'\)/.test(indexVue))
 
@@ -443,6 +445,83 @@ check('sync: Array pick sets the batch theme and nothing else',
 check('sync: draft still saves and restores the Array theme',
   /arrayThemeSlug: arrayThemeSlug\.value/.test(indexVue)
   && /if \(typeof saved\.arrayThemeSlug === 'string' && themeBySlug\(saved\.arrayThemeSlug\)\) \{\s*arrayThemeSlug\.value = saved\.arrayThemeSlug\s*\}/.test(indexVue))
+
+// --- Brand choice: dealt from the pool, or one typed brand ---
+// Logic first, with the fixed lines above: a typed brand wins on every
+// row, the theme pools still deal as usual, and a blank typed brand
+// falls back to pool dealing exactly as before.
+const customRows = previewArrayPages(fixedPools, ['a', 'b', 'c'], 0, 0, 'Brand Kamu', { customBrand: 'PGSLOT' })
+check('brand: a typed brand lands on every row',
+  customRows.length === 3 && customRows.every(row => row.brand === 'PGSLOT'),
+  `brands=${customRows.map(row => row.brand).join(',')}`)
+check('brand: a typed brand leaves the theme pool dealing alone',
+  customRows.map(row => row.title).join(',') === 'T0,T1,T0'
+  && customRows.map(row => row.meta).join(',') === 'M0,M1,M0')
+const customRandomRows = previewArrayPages(randomPools, ['p1', 'p2', 'p3'], 0, 0, 'Brand Kamu', {
+  themeIndexes: [3, 1, 4],
+  brandIndexes: [2, 5, 9],
+  customBrand: 'PGSLOT'
+})
+check('brand: a typed brand wins over the random brand deck too',
+  customRandomRows.every(row => row.brand === 'PGSLOT')
+  && customRandomRows.map(row => row.title).join(',') === 'T3,T1,T4')
+// One phrase to every theme: the same typed brand on each theme call.
+const customMultiRows = themes.flatMap(theme =>
+  previewArrayPages(themePools[theme], [multiPhrase], 0, 0, 'Brand Kamu', { customBrand: 'PGSLOT' })
+    .map(row => ({ ...row, theme })))
+check('brand: a typed brand applies to every theme in the batch',
+  customMultiRows.length === themes.length
+  && customMultiRows.every(row => row.brand === 'PGSLOT'))
+const blankCustomBrands = ['', '   '].map(customBrand =>
+  previewArrayPages(fixedPools, ['a', 'b'], 0, 0, 'Brand Kamu', { customBrand })
+    .map(row => row.brand).join(','))
+check('brand: a blank typed brand falls back to pool dealing',
+  blankCustomBrands.every(brands => brands === 'B0,B1'),
+  blankCustomBrands.join(' / '))
+check('brand: a typed brand is trimmed',
+  previewArrayPages(fixedPools, ['a'], 0, 0, 'Brand Kamu', { customBrand: '  PGSLOT  ' })[0].brand === 'PGSLOT')
+check('brand: no custom brand option keeps pool dealing unchanged',
+  previewArrayPages(fixedPools, ['a', 'b'], 0, 2, 'Brand Kamu')
+    .map(row => row.brand).join(',') === 'B2,B3')
+
+// Preview title display: the stored title keeps {brand}, the table shows
+// the real brand through applyBrand.
+const brandTitlePools = {
+  title: ['{brand}: Situs Slot Gacor'],
+  meta: ['M0'],
+  description: ['D0'],
+  brand: ['B0']
+}
+const brandTitleRow = previewArrayPages(brandTitlePools, ['a'], 0, 0, 'Brand Kamu', { customBrand: 'PGSLOT' })[0]
+check('brand: the stored preview title keeps the {brand} placeholder',
+  brandTitleRow.title === '{brand}: Situs Slot Gacor' && brandTitleRow.brand === 'PGSLOT')
+check('brand: applyBrand fills the placeholder for display',
+  applyBrand(brandTitleRow.title, brandTitleRow.brand) === 'PGSLOT: Situs Slot Gacor'
+  && applyBrand('{{brand}} Situs', 'PGSLOT') === 'PGSLOT Situs'
+  && applyBrand('Tanpa placeholder', 'PGSLOT') === 'Tanpa placeholder')
+
+// Brand choice in the editor: control, datalist, persistence, index gate.
+check('brand: default brand mode is the pool',
+  /const brandMode = ref<BrandMode>\('pool'\)/.test(indexVue))
+check('brand: Brand control exists with both modes',
+  indexVue.includes('Dari pool') && indexVue.includes('Brand tertentu'))
+check('brand: typed brand input suggests pool names',
+  indexVue.includes('list="array-brand-suggestions"')
+  && indexVue.includes('<datalist id="array-brand-suggestions">')
+  && /v-for="name in brandPool"/.test(indexVue))
+check('brand: blank typed brand fallback is explained in the UI',
+  indexVue.includes('Kolom kosong, brand diambil dari pool seperti biasa.'))
+check('brand: mode and typed brand persist in the draft',
+  /brandMode: brandMode\.value/.test(indexVue)
+  && /customBrand: customBrand\.value/.test(indexVue)
+  && /saved\.brandMode === 'pool' \|\| saved\.brandMode === 'custom'/.test(indexVue)
+  && /typeof saved\.customBrand === 'string'/.test(indexVue))
+check('brand: preview regenerates when the mode changes',
+  /watch\(\[selectedPhrases, arrayThemeSlug, arrayAllThemes, poolOrder, brandMode\]/.test(indexVue))
+check('brand: creation does not advance the brand pool index for a typed brand',
+  /if \(!activeCustomBrand\.value\) \{\s*brandPoolIndex\.value \+= arrayPreview\.value\.length\s*\}/.test(indexVue))
+check('brand: preview table shows the real brand in the title',
+  indexVue.includes('{{ applyBrand(row.title, row.brand) }}'))
 
 const failed = Object.values(results).filter(ok => !ok).length
 console.log(`\n${failed === 0 ? 'ALL PASS' : `${failed} FAILURES`} (${Object.keys(results).length} checks)`)

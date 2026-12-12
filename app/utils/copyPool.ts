@@ -13,6 +13,9 @@ export type PoolKey = 'title' | 'meta' | 'description' | 'brand'
 /** How the Array tab picks pool lines: in order, or shuffled. */
 export type PoolOrder = 'sequential' | 'random'
 
+/** How the Array tab picks the brand: dealt from the pool, or one typed brand. */
+export type BrandMode = 'pool' | 'custom'
+
 export const POOL_KEYS: PoolKey[] = ['title', 'meta', 'description', 'brand']
 
 /** The pools that live per theme. Brand is shared, not per theme. */
@@ -257,6 +260,10 @@ export interface ArrayPreviewRow {
  * Pass `themeIndexes` / `brandIndexes` to deal explicit lines instead
  * of the sequential index: random mode shuffles a deck of line indexes
  * per pool and deals one per row, so no line repeats inside one deck.
+ *
+ * Pass `customBrand` to give every row the same typed brand instead of
+ * a dealt pool brand. An empty or blank custom brand deals from the
+ * pool as usual, so a batch never ends up brand-less.
  */
 export function previewArrayPages(
   pools: PoolSet,
@@ -264,8 +271,9 @@ export function previewArrayPages(
   startIndex: number,
   brandIndex: number,
   fallbackBrand: string,
-  options?: { themeIndexes?: number[], brandIndexes?: number[] }
+  options?: { themeIndexes?: number[], brandIndexes?: number[], customBrand?: string }
 ): ArrayPreviewRow[] {
+  const customBrand = options?.customBrand?.trim() ?? ''
   return phrases.map((phrase, offset) => {
     const themeIndex = options?.themeIndexes?.[offset] ?? startIndex + offset
     const brandLine = options?.brandIndexes?.[offset] ?? brandIndex + offset
@@ -275,7 +283,7 @@ export function previewArrayPages(
       title: spun.title || phrase,
       meta: spun.meta,
       description: spun.description,
-      brand: spun.brand || fallbackBrand
+      brand: customBrand || spun.brand || fallbackBrand
     }
   })
 }
