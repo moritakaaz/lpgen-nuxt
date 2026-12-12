@@ -2,8 +2,9 @@
  * Verify the Vesper and Aurum per-theme copy pools: each theme keeps its
  * own title, meta description, and description pools under
  * /pools/<theme>/, 200 lines each, one topical set per line number, 2-4
- * spintax groups per line, and title lines that spin to at least 13 words
- * at minimum. Checks file shape, spin behaviour, and that a page built
+ * spintax groups per line, title lines that spin to at least 13 words
+ * at minimum, and every line containing the phrase "slot gacor" in
+ * every possible spin. Checks file shape, spin behaviour, and that a page built
  * from the spun pool values renders the same copy in the human LP and the
  * shared AMP fallback.
  *
@@ -28,6 +29,76 @@ const groupCount = line => (line.match(/\{[^{}]*\|[^{}]*\}/g) ?? []).length
 const wordCount = text => text.split(/\s+/).filter(t => /[A-Za-z0-9]/.test(t)).length
 const minSpunWords = line => wordCount(line.replace(/\{([^{}]*)\}/g, (_m, g) =>
   g.split('|').reduce((a, b) => (wordCount(a) <= wordCount(b) ? a : b))))
+// Keyword rule: every pool line contains the exact phrase "slot gacor"
+// in every possible spin. The phrase is guaranteed when it sits in fixed
+// text, in every option of a group, or across a boundary in every
+// combination. {brand} and {{canonical}} placeholders are not words.
+const slotGacorPhrase = /\bslot\s+gacor\b/i
+const poolParts = (line) => {
+  const parts = []
+  let i = 0
+  let buf = ''
+  const flush = () => {
+    if (buf) {
+      parts.push(['fixed', buf])
+      buf = ''
+    }
+  }
+  while (i < line.length) {
+    if (line.startsWith('{{', i)) {
+      const j = line.indexOf('}}', i)
+      flush()
+      parts.push(['ph', line.slice(i, j + 2)])
+      i = j + 2
+    } else if (line[i] === '{') {
+      let depth = 0
+      let j = i
+      while (j < line.length) {
+        if (line[j] === '{') depth++
+        else if (line[j] === '}' && --depth === 0) break
+        j++
+      }
+      const inner = line.slice(i + 1, j)
+      flush()
+      if (inner.includes('|')) {
+        const opts = []
+        let d = 0
+        let cur = ''
+        for (const ch of inner) {
+          if (ch === '{') d++
+          else if (ch === '}') d--
+          if (ch === '|' && d === 0) {
+            opts.push(cur)
+            cur = ''
+          } else cur += ch
+        }
+        opts.push(cur)
+        parts.push(['group', opts])
+      } else {
+        parts.push(['ph', line.slice(i, j + 1)])
+      }
+      i = j + 1
+    } else {
+      buf += line[i]
+      i++
+    }
+  }
+  flush()
+  return parts
+}
+const guaranteesSlotGacor = (line) => {
+  const parts = poolParts(line)
+  const endsSlot = ([kind, val]) => kind === 'fixed'
+    ? /\bslot\s*$/i.test(val)
+    : kind === 'group' && val.every(o => /\bslot\s*$/i.test(o.trim()))
+  const startsGacor = ([kind, val]) => kind === 'fixed'
+    ? /^\s*gacor\b/i.test(val)
+    : kind === 'group' && val.every(o => /^\s*gacor\b/i.test(o))
+  return parts.some(([kind, val], idx) =>
+    (kind === 'fixed' && slotGacorPhrase.test(val))
+    || (kind === 'group' && val.every(o => slotGacorPhrase.test(o)))
+    || (idx + 1 < parts.length && endsSlot([kind, val]) && startsGacor(parts[idx + 1])))
+}
 // A spun line is clean when the only braces left are the {brand}
 // placeholder and {{...}} template tokens. hasUnresolvedSpintax flags
 // any single-brace group, so strip those two forms first.
@@ -104,6 +175,9 @@ for (const [theme, spec] of Object.entries(THEMES)) {
     const groups = lines[key].map(groupCount)
     check(`${theme}: ${key} pool lines carry 2-4 spintax groups`,
       groups.every(n => n >= 2 && n <= 4), `min ${Math.min(...groups)}, max ${Math.max(...groups)}`)
+    check(`${theme}: ${key} pool lines contain "slot gacor" in every spin`,
+      lines[key].every(guaranteesSlotGacor),
+      `${lines[key].filter(guaranteesSlotGacor).length}/${lines[key].length} lines`)
     if (key === 'title') {
       check(`${theme}: title pool lines spin to at least 13 words`,
         lines.title.every(line => minSpunWords(line) >= 13),

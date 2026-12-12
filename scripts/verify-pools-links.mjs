@@ -70,6 +70,76 @@ const spintaxGroups = line => (line.match(/\{[^{}]*\|[^{}]*\}/g) ?? []).length
 const wordCount = text => text.split(/\s+/).filter(t => /[A-Za-z0-9]/.test(t)).length
 const minSpunWords = line => wordCount(line.replace(/\{([^{}]*)\}/g, (_m, g) =>
   g.split('|').reduce((a, b) => (wordCount(a) <= wordCount(b) ? a : b))))
+// Keyword rule: every pool line contains the exact phrase "slot gacor"
+// in every possible spin. The phrase is guaranteed when it sits in fixed
+// text, in every option of a group, or across a boundary in every
+// combination. {brand} and {{canonical}} placeholders are not words.
+const slotGacorPhrase = /\bslot\s+gacor\b/i
+const poolParts = (line) => {
+  const parts = []
+  let i = 0
+  let buf = ''
+  const flush = () => {
+    if (buf) {
+      parts.push(['fixed', buf])
+      buf = ''
+    }
+  }
+  while (i < line.length) {
+    if (line.startsWith('{{', i)) {
+      const j = line.indexOf('}}', i)
+      flush()
+      parts.push(['ph', line.slice(i, j + 2)])
+      i = j + 2
+    } else if (line[i] === '{') {
+      let depth = 0
+      let j = i
+      while (j < line.length) {
+        if (line[j] === '{') depth++
+        else if (line[j] === '}' && --depth === 0) break
+        j++
+      }
+      const inner = line.slice(i + 1, j)
+      flush()
+      if (inner.includes('|')) {
+        const opts = []
+        let d = 0
+        let cur = ''
+        for (const ch of inner) {
+          if (ch === '{') d++
+          else if (ch === '}') d--
+          if (ch === '|' && d === 0) {
+            opts.push(cur)
+            cur = ''
+          } else cur += ch
+        }
+        opts.push(cur)
+        parts.push(['group', opts])
+      } else {
+        parts.push(['ph', line.slice(i, j + 1)])
+      }
+      i = j + 1
+    } else {
+      buf += line[i]
+      i++
+    }
+  }
+  flush()
+  return parts
+}
+const guaranteesSlotGacor = (line) => {
+  const parts = poolParts(line)
+  const endsSlot = ([kind, val]) => kind === 'fixed'
+    ? /\bslot\s*$/i.test(val)
+    : kind === 'group' && val.every(o => /\bslot\s*$/i.test(o.trim()))
+  const startsGacor = ([kind, val]) => kind === 'fixed'
+    ? /^\s*gacor\b/i.test(val)
+    : kind === 'group' && val.every(o => /^\s*gacor\b/i.test(o))
+  return parts.some(([kind, val], idx) =>
+    (kind === 'fixed' && slotGacorPhrase.test(val))
+    || (kind === 'group' && val.every(o => slotGacorPhrase.test(o)))
+    || (idx + 1 < parts.length && endsSlot([kind, val]) && startsGacor(parts[idx + 1])))
+}
 const groupRange = { title: [2, 6], meta: [10, 20], description: [12, 20] }
 for (const key of ['title', 'meta', 'description']) {
   const [min, max] = groupRange[key]
@@ -81,6 +151,11 @@ for (const key of ['title', 'meta', 'description']) {
 check('pools: every Midas title line spins to at least 13 words',
   pools.title.every(line => minSpunWords(line) >= 13),
   `min ${Math.min(...pools.title.map(minSpunWords))} words`)
+for (const key of ['title', 'meta', 'description']) {
+  check(`pools: every Midas ${key} line contains "slot gacor" in every spin`,
+    pools[key].every(guaranteesSlotGacor),
+    `${pools[key].filter(guaranteesSlotGacor).length}/${pools[key].length} lines`)
+}
 
 // --- Spintax engine ---
 check('spintax: plain text is unchanged', spinText('no spintax here') === 'no spintax here')
