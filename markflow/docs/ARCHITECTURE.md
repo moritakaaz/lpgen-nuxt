@@ -6,7 +6,7 @@ Do not read when. You need one feature detail. Open its spec instead.
 
 ## Detected stack
 
-- Language. TypeScript. The app code and the theme utils are TypeScript.
+- Language. TypeScript and JavaScript. The app code and the theme utils are TypeScript. The verify scripts are JavaScript.
 - Framework. Nuxt 4.7.1 with Nuxt UI 4.13.1. Styling uses Tailwind CSS 4.3.5. Vue is 3.5. Bun 1.4.4 is the package manager. ZIP export uses JSZip 3.10.2.
 - Evidence. package.json and nuxt.config.ts.
 - Monorepo. No.
