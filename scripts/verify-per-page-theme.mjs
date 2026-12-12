@@ -38,7 +38,7 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`)
 }
 
-const SLUGS = ['midas', 'vesper', 'aurum']
+const SLUGS = ['midas', 'vesper', 'aurum', 'garnet']
 
 function loadManifest(slug) {
   return JSON.parse(readFileSync(`${root}themes/${slug}/manifest.json`, 'utf8'))

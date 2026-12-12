@@ -1,5 +1,5 @@
 /**
- * Verify the Vesper and Aurum per-theme copy pools: each theme keeps its
+ * Verify the Vesper, Aurum, and Garnet per-theme copy pools: each theme keeps its
  * own title, meta description, and description pools under
  * /pools/<theme>/, 200 lines each, one topical set per line number, 2-4
  * spintax groups per line, title lines that spin to at least 13 words
@@ -134,6 +134,16 @@ const THEMES = {
     },
     descLink: '',
     descHasHtml: false,
+    descInHuman: false
+  },
+  garnet: {
+    signature: {
+      title: 'Link Situs Slot Gacor Togel Online Terpercaya',
+      meta: 'menyediakan link situs slot gacor',
+      description: 'hadir sebagai link situs slot gacor'
+    },
+    descLink: '<strong><a style="color: #ff0000;" href="{{canonical_url}}">{brand}</a></strong>',
+    descHasHtml: true,
     descInHuman: false
   }
 }

@@ -6,9 +6,9 @@
  * apply (slug from the phrase, H1 from the pool title, title/meta/
  * description from the next pool variation when the theme has pools).
  * When a theme has no pool files, the field falls back to the theme
- * manifest default and is never left blank. Covers all three themes:
- * Midas has pools (220 lines each), Vesper and Aurum have pools too
- * (200 lines each).
+ * manifest default and is never left blank. Covers all four themes:
+ * Midas has pools (220 lines each), Vesper, Aurum, and Garnet have
+ * pools too (200 lines each).
  *
  * Also covers the per-theme pool index (one index across a theme's pools,
  * brand has its own shared index), the wrap to line 1 when a pool is
@@ -44,7 +44,7 @@ import {
 import { parseArrayText, slugify } from '../app/utils/importExport.ts'
 
 const root = new URL('..', import.meta.url).pathname
-const themes = ['midas', 'vesper', 'aurum']
+const themes = ['midas', 'vesper', 'aurum', 'garnet']
 const phrases = parseArrayText('slot gacor\nslot gacor hari ini')
 
 const results = {}
@@ -100,6 +100,10 @@ check('pools: Aurum theme pools have 200 lines each',
   loadThemePool('aurum', 'title').length === 200
   && loadThemePool('aurum', 'meta-description').length === 200
   && loadThemePool('aurum', 'deskripsi').length === 200)
+check('pools: Garnet theme pools have 200 lines each',
+  loadThemePool('garnet', 'title').length === 200
+  && loadThemePool('garnet', 'meta-description').length === 200
+  && loadThemePool('garnet', 'deskripsi').length === 200)
 
 // --- Pool index: theme pools share one index, brand has its own ---
 // Spins are random, so the index split is proven with fixed lines (no
@@ -293,7 +297,7 @@ for (const [name, present] of [
   check(`added: ${name} exists in the editor`, indexVue.includes(present), present)
 }
 
-const themePools = { midas: midasPools, vesper: emptyThemePools, aurum: emptyThemePools }
+const themePools = { midas: midasPools, vesper: emptyThemePools, aurum: emptyThemePools, garnet: emptyThemePools }
 for (const theme of themes) {
   const manifest = JSON.parse(readFileSync(`${root}themes/${theme}/manifest.json`, 'utf8'))
   const pools = themePools[theme]
@@ -391,9 +395,10 @@ for (const row of multiRows) {
     missing.length > 0 ? `blank: ${missing.join(', ')}` : `${Object.keys(created).length} keys`
   )
 }
-check('multi-theme: Midas row uses pool copy, Vesper and Aurum rows use defaults',
+check('multi-theme: Midas row uses pool copy, other rows use defaults',
   multiRows[0].title !== multiPhrase
-  && multiRows[1].title === multiPhrase && multiRows[2].title === multiPhrase)
+  && multiRows[1].title === multiPhrase && multiRows[2].title === multiPhrase
+  && multiRows[3].title === multiPhrase)
 
 // --- Random mode: preview values equal creation values ---
 const midasThemeDeal = dealLineIndexes(200, phrases.length)

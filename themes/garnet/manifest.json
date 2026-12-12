@@ -1,0 +1,483 @@
+{
+  "asset_base": "assets/",
+  "defaults": {
+    "meta_description": "{brand} menyediakan link situs slot gacor, Togel Online Terpercaya, dan Situs Toto 4D Unggulan utama serta peforma stabil untuk pengalaman bermain yang lebih maksimal hari ini.",
+    "title": "{brand} ❄️ Link Situs Slot Gacor Togel Online Terpercaya & Situs Toto 4D Unggulan No #1 Dapatkan Hadiah Istimewa Hari Ini"
+  },
+  "fields": [
+    {
+      "default": "BAJAWATOTO",
+      "key": "brand",
+      "label": "Brand",
+      "token": "{{brand}}",
+      "type": "text"
+    },
+    {
+      "default": "{brand} ❄️ Link Situs Slot Gacor Togel Online Terpercaya & Situs Toto 4D Unggulan No #1 Dapatkan Hadiah Istimewa Hari Ini",
+      "key": "title",
+      "label": "Judul (title)",
+      "token": "{{title}}",
+      "type": "text",
+      "spinGroup": "title"
+    },
+    {
+      "default": "{brand} menyediakan link situs slot gacor, Togel Online Terpercaya, dan Situs Toto 4D Unggulan utama serta peforma stabil untuk pengalaman bermain yang lebih maksimal hari ini.",
+      "key": "meta_description",
+      "label": "Meta description",
+      "token": "{{meta_description}}",
+      "type": "textarea",
+      "spinGroup": "longDesc"
+    },
+    {
+      "default": "<strong><a style=\"color: #ff0000;\" href=\"{{canonical_url}}\">{brand}</a></strong> hadir sebagai link situs slot gacor, Togel Online Terpercaya, dan situs Toto 4D yang dirancang dengan akses praktis serta navigasi sederhana. Beragam pilihan permainan tersedia dalam satu platform sehingga pengguna dapat menemukan kategori permainan yang sesuai dengan preferensi masing-masing. Tampilan yang responsif juga membuat akses lebih nyaman melalui perangkat desktop maupun smartphone.",
+      "key": "description",
+      "label": "Deskripsi",
+      "token": "{{description}}",
+      "type": "textarea"
+    },
+    {
+      "default": "{brand} ❄️ Link Situs Slot Gacor Togel Online Terpercaya & Situs Toto 4D Unggulan No #1 Dapatkan Hadiah Istimewa Hari Ini",
+      "hint": "Kosongkan bila ingin memakai Judul sebagai H1.",
+      "key": "h1",
+      "label": "H1",
+      "token": "{{h1}}",
+      "type": "text",
+      "spinGroup": "title"
+    },
+    {
+      "default": "{brand} hadir sebagai link situs slot gacor, Togel Online Terpercaya, dan <a href=\"{{canonical_url}}\">situs Toto</a> 4D yang dirancang dengan akses {praktis|mudah} serta navigasi sederhana. Beragam pilihan permainan tersedia dalam satu platform sehingga pengguna dapat menemukan kategori permainan yang sesuai dengan preferensi masing-masing. Tampilan yang responsif juga membuat akses lebih nyaman melalui perangkat desktop maupun smartphone.",
+      "key": "art_p1",
+      "label": "Artikel paragraf 1",
+      "token": "{{art_p1}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Salah satu daya tarik {brand} adalah pilihan permainan slot online yang {beragam|bervariasi} dengan tampilan modern dan navigasi yang mudah dipahami. Informasi permainan dapat membantu pengguna mengenali karakteristik setiap game sebelum menentukan pilihan. Dengan dukungan antarmuka yang responsif, berbagai menu dapat diakses secara lebih praktis tanpa harus melalui proses navigasi yang rumit.",
+      "key": "art_p2",
+      "label": "Artikel paragraf 2",
+      "token": "{{art_p2}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Bagi pengguna yang mencari referensi <a href=\"{{canonical_url}}\">slot gacor hari ini</a>, {brand} menyediakan informasi permainan dan fitur pendukung yang dapat digunakan sebagai bahan pertimbangan. Setiap permainan memiliki mekanisme serta tingkat volatilitas yang berbeda, sehingga hasil permainan tetap bergantung pada faktor keberuntungan dan keputusan masing-masing pemain. Pengguna juga dapat menyesuaikan pilihan permainan dengan batas modal yang telah ditentukan.",
+      "key": "art_p3",
+      "label": "Artikel paragraf 3",
+      "token": "{{art_p3}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Selain kategori slot, {brand} menyediakan pilihan permainan Toto 4D dan <a href=\"{{canonical_url}}\">togel online</a> dalam satu akses. Sistem navigasi yang terstruktur membantu pengguna berpindah dari satu kategori ke kategori lainnya dengan lebih mudah. Beragam pilihan tersebut membuat platform ini dapat menjadi salah satu alternatif bagi pengguna yang ingin menjelajahi permainan online dalam satu tempat.",
+      "key": "art_p4",
+      "label": "Artikel paragraf 4",
+      "token": "{{art_p4}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Untuk menjaga pengalaman penggunaan tetap nyaman, {brand} mengutamakan akses yang praktis, tampilan responsif, dan penyajian informasi permainan secara sederhana. Pengguna dapat mengenali fitur serta kategori yang tersedia sebelum memilih permainan yang diinginkan. Dengan pendekatan tersebut, {brand} menghadirkan pengalaman akses yang lebih terarah bagi pengguna yang mencari link situs <a href=\"{{canonical_url}}\">slot gacor</a> Togel Online Terpercaya, dan situs Toto 4D.",
+      "key": "art_p5",
+      "label": "Artikel paragraf 5",
+      "token": "{{art_p5}}",
+      "type": "textarea"
+    },
+    {
+      "default": "{Keunggulan|Kelebihan} {brand}",
+      "key": "b_offer_title",
+      "label": "Judul keunggulan",
+      "token": "{{b_offer_title}}",
+      "type": "text"
+    },
+    {
+      "default": "Menang Berapapun Dibayar Lunas Tanpa Kendala",
+      "key": "b_offer1",
+      "label": "Keunggulan 1",
+      "token": "{{b_offer1}}",
+      "type": "text"
+    },
+    {
+      "default": "Pilihan Game Slot Sangat Lengkap & Gacor.",
+      "key": "b_offer2",
+      "label": "Keunggulan 2",
+      "token": "{{b_offer2}}",
+      "type": "text"
+    },
+    {
+      "default": "Layanan Customer Service 24 Jam & Responsif.",
+      "key": "b_offer3",
+      "label": "Keunggulan 3",
+      "token": "{{b_offer3}}",
+      "type": "text"
+    },
+    {
+      "default": "Tersedia Banyak Sekali Bonus Harian Maupun Mingguan",
+      "key": "b_offer4",
+      "label": "Keunggulan 4",
+      "token": "{{b_offer4}}",
+      "type": "text"
+    },
+    {
+      "default": "Proses Deposit dan Withdraw Cepat",
+      "key": "b_offer5",
+      "label": "Keunggulan 5",
+      "token": "{{b_offer5}}",
+      "type": "text"
+    },
+    {
+      "default": "{Review|Ulasan} Member {brand}",
+      "key": "b_review_title",
+      "label": "Judul review",
+      "token": "{{b_review_title}}",
+      "type": "text"
+    },
+    {
+      "default": "1949 Rating - {brand} situs Tersertifikasi",
+      "key": "b_review_note",
+      "label": "Catatan rating review",
+      "token": "{{b_review_note}}",
+      "type": "text"
+    },
+    {
+      "default": "Menurut saya akses {brand} cukup praktis. Pilihan permainan slotnya {beragam|banyak} dan navigasinya sederhana, jadi saya tidak kesulitan menemukan kategori game yang ingin dimainkan.",
+      "key": "review1",
+      "label": "Review 1 (Adit Maulana)",
+      "token": "{{review1}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Yang saya suka dari {brand} adalah tampilannya yang responsif. Saat dibuka lewat smartphone, menu dan pilihan permainan tetap mudah ditemukan sehingga pengalaman akses terasa lebih nyaman.",
+      "key": "review2",
+      "label": "Review 2 (Jhon Idokdhan)",
+      "token": "{{review2}}",
+      "type": "textarea"
+    },
+    {
+      "default": "{brand} punya pilihan permainan yang cukup beragam. Saya bisa melihat karakteristik game terlebih dahulu sebelum menentukan permainan yang sesuai dengan preferensi dan batas modal yang sudah saya tentukan.",
+      "key": "review3",
+      "label": "Review 3 (Judo Pratama)",
+      "token": "{{review3}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Saya cukup nyaman menggunakan {brand} karena kategori slot, Toto 4D, dan togel online tersedia dalam satu akses. Navigasinya juga terstruktur sehingga saya lebih mudah berpindah dari satu menu ke menu lainnya.",
+      "key": "review4",
+      "label": "Review 4 (Ardiansyah Putra)",
+      "token": "{{review4}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Menurut saya {brand} cukup menarik untuk pengguna yang mencari berbagai kategori permainan dalam satu platform. Tampilan modern dan navigasi sederhananya membuat akses terasa lebih terarah.",
+      "key": "review5",
+      "label": "Review 5 (Endru Saputra)",
+      "token": "{{review5}}",
+      "type": "textarea"
+    },
+    {
+      "default": "Pengalaman saya menggunakan {brand} cukup nyaman, terutama dari sisi tampilan yang responsif di smartphone. Informasi permainan juga disajikan dengan sederhana sehingga lebih mudah dipahami sebelum memilih game.",
+      "key": "review6",
+      "label": "Review 6 (Bagas Nugroho)",
+      "token": "{{review6}}",
+      "type": "textarea"
+    },
+    {
+      "default": "FAQ Member {brand}",
+      "key": "faq_title",
+      "label": "Judul FAQ",
+      "token": "{{faq_title}}",
+      "type": "text"
+    },
+    {
+      "default": "Apa itu Slot Gacor?",
+      "key": "faq_q1",
+      "label": "FAQ 1 pertanyaan",
+      "token": "{{faq_q1}}",
+      "type": "text",
+      "spinGroup": "faq-1"
+    },
+    {
+      "default": "Slot gacor merupakan istilah yang umum digunakan pemain untuk menyebut permainan slot yang dianggap sedang menarik. Setiap game memiliki mekanisme dan tingkat volatilitas berbeda sehingga hasil permainan tetap bergantung pada keberuntungan.",
+      "key": "faq_a1",
+      "label": "FAQ 1 jawaban",
+      "token": "{{faq_a1}}",
+      "type": "textarea",
+      "spinGroup": "faq-1"
+    },
+    {
+      "default": "Apakah {brand} menyediakan permainan slot online?",
+      "key": "faq_q2",
+      "label": "FAQ 2 pertanyaan",
+      "token": "{{faq_q2}}",
+      "type": "text",
+      "spinGroup": "faq-2"
+    },
+    {
+      "default": "{brand} menyediakan berbagai pilihan permainan slot online dengan tampilan modern dan navigasi sederhana. Pengguna dapat menjelajahi kategori permainan dan menentukan pilihan sesuai preferensi masing-masing.",
+      "key": "faq_a2",
+      "label": "FAQ 2 jawaban",
+      "token": "{{faq_a2}}",
+      "type": "textarea",
+      "spinGroup": "faq-2"
+    },
+    {
+      "default": "Bagaimana cara memilih permainan slot di {brand}?",
+      "key": "faq_q3",
+      "label": "FAQ 3 pertanyaan",
+      "token": "{{faq_q3}}",
+      "type": "text",
+      "spinGroup": "faq-3"
+    },
+    {
+      "default": "Pengguna dapat melihat informasi dan karakteristik permainan terlebih dahulu sebelum menentukan pilihan. Karena setiap game memiliki mekanisme dan volatilitas yang berbeda, pilihan sebaiknya disesuaikan dengan preferensi serta batas modal yang telah ditentukan.",
+      "key": "faq_a3",
+      "label": "FAQ 3 jawaban",
+      "token": "{{faq_a3}}",
+      "type": "textarea",
+      "spinGroup": "faq-3"
+    },
+    {
+      "default": "Apakah {brand} menyediakan Toto 4D dan togel online?",
+      "key": "faq_q4",
+      "label": "FAQ 4 pertanyaan",
+      "token": "{{faq_q4}}",
+      "type": "text",
+      "spinGroup": "faq-4"
+    },
+    {
+      "default": "Selain kategori slot online, {brand} menyediakan pilihan permainan Toto 4D dan togel online dalam satu akses sehingga pengguna dapat berpindah kategori melalui navigasi yang telah tersedia.",
+      "key": "faq_a4",
+      "label": "FAQ 4 jawaban",
+      "token": "{{faq_a4}}",
+      "type": "textarea",
+      "spinGroup": "faq-4"
+    },
+    {
+      "default": "Apakah {brand} dapat diakses melalui smartphone?",
+      "key": "faq_q5",
+      "label": "FAQ 5 pertanyaan",
+      "token": "{{faq_q5}}",
+      "type": "text",
+      "spinGroup": "faq-5"
+    },
+    {
+      "default": "{brand} menggunakan tampilan yang responsif sehingga menu dan kategori permainan dapat diakses melalui berbagai perangkat, termasuk smartphone dan desktop, dengan navigasi yang sederhana.",
+      "key": "faq_a5",
+      "label": "FAQ 5 jawaban",
+      "token": "{{faq_a5}}",
+      "type": "textarea",
+      "spinGroup": "faq-5"
+    },
+    {
+      "default": "Apa yang membuat akses {brand} terasa praktis?",
+      "key": "faq_q6",
+      "label": "FAQ 6 pertanyaan",
+      "token": "{{faq_q6}}",
+      "type": "text",
+      "spinGroup": "faq-6"
+    },
+    {
+      "default": "{brand} mengutamakan navigasi sederhana, tampilan responsif, dan penyajian informasi permainan secara terstruktur. Pengguna dapat menemukan berbagai kategori permainan dalam satu akses dengan lebih mudah.",
+      "key": "faq_a6",
+      "label": "FAQ 6 jawaban",
+      "token": "{{faq_a6}}",
+      "type": "textarea",
+      "spinGroup": "faq-6"
+    },
+    {
+      "default": "LOGIN",
+      "key": "button1_text",
+      "label": "Teks tombol 1",
+      "token": "{{button1_text}}",
+      "type": "text"
+    },
+    {
+      "default": "DAFTAR",
+      "key": "button2_text",
+      "label": "Teks tombol 2",
+      "token": "{{button2_text}}",
+      "type": "text"
+    },
+    {
+      "default": "https://example.com/login",
+      "key": "button1_url",
+      "label": "URL tombol 1",
+      "token": "{{button1_url}}",
+      "type": "url"
+    },
+    {
+      "default": "https://example.com/daftar",
+      "key": "button2_url",
+      "label": "URL tombol 2",
+      "token": "{{button2_url}}",
+      "type": "url"
+    },
+    {
+      "default": "",
+      "hint": "Kosongkan untuk otomatis memakai URL halaman.",
+      "key": "canonical",
+      "label": "Canonical URL",
+      "token": "{{canonical}}",
+      "type": "url"
+    },
+    {
+      "default": "",
+      "hint": "Kosongkan bila tidak ada versi AMP.",
+      "key": "amphtml",
+      "label": "URL AMP",
+      "token": "{{amphtml}}",
+      "type": "url"
+    },
+    {
+      "default": "amp",
+      "hint": "Folder AMP di bawah slug halaman, contoh: amp. Dipakai untuk link amphtml, sitemap, dan .htaccess.",
+      "key": "amp_path",
+      "label": "Path AMP",
+      "token": "{{amp_path}}",
+      "type": "text"
+    },
+    {
+      "default": "",
+      "hint": "Format G-XXXXXXXXXX, kosongkan bila tidak memakai Analytics.",
+      "key": "gtag_id",
+      "label": "ID Google Analytics (gtag)",
+      "token": "{{gtag_id}}",
+      "type": "text"
+    },
+    {
+      "default": "favicon.webp",
+      "key": "favicon",
+      "label": "Favicon",
+      "token": "{{favicon}}",
+      "type": "image"
+    },
+    {
+      "default": "logo.webp",
+      "hint": "Logo dari template asli.",
+      "key": "logo_image_url",
+      "label": "Gambar logo",
+      "token": "{{logo_image_url}}",
+      "type": "image"
+    },
+    {
+      "default": "placeholder-phone.jpg",
+      "hint": "Banner utama dan popup.",
+      "key": "hero_image_url",
+      "label": "Gambar banner utama",
+      "token": "{{hero_image_url}}",
+      "type": "image"
+    },
+    {
+      "default": "linkslotgacortoto4dunggulanhariini.webp",
+      "hint": "Gambar dari template asli. Ganti dengan thumbnail game bila ada.",
+      "key": "amp_game1_image",
+      "label": "Gambar game AMP 1",
+      "token": "{{amp_game1_image}}",
+      "type": "image"
+    },
+    {
+      "default": "linkslotgacortoto4dunggulanhariini.webp",
+      "hint": "Gambar dari template asli. Ganti dengan thumbnail game bila ada.",
+      "key": "amp_game2_image",
+      "label": "Gambar game AMP 2",
+      "token": "{{amp_game2_image}}",
+      "type": "image"
+    },
+    {
+      "default": "linkslotgacortoto4dunggulanhariini.webp",
+      "hint": "Gambar dari template asli. Ganti dengan thumbnail game bila ada.",
+      "key": "amp_game3_image",
+      "label": "Gambar game AMP 3",
+      "token": "{{amp_game3_image}}",
+      "type": "image"
+    },
+    {
+      "default": "linkslotgacortoto4dunggulanhariini.webp",
+      "hint": "Gambar dari template asli. Ganti dengan thumbnail game bila ada.",
+      "key": "amp_game4_image",
+      "label": "Gambar game AMP 4",
+      "token": "{{amp_game4_image}}",
+      "type": "image"
+    },
+    {
+      "default": "linkslotgacortoto4dunggulanhariini.webp",
+      "hint": "Gambar dari template asli. Ganti dengan thumbnail game bila ada.",
+      "key": "amp_game5_image",
+      "label": "Gambar game AMP 5",
+      "token": "{{amp_game5_image}}",
+      "type": "image"
+    },
+    {
+      "default": "linkslotgacortoto4dunggulanhariini.webp",
+      "hint": "Gambar dari template asli. Ganti dengan thumbnail game bila ada.",
+      "key": "amp_game6_image",
+      "label": "Gambar game AMP 6",
+      "token": "{{amp_game6_image}}",
+      "type": "image"
+    },
+    {
+      "default": "assets/",
+      "hint": "Prefiks path semua aset lokal tema; di-resolve Nuxt ke themes/garnet/assets/.",
+      "key": "asset_base",
+      "label": "Asset base",
+      "token": "{{asset_base}}",
+      "type": "asset_base"
+    },
+    {
+      "default": "#ff174b",
+      "hint": "Warna aksen halaman AMP bersama",
+      "key": "amp_accent",
+      "label": "Warna AMP",
+      "options": [
+        {
+          "label": "Merah",
+          "value": "#ff174b"
+        },
+        {
+          "label": "Biru Metalic",
+          "value": "#2f7bff"
+        },
+        {
+          "label": "Ungu Metalic",
+          "value": "#a855f7"
+        },
+        {
+          "label": "Emas Metalic",
+          "value": "#d4af37"
+        },
+        {
+          "label": "Hijau Zamrud",
+          "value": "#10b981"
+        },
+        {
+          "label": "Perak",
+          "value": "#c0c0c0"
+        },
+        {
+          "label": "Kuning Metalic",
+          "value": "#ffd700"
+        }
+      ],
+      "token": "{{amp_accent}}",
+      "type": "select"
+    }
+  ],
+  "hero": {
+    "default": "linkslotgacortoto4dunggulanhariini.webp",
+    "file": "assets/linkslotgacortoto4dunggulanhariini.webp",
+    "slot": "hero",
+    "token": "{{hero_image_url}}"
+  },
+  "name": "Garnet",
+  "popup": {
+    "banner_token": "{{hero_image_url}}",
+    "buttons": [
+      "{{button1_url}}",
+      "{{button2_url}}"
+    ],
+    "close_function": "closePopup",
+    "id": "popupOverlay",
+    "show_delay_ms": 12,
+    "title_token": "{{h1}}",
+    "type": "overlay"
+  },
+  "slug": "garnet",
+  "source": "sushitraintulsaok.com/menu download; Redbubble-shell cloaked LP, no AMP version, no popup in source",
+  "version": 1
+}

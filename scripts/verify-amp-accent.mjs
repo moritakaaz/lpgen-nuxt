@@ -21,6 +21,7 @@ const root = new URL('..', import.meta.url).pathname
 const sharedAmp = readFileSync(`${root}themes/shared/amp.html`, 'utf8')
 const vesperManifest = JSON.parse(readFileSync(`${root}themes/vesper/manifest.json`, 'utf8'))
 const aurumManifest = JSON.parse(readFileSync(`${root}themes/aurum/manifest.json`, 'utf8'))
+const garnetManifest = JSON.parse(readFileSync(`${root}themes/garnet/manifest.json`, 'utf8'))
 
 const settings = {
   domainDasar: 'https://brandkamu.id',
@@ -47,7 +48,7 @@ const check = (name, ok, detail = '') => {
 }
 
 // --- The manifest field ---
-for (const [theme, manifest] of [['vesper', vesperManifest], ['aurum', aurumManifest]]) {
+for (const [theme, manifest] of [['vesper', vesperManifest], ['aurum', aurumManifest], ['garnet', garnetManifest]]) {
   const field = manifest.fields.find(f => f.key === 'amp_accent')
   const names = (field?.options ?? []).map(o => o.label).join(',')
   check(`${theme} manifest declares amp_accent (7 options, default #ff174b)`,
